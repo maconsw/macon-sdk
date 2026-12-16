@@ -77,11 +77,16 @@ Run an example of this repository with `cargo run -p macon-sdk --example counter
 
 `Application` runs the same `Ui` as `run`, and takes care of what surrounds it. In the quick start it would be:
 
-```rust,ignore
-Application::new("Counter", Counter { count: 0 })
-    .size(480.0, 320.0)
-    .title(|counter| format!("Counter: {}", counter.count))
-    .run()
+```rust,no_run
+# use macon::prelude::*;
+# struct Counter { count: u32 }
+# impl Ui for Counter { type Msg = (); fn update(&mut self, (): ()) {} fn view(&self) -> Element<()> { label("") } }
+fn main() -> Result<(), macon::Error> {
+    Application::new("Counter", Counter { count: 0 })
+        .size(480.0, 320.0)
+        .title(|counter| format!("Counter: {}", counter.count))
+        .run()
+}
 ```
 
 It reports a view that cannot be shown, for example because two children have the same key, on standard error.
