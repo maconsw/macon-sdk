@@ -247,6 +247,13 @@ fn size_sets_the_size_of_the_window() {
 
 // --- The contract of `Ui` -----------------------------------------------------------------------------------------
 
+/// A theme of an application, which is none of macon-ui.
+fn own_theme() -> Theme {
+    let mut theme = Theme::dark();
+    theme.spacing.md += 1.0;
+    theme
+}
+
 /// Records which methods of `Ui` ran. Every method answers something that the default body does not.
 #[derive(Default)]
 struct Recorder {
@@ -273,7 +280,7 @@ impl Ui for Recorder {
 
     fn theme(&self) -> Theme {
         self.call("theme");
-        Theme::dark()
+        own_theme()
     }
 
     fn on_message(&mut self, (): (), cx: &mut UiCx<'_>) {
@@ -331,6 +338,8 @@ fn every_method_of_ui_is_forwarded() {
     }
     assert_eq!(calls, ["on_message"]);
     assert!(stage.window.host.exited(), "`on_message` had no context");
+    let theme = stage.driver.ui.app().theme();
+    assert_eq!(theme, own_theme(), "the answer of `theme` was lost");
 }
 
 #[test]
