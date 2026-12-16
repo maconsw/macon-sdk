@@ -1,7 +1,7 @@
 //! Free functions that build an [`Element`]: `column([label("Name"), ..])`.
 //!
-//! Each one is a constructor of macon-ui under a shorter name and returns the same element. They are all in the
-//! [`prelude`](crate::prelude).
+//! Each one is a constructor of macon-ui under a shorter name and returns the same element, except [`screen`], which
+//! puts its content into a stack. They are all in the [`prelude`](crate::prelude).
 //!
 //! # Children
 //!
@@ -37,6 +37,8 @@
 //! let nothing: Element<()> = row([]);
 //! assert!(nothing.children().is_empty());
 //! ```
+
+use macon_ui::id::Key;
 
 use crate::widgets::{Element, TextArea, TextInput};
 
@@ -188,4 +190,98 @@ pub fn textarea<Msg>(
     on_change: impl Fn(String) -> Msg + Send + Sync + 'static,
 ) -> Element<Msg> {
     Element::text_area(TextArea::new(value, on_change))
+}
+
+/// One screen of an application that has several.
+///
+/// macon-ui remembers the focus, the caret and the scroll position of a widget under its place in the tree. When two
+/// screens have the same shape, the next one inherits them: the user types into a field that nobody chose. A key on the
+/// screen itself does not help when the screen is the root of the view, because macon-ui ignores it there. `screen`
+/// gives each screen a place of its own, at the root and anywhere else:
+///
+/// ```
+/// use macon::app::{UiCx, WidgetId};
+/// use macon::prelude::*;
+///
+/// #[derive(Clone)]
+/// enum Msg {
+///     OpenSettings,
+///     Search(String),
+///     Name(String),
+/// }
+///
+/// #[derive(Default)]
+/// struct App {
+///     settings: bool,
+///     search: String,
+///     name: String,
+/// }
+///
+/// impl Ui for App {
+///     type Msg = Msg;
+///
+///     fn update(&mut self, msg: Msg) {
+///         match msg {
+///             Msg::OpenSettings => self.settings = true,
+///             Msg::Search(text) => self.search = text,
+///             Msg::Name(text) => self.name = text,
+///         }
+///     }
+///
+///     fn view(&self) -> Element<Msg> {
+///         if self.settings {
+///             screen("settings", column([input(&self.name, Msg::Name).with_key("name")]))
+///         } else {
+///             screen("home", column([input(&self.search, Msg::Search).with_key("search")]))
+///         }
+///     }
+///
+///     fn on_message(&mut self, msg: Msg, cx: &mut UiCx<'_>) {
+///         if matches!(msg, Msg::OpenSettings) {
+///             // The key of the screen is part of the path.
+///             cx.focus(&WidgetId::from_keys(["settings", "name"]));
+///         }
+///         self.update(msg);
+///     }
+/// }
+/// ```
+///
+/// # Size
+///
+/// A screen fills its container, and the content fills the screen. As the root that is the window, as it is without
+/// `screen`. The width and the height of `content` are replaced; its [`min_size`](Element::min_size) and
+/// [`max_size`](Element::max_size) still count.
+///
+/// # Keys and paths
+///
+/// `content` gets the key `key`, instead of its own, and is the only child of the element that `screen` returns. So the
+/// path to a widget, which [`UiCx::focus`](crate::app::UiCx::focus) takes, has the returned element in it, unless that
+/// is the root, and then `key`. Below another element, a key on the returned element makes the path easy to write. Without
+/// one it has its position among the children without a key:
+///
+/// ```
+/// use macon::app::WidgetId;
+/// use macon::prelude::*;
+///
+/// let fields = || column([input("", |_| ()).with_key("name")]);
+///
+/// let view = column([label("Menu"), screen("settings", fields()).with_key("main")]);
+/// let name = WidgetId::from_keys(["main", "settings", "name"]);
+/// # assert_eq!(view.children()[1].key(), Some(&"main".into()));
+///
+/// let view = column([label("Menu"), screen("settings", fields())]);
+/// let name = WidgetId::root()
+///     .positional_child(1)
+///     .keyed_child("settings".into())
+///     .keyed_child("name".into());
+/// # assert_eq!(view.children()[1].key(), None);
+/// ```
+///
+/// # Leaving a screen
+///
+/// A screen that is not in the view any more is forgotten. When it comes back, nothing in it has the focus and its
+/// lists are at the top. Texts and choices stay, because they are in the state of the application.
+pub fn screen<Msg>(key: impl Into<Key>, content: Element<Msg>) -> Element<Msg> {
+    // On the outer element the key would be lost whenever that is the root.
+    Element::stack(vec![content.fill().with_key(key)]).fill()
 }

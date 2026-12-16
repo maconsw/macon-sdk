@@ -3,6 +3,7 @@
 use macon_ui::components::Element;
 use macon_ui::engine::input::NamedKey;
 use macon_ui::id::WidgetId;
+use macon_ui::layouts::Length;
 use macon_ui::testing::Harness;
 use macon_ui::widgets::text_area::TextArea;
 use macon_ui::widgets::text_input::TextInput;
@@ -98,10 +99,29 @@ pub fn children() -> [Element<Msg>; 3] {
 
 #[test]
 fn every_constructor_has_a_case() {
-    let mut names = Kind::ALL.map(Kind::name);
+    let mut names = Kind::ALL.map(Kind::name).to_vec();
+    names.push("screen"); // `screen_matches_upstream`
     names.sort_unstable();
     let source = include_str!("../../src/constructors.rs");
-    assert_eq!(names.as_slice(), declared(source, "pub fn "));
+    assert_eq!(names, declared(source, "pub fn "));
+}
+
+/// `screen` has no constructor of macon-ui behind it, so it is compared with the tree that its documentation promises.
+#[test]
+fn screen_matches_upstream() {
+    for kind in Kind::ALL {
+        // The size and the key of the content are replaced.
+        let content = |api| kind.sample(api).width(Length::Fixed(30.0)).with_key("own");
+        let sdk = macon::constructors::screen("home", content(Api::Sdk));
+        let filled = content(Api::Upstream).fill().with_key("home");
+        let upstream = Element::stack(vec![filled]).fill();
+        let what = format!("screen of {}", kind.name());
+        assert_same(&what, &screens(), &sdk, &upstream);
+        for parent in PARENTS {
+            let [sdk, upstream] = [&sdk, &upstream].map(|tree| placed(parent, tree.clone()));
+            assert_same(&what, &screens(), &sdk, &upstream);
+        }
+    }
 }
 
 #[test]
