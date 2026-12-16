@@ -138,6 +138,20 @@ fn names_outside_the_prelude_are_the_upstream_items() {
     let _: fn(macon::widgets::TextInput<u8>) -> macon_ui::widgets::text_input::TextInput<u8> =
         |x| x;
     let _: fn(macon::widgets::TextArea<u8>) -> macon_ui::widgets::text_area::TextArea<u8> = |x| x;
+    let _: fn(macon::widgets::Modal<u8>) -> macon_ui::widgets::modal::Modal<u8> = |x| x;
+    let _: fn(macon::widgets::TabBar<u8>) -> macon_ui::widgets::tabs::TabBar<u8> = |x| x;
+    let _: fn(macon::widgets::Tab<u8>) -> macon_ui::widgets::tabs::Tab<u8> = |x| x;
+
+    let _: fn(macon::app::KeyPress) -> macon_ui::runtime::KeyPress = |x| x;
+    let _: fn(macon::app::EventFlow) -> macon_ui::runtime::EventFlow = |x| x;
+    let _: fn(macon::app::Shortcuts<u8>) -> macon_ui::shortcuts::Shortcuts<u8> = |x| x;
+    let _: fn(macon::app::KeyChord) -> macon_ui::shortcuts::KeyChord = |x| x;
+    let _: fn(macon::app::ChordParseError) -> macon_ui::shortcuts::ChordParseError = |x| x;
+    let _: fn(macon::app::PlatformEvent) -> engine::platform::PlatformEvent = |x| x;
+    let _: fn(macon::app::Key) -> engine::input::Key = |x| x;
+    let _: fn(macon::app::NamedKey) -> engine::input::NamedKey = |x| x;
+    let _: fn(macon::app::Modifiers) -> engine::input::Modifiers = |x| x;
+    let _: fn(macon::app::TimerId) -> engine::scheduler::TimerId = |x| x;
 }
 
 /// What an application relies on when it returns the error from `main`, sends it to a thread or looks inside.

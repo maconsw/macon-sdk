@@ -21,6 +21,36 @@ pub use macon_ui::runtime::Ui;
 #[doc(inline)]
 pub use macon_ui::app::UiCx;
 
+// What `Ui::on_key` takes and, with `Ui::on_platform_event`, returns.
+#[doc(inline)]
+pub use macon_ui::runtime::EventFlow;
+#[doc(inline)]
+pub use macon_ui::runtime::KeyPress;
+
+// What an `on_key` finds in its argument, and compares it with. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::input::Key;
+#[doc(inline)]
+pub use macon_ui::engine::input::Modifiers;
+#[doc(inline)]
+pub use macon_ui::engine::input::NamedKey;
+
+// The argument of `Ui::on_platform_event`, and the id that `UiCx::set_timer_after` returns and a timer event carries.
+// Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::platform::PlatformEvent;
+#[doc(inline)]
+pub use macon_ui::engine::scheduler::TimerId;
+
+// A table of shortcuts for an `on_key` that does more than `Application::shortcut`; and what is wrong with a chord, in
+// `Error::Shortcut`.
+#[doc(inline)]
+pub use macon_ui::shortcuts::ChordParseError;
+#[doc(inline)]
+pub use macon_ui::shortcuts::KeyChord;
+#[doc(inline)]
+pub use macon_ui::shortcuts::Shortcuts;
+
 // The first argument of `run`. Defined by the engine, reached through macon-ui.
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowConfig;
