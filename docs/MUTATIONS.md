@@ -18,7 +18,7 @@ of their tests, and replace the table with the output of `python3 tools/mutation
 
 ## Results
 
-113 mutants, 197 of 197 predicted runs KILLED, against macon-ui `1124a11`. The last column is the assertion that failed,
+116 mutants, 217 of 217 predicted runs KILLED, against macon-ui `1124a11`. The last column is the assertion that failed,
 under `crates/macon/tests/` unless the path starts with `crates/`. A test that starts with `lib::` is a unit test of the
 library.
 
@@ -67,18 +67,23 @@ library.
 | C15 | `panel` drops its last child | `equivalence::random::random_trees_match_upstream` | KILLED | equivalence/support.rs:155 |
 | C16 | `column` takes the lower size hint of an iterator for its length | `equivalence::arguments::children_in_any_form_match_upstream` | KILLED | equivalence/support.rs:155 |
 | S1 | `screen` puts the key on the outer element | `screen::screen_keeps_the_focus_and_the_scroll_position_apart` | KILLED | screen.rs:122 |
-| S1 | `screen` puts the key on the outer element | `screen::the_path_to_a_widget_goes_through_the_key_of_its_screen` | KILLED | screen.rs:152 |
+| S1 | `screen` puts the key on the outer element | `screen::screen_keeps_the_caret_apart` | KILLED | screen.rs:165 |
+| S1 | `screen` puts the key on the outer element | `screen::the_path_to_a_widget_goes_through_the_key_of_its_screen` | KILLED | screen.rs:187 |
 | S1 | `screen` puts the key on the outer element | `equivalence::constructors::screen_matches_upstream` | KILLED | equivalence/support.rs:155 |
-| S2 | `screen` does not fill the content | `screen::the_content_has_the_rectangles_that_it_has_without_screen` | KILLED | screen.rs:223 |
+| S2 | `screen` does not fill the content | `screen::the_content_has_the_rectangles_that_it_has_without_screen` | KILLED | screen.rs:258 |
+| S2 | `screen` does not fill the content | `screen::the_limits_of_the_content_still_count` | KILLED | screen.rs:280 |
 | S2 | `screen` does not fill the content | `equivalence::constructors::screen_matches_upstream` | KILLED | equivalence/support.rs:155 |
-| S3 | `screen` does not fill its container | `screen::the_content_has_the_rectangles_that_it_has_without_screen` | KILLED | screen.rs:230 |
+| S3 | `screen` does not fill its container | `screen::the_content_has_the_rectangles_that_it_has_without_screen` | KILLED | screen.rs:265 |
+| S3 | `screen` does not fill its container | `screen::the_limits_of_the_content_still_count` | KILLED | screen.rs:283 |
 | S3 | `screen` does not fill its container | `equivalence::constructors::screen_matches_upstream` | KILLED | equivalence/support.rs:178 |
 | S4 | `screen` ignores the key | `screen::screen_keeps_the_focus_and_the_scroll_position_apart` | KILLED | screen.rs:122 |
-| S4 | `screen` ignores the key | `screen::the_path_to_a_widget_goes_through_the_key_of_its_screen` | KILLED | screen.rs:152 |
+| S4 | `screen` ignores the key | `screen::screen_keeps_the_caret_apart` | KILLED | screen.rs:165 |
+| S4 | `screen` ignores the key | `screen::the_path_to_a_widget_goes_through_the_key_of_its_screen` | KILLED | screen.rs:187 |
 | S4 | `screen` ignores the key | `equivalence::constructors::screen_matches_upstream` | KILLED | equivalence/support.rs:155 |
 | S5 | `screen` puts the key on the content and adds no element | `screen::screen_keeps_the_focus_and_the_scroll_position_apart` | KILLED | screen.rs:122 |
-| S5 | `screen` puts the key on the content and adds no element | `screen::the_path_to_a_widget_goes_through_the_key_of_its_screen` | KILLED | screen.rs:152 |
-| S5 | `screen` puts the key on the content and adds no element | `screen::the_content_has_the_rectangles_that_it_has_without_screen` | KILLED | screen.rs:223 |
+| S5 | `screen` puts the key on the content and adds no element | `screen::screen_keeps_the_caret_apart` | KILLED | screen.rs:165 |
+| S5 | `screen` puts the key on the content and adds no element | `screen::the_path_to_a_widget_goes_through_the_key_of_its_screen` | KILLED | screen.rs:187 |
+| S5 | `screen` puts the key on the content and adds no element | `screen::the_content_has_the_rectangles_that_it_has_without_screen` | KILLED | screen.rs:258 |
 | S5 | `screen` puts the key on the content and adds no element | `equivalence::constructors::screen_matches_upstream` | KILLED | equivalence/support.rs:155 |
 | S6 | `screen` keeps the own key of the content | `equivalence::constructors::screen_matches_upstream` | KILLED | equivalence/support.rs:155 |
 | F1 | `size` exchanges width and height | `equivalence::builders::methods_match_upstream` | KILLED | equivalence/support.rs:155 |
@@ -126,21 +131,36 @@ library.
 | F20 | a method without an equivalence case | `equivalence::builders::every_method_has_a_case` | KILLED | equivalence/builders.rs:199 |
 | P1 | the prelude exports a name nobody reviewed | `prelude::every_prelude_name_is_the_item_it_stands_for` | KILLED | prelude.rs:134 |
 | P2 | a group of the prelude has no reason | `prelude::every_group_of_the_prelude_states_its_reason` | KILLED | prelude.rs:45 |
-| E1 | the increment button of the counter counts down | `examples::the_counter_counts` | KILLED | examples.rs:52 |
-| E2 | the form does not notice a changed name | `examples::the_form_takes_text_and_saves` | KILLED | examples.rs:69 |
-| E2 | the form does not notice a changed name | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:97 |
+| E1 | the increment button of the counter counts down | `examples::the_counter_counts` | KILLED | examples.rs:54 |
+| E2 | the form does not notice a changed name | `examples::the_form_takes_text_and_saves` | KILLED | examples.rs:71 |
+| E2 | the form does not notice a changed name | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:99 |
 | E2 | the form does not notice a changed name | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1553 |
-| E3 | the form closes although it has changes | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:101 |
+| E2 | the form does not notice a changed name | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1785 |
+| E3 | the form closes although it has changes | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:103 |
 | E3 | the form closes although it has changes | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1560 |
-| E4 | the form does not close when its changes are discarded | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:121 |
-| E5 | saving leaves the question of the form open | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:116 |
+| E3 | the form closes although it has changes | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1785 |
+| E4 | the form does not close when its changes are discarded | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:127 |
+| E5 | saving leaves the question of the form open | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:118 |
 | E5 | saving leaves the question of the form open | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1563 |
+| E5 | saving leaves the question of the form open | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1785 |
 | E6 | the form has no Ctrl+S | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1555 |
+| E6 | the form has no Ctrl+S | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1785 |
 | E7 | the form gets no message when the window closes | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1560 |
+| E7 | the form gets no message when the window closes | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1785 |
 | E8 | the title of the form shows no changes | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1553 |
-| E9 | the screens example does without `screen` | `examples::the_screens_are_reached_and_keep_their_focus_apart` | KILLED | examples.rs:138 |
+| E9 | the screens example does without `screen` | `examples::the_screens_are_reached_and_keep_their_focus_apart` | KILLED | examples.rs:144 |
 | E10 | the shortcut of the settings shows the home screen | `lib::app::tests::the_screens_example_has_a_shortcut_for_each_screen_and_for_the_theme` | KILLED | crates/macon/src/app/tests.rs:1575 |
-| E11 | the screens example ignores its theme | `examples::the_screens_change_their_theme` | KILLED | examples.rs:162 |
+| E10 | the shortcut of the settings shows the home screen | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1795 |
+| E11 | the screens example ignores its theme | `examples::the_screens_change_their_theme` | KILLED | examples.rs:185 |
+| E11 | the screens example ignores its theme | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1795 |
+| E12 | the form does not notice a change of a name that it has saved | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:122 |
+| E12 | the form does not notice a change of a name that it has saved | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1560 |
+| E13 | the form ignores the text of the name | `examples::the_form_takes_text_and_saves` | KILLED | examples.rs:70 |
+| E13 | the form ignores the text of the name | `examples::the_form_asks_before_it_drops_changes` | KILLED | examples.rs:99 |
+| E13 | the form ignores the text of the name | `lib::app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes` | KILLED | crates/macon/src/app/tests.rs:1553 |
+| E13 | the form ignores the text of the name | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1785 |
+| E14 | the screens example has no shortcuts | `lib::app::tests::the_screens_example_has_a_shortcut_for_each_screen_and_for_the_theme` | KILLED | crates/macon/src/app/tests.rs:1575 |
+| E14 | the screens example has no shortcuts | `lib::app::tests::the_examples_run_on_the_event_loop_of_the_engine` | KILLED | crates/macon/src/app/tests.rs:1795 |
 | A1 | the shell does not forward `theme` | `lib::app::tests::every_method_of_ui_is_forwarded` | KILLED | crates/macon/src/app/tests.rs:366 |
 | A2 | the shell does not forward `on_key` | `lib::app::tests::every_method_of_ui_is_forwarded` | KILLED | crates/macon/src/app/tests.rs:376 |
 | A2 | the shell does not forward `on_key` | `lib::app::tests::the_application_sees_a_key_before_the_shortcuts` | KILLED | crates/macon/src/app/tests.rs:833 |

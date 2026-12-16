@@ -80,6 +80,8 @@ RANDOM = ("equivalence", "random::random_trees_match_upstream")
 SCREEN_APART = ("screen", "screen_keeps_the_focus_and_the_scroll_position_apart")
 SCREEN_PATH = ("screen", "the_path_to_a_widget_goes_through_the_key_of_its_screen")
 SCREEN_SIZE = ("screen", "the_content_has_the_rectangles_that_it_has_without_screen")
+SCREEN_CARET = ("screen", "screen_keeps_the_caret_apart")
+SCREEN_LIMITS = ("screen", "the_limits_of_the_content_still_count")
 COUNTS = ("examples", "the_counter_counts")
 FORM_SAVES = ("examples", "the_form_takes_text_and_saves")
 FORM_ASKS = ("examples", "the_form_asks_before_it_drops_changes")
@@ -128,6 +130,7 @@ STDERR_LINE = (LIB, "app::tests::a_default_report_is_one_line")
 STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_ignored")
 FORM_FACADE = (LIB, "app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes")
 SCREENS_FACADE = (LIB, "app::tests::the_screens_example_has_a_shortcut_for_each_screen_and_for_the_theme")
+EXAMPLES_ENGINE = (LIB, "app::tests::the_examples_run_on_the_event_loop_of_the_engine")
 CHILD = (LIB, "app::tests::a_child_that_does_not_finish_its_work_is_an_error")
 CHILD_ENDED = (LIB, "app::tests::a_child_that_ended_is_in_time_however_late_it_is_seen")
 CHILD_OUTPUT = (LIB, "app::tests::a_child_that_fills_its_pipes_finishes")
@@ -214,17 +217,19 @@ MUTANTS = [
                          "    Element::column(children.take(length).collect())")], [CHILDREN]),
     ("S1", "`screen` puts the key on the outer element",
      [(CONSTRUCTORS, SCREEN_BODY, "Element::stack(vec![content.fill()]).fill().with_key(key)")],
-     [SCREEN_APART, SCREEN_PATH, SCREEN_TREE]),
+     [SCREEN_APART, SCREEN_CARET, SCREEN_PATH, SCREEN_TREE]),
     ("S2", "`screen` does not fill the content",
-     [(CONSTRUCTORS, SCREEN_BODY, "Element::stack(vec![content.with_key(key)]).fill()")], [SCREEN_SIZE, SCREEN_TREE]),
+     [(CONSTRUCTORS, SCREEN_BODY, "Element::stack(vec![content.with_key(key)]).fill()")],
+     [SCREEN_SIZE, SCREEN_LIMITS, SCREEN_TREE]),
     ("S3", "`screen` does not fill its container",
-     [(CONSTRUCTORS, SCREEN_BODY, "Element::stack(vec![content.fill().with_key(key)])")], [SCREEN_SIZE, SCREEN_TREE]),
+     [(CONSTRUCTORS, SCREEN_BODY, "Element::stack(vec![content.fill().with_key(key)])")],
+     [SCREEN_SIZE, SCREEN_LIMITS, SCREEN_TREE]),
     ("S4", "`screen` ignores the key",
      [(CONSTRUCTORS, SCREEN_BODY, "let _: Key = key.into();\n    Element::stack(vec![content.fill()]).fill()")],
-     [SCREEN_APART, SCREEN_PATH, SCREEN_TREE]),
+     [SCREEN_APART, SCREEN_CARET, SCREEN_PATH, SCREEN_TREE]),
     ("S5", "`screen` puts the key on the content and adds no element",
      [(CONSTRUCTORS, SCREEN_BODY, "content.fill().with_key(key)")],
-     [SCREEN_APART, SCREEN_PATH, SCREEN_SIZE, SCREEN_TREE]),
+     [SCREEN_APART, SCREEN_CARET, SCREEN_PATH, SCREEN_SIZE, SCREEN_TREE]),
     ("S6", "`screen` keeps the own key of the content",
      [(CONSTRUCTORS, SCREEN_BODY,
        "let key = content.key().cloned().unwrap_or_else(|| key.into());\n    " + SCREEN_BODY)], [SCREEN_TREE]),
@@ -275,16 +280,20 @@ MUTANTS = [
     ("E1", "the increment button of the counter counts down",
      [(COUNTER, "button(\"+\", Msg::Increment)", "button(\"+\", Msg::Decrement)")], [COUNTS]),
     ("E2", "the form does not notice a changed name",
-     [(FORM, "(self.name, self.unsaved) = (name, true)", "self.name = name")], [FORM_SAVES, FORM_ASKS, FORM_FACADE]),
+     [(FORM, "(self.name, self.unsaved) = (name, true)", "self.name = name")],
+     [FORM_SAVES, FORM_ASKS, FORM_FACADE, EXAMPLES_ENGINE]),
     ("E3", "the form closes although it has changes",
-     [(FORM, "Msg::Close if self.unsaved =>", "Msg::Close if false =>")], [FORM_ASKS, FORM_FACADE]),
+     [(FORM, "Msg::Close if self.unsaved =>", "Msg::Close if false =>")],
+     [FORM_ASKS, FORM_FACADE, EXAMPLES_ENGINE]),
     ("E4", "the form does not close when its changes are discarded",
      [(FORM, "Msg::Close | Msg::Discard => cx.exit()", "Msg::Close => cx.exit()")], [FORM_ASKS]),
     ("E5", "saving leaves the question of the form open",
-     [(FORM, "(self.unsaved, self.asking) = (false, false)", "self.unsaved = false")], [FORM_ASKS, FORM_FACADE]),
-    ("E6", "the form has no Ctrl+S", [(FORM, "        .shortcut(\"Ctrl+S\", Msg::Save)\n", "")], [FORM_FACADE]),
+     [(FORM, "(self.unsaved, self.asking) = (false, false)", "self.unsaved = false")],
+     [FORM_ASKS, FORM_FACADE, EXAMPLES_ENGINE]),
+    ("E6", "the form has no Ctrl+S", [(FORM, "        .shortcut(\"Ctrl+S\", Msg::Save)\n", "")],
+     [FORM_FACADE, EXAMPLES_ENGINE]),
     ("E7", "the form gets no message when the window closes",
-     [(FORM, "        .on_close(Msg::Close)", "")], [FORM_FACADE]),
+     [(FORM, "        .on_close(Msg::Close)", "")], [FORM_FACADE, EXAMPLES_ENGINE]),
     ("E8", "the title of the form shows no changes",
      [(FORM, "if self.unsaved { \" *\" } else { \"\" }", "\"\"")], [FORM_FACADE]),
     ("E9", "the screens example does without `screen`",
@@ -292,10 +301,20 @@ MUTANTS = [
       (SCREENS, "screen(\"settings\", self.settings())", "self.settings().fill()")], [SCREENS_APART]),
     ("E10", "the shortcut of the settings shows the home screen",
      [(SCREENS, ".shortcut(\"Ctrl+2\", Msg::Go(Screen::Settings))", ".shortcut(\"Ctrl+2\", Msg::Go(Screen::Home))")],
-     [SCREENS_FACADE]),
+     [SCREENS_FACADE, EXAMPLES_ENGINE]),
     ("E11", "the screens example ignores its theme",
      [(SCREENS, "        if self.dark {\n            Theme::dark()", "        if false {\n            Theme::dark()")],
-     [SCREENS_THEME]),
+     [SCREENS_THEME, EXAMPLES_ENGINE]),
+    ("E12", "the form does not notice a change of a name that it has saved",
+     [(FORM, "(self.name, self.unsaved) = (name, true)", "(self.unsaved, self.name) = (self.name.is_empty(), name)")],
+     [FORM_ASKS, FORM_FACADE]),
+    ("E13", "the form ignores the text of the name", [(FORM, "(self.name, self.unsaved) = (name, true)", "drop(name)")],
+     [FORM_SAVES, FORM_ASKS, FORM_FACADE, EXAMPLES_ENGINE]),
+    ("E14", "the screens example has no shortcuts",
+     [(SCREENS, "        .shortcut(\"Ctrl+1\", Msg::Go(Screen::Home))\n"
+                "        .shortcut(\"Ctrl+2\", Msg::Go(Screen::Settings))\n"
+                "        .shortcut(\"F2\", Msg::ToggleTheme)\n", "")],
+     [SCREENS_FACADE, EXAMPLES_ENGINE]),
     ("A1", "the shell does not forward `theme`", [forget("theme(&self) -> Theme", "self.state.theme()")], [FORWARDS]),
     ("A2", "the shell does not forward `on_key`",
      [(APPLICATION, ON_KEY, "        let flow = EventFlow::Continue;\n")], [FORWARDS, CHORD_ORDER]),

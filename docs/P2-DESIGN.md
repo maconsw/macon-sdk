@@ -602,6 +602,6 @@ Not checked: real keyboards and their layouts, and the close button of a real wi
 | State of `form` | `saved`, false at the start | `unsaved`, false at the start. With `saved`, closing a form that nobody touched would ask about its changes |
 | Title of `form` | The name, and `" *"` | `"Form"` instead of an empty name |
 | `main` of `form` and `screens` | Builds the `Application` | Calls a function `application()`, so that the unit tests run the real shortcuts, title and close message of the examples. They need the private runner, which `tests/examples.rs` cannot reach |
-| Mutant 10 | Key on the outer element, content not filled | Those two, and four more for `screen` (S1 to S6). Ten for the examples (E2 to E11) |
+| Mutant 10 | Key on the outer element, content not filled | Those two, and four more for `screen` (S1 to S6). Thirteen for the examples (E2 to E14) |
 
 Not checked: the examples in a real window, and by a person.
