@@ -53,6 +53,20 @@ fn upstream_items_are_re_exported_by_name() {
     }
 }
 
+/// A package outside the workspace cannot inherit the pin, so it repeats the line.
+#[test]
+fn the_allocation_counter_uses_the_pin_of_the_workspace() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let pin = |manifest: &str| {
+        let manifest = read(&root.join(manifest));
+        let line = manifest.lines().find(|line| line.starts_with("macon-ui ="));
+        line.map(str::to_owned)
+    };
+    let workspace = pin("Cargo.toml");
+    assert!(workspace.is_some(), "no pin of macon-ui in Cargo.toml");
+    assert_eq!(pin("tools/allocations/Cargo.toml"), workspace);
+}
+
 /// Moving a pin must also move the compatibility table.
 #[test]
 fn the_compatibility_table_names_the_locked_commits() {
