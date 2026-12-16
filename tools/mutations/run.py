@@ -236,7 +236,7 @@ MUTANTS = [
      [(APPLICATION, "    a == b || (invalid_size(a) && invalid_size(b))", "    a == b")], [REPORT_NAN]),
     ("A12", "a focus loop is not reported", [(APPLICATION, "settle_error.map(Error::View)", "None")], [REPORT_LOOP]),
     ("A13", "a GPU error is reported at every frame",
-     [(APPLICATION, "if self.gpu_error.as_ref() == Some(error)", "if false")], [REPORT_GPU]),
+     [(APPLICATION, "if current.is_some_and(|current| is_same_gpu_error(current, error))", "if false")], [REPORT_GPU]),
     ("A14", "a GPU error after a good frame is not reported again",
      [(APPLICATION, "if !self.frame_failed {", "if false {")], [REPORT_GPU]),
     ("A15", "a GPU error ends the application",

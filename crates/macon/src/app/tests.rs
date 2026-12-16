@@ -692,6 +692,24 @@ fn only_a_good_frame_ends_a_gpu_error() {
     }
 }
 
+/// The text of a surface error counts the failed frames, so comparing the errors alone would report every one.
+#[test]
+fn an_unusable_surface_is_reported_once() {
+    let (mut stage, reports) = reporting(form());
+    stage.open();
+    for failed in 3..6 {
+        let text = format!("surface unusable after {failed} failed frames: timeout");
+        stage.send(PlatformEvent::RedrawRequested);
+        stage.send(PlatformEvent::Frame(FrameOutcome::GpuError(
+            engine::Error::Surface(text),
+        )));
+    }
+    assert_eq!(
+        texts(&reports),
+        ["surface: surface unusable after 3 failed frames: timeout"]
+    );
+}
+
 #[test]
 fn other_outcomes_of_a_frame_are_not_errors() {
     let (mut stage, reports) = reporting(form());

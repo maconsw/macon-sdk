@@ -270,7 +270,8 @@ where
             }
             PlatformEvent::Frame(FrameOutcome::GpuError(error)) => {
                 self.frame_failed = true;
-                if self.gpu_error.as_ref() == Some(error) {
+                let current = self.gpu_error.as_ref();
+                if current.is_some_and(|current| is_same_gpu_error(current, error)) {
                     return None;
                 }
                 self.gpu_error = Some(error.clone());
@@ -304,6 +305,12 @@ fn new_failure(current: &mut Option<UiError>, now: Option<&UiError>) -> Option<U
             now.cloned()
         }
     }
+}
+
+/// A surface that cannot be used is one failure: the text of the engine counts the failed frames.
+fn is_same_gpu_error(a: &engine::Error, b: &engine::Error) -> bool {
+    use engine::Error::Surface;
+    a == b || matches!((a, b), (Surface(_), Surface(_)))
 }
 
 /// An invalid window size is one failure whatever the size: a size of NaN is not even equal to itself.
