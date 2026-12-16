@@ -15,7 +15,8 @@ It deletes nothing. POSIX only, because a timeout kills the whole process group 
    - SURVIVED (a mutant) or PASS (the base): exactly that test ran and passed;
    - BUILD_ERROR: the mutant does not compile, so it says nothing about the tests;
    - TIMEOUT: the run took longer than `TIMEOUT`;
-   - INFRA_ERROR: anything else, for example a panic that is not an assertion of a test.
+   - INFRA_ERROR: anything else, for example a panic that is not an assertion of a test. A mutant with a patch that does
+     not match gets this verdict for each of its predicted oracles, without running them.
 
 The exit code is 0 only when the base is all PASS and every predicted run is KILLED. The predictions are the `oracles`
 of each mutant. `test_run.py` checks the classifier, and that patches and oracles match the real sources, without cargo:
@@ -384,13 +385,19 @@ def main():
     if any([run("base", oracle, mutated=False) != "PASS" for oracle in oracles()]):
         print("INFRA_ERROR: the base is not green")
         return 1
+    return run_mutants()
+
+
+def run_mutants():
+    """Runs the predicted oracles of every mutant and prints the result. The exit code of the kit."""
     counts = dict.fromkeys(VERDICTS, 0)
     for mutant, _, patches, names in MUTANTS:
         try:
             files = patched(patches)
         except ValueError as e:
-            print(f"RUN {mutant} | - | INFRA_ERROR | {e}")
-            counts["INFRA_ERROR"] += 1
+            for binary, name in names:
+                print(f"RUN {mutant} | {binary}::{name} | INFRA_ERROR | {e}")
+            counts["INFRA_ERROR"] += len(names)
             continue
         restored = False
         try:
