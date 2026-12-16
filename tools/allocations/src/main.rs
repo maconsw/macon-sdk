@@ -4,7 +4,10 @@
 //! copy of an error when a failure starts, with `Application::title` what the title function allocates, with
 //! `Application::shortcut` one copy of a pressed character outside ASCII for each chord that macon-ui compares it with,
 //! and one copy of the message that `shortcut` or `on_close` sends. The function given to `on_error` allocates nothing
-//! here. How to run it: `Cargo.toml`.
+//! here.
+//!
+//! A second table is about `screen`, which may cost as much as a key that is written by hand at the same place, and not
+//! more. How to run it: `Cargo.toml`.
 
 use std::alloc::System;
 use std::cell::Cell;
@@ -32,6 +35,14 @@ mod application;
 #[path = "../../../crates/macon/src/app/error.rs"]
 mod error;
 
+// `screen`, and the names that its file needs.
+#[allow(dead_code)]
+#[path = "../../../crates/macon/src/constructors.rs"]
+mod constructors;
+#[allow(unused_imports)]
+#[path = "../../../crates/macon/src/widgets.rs"]
+mod widgets;
+
 #[global_allocator]
 static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
@@ -56,6 +67,19 @@ struct Form {
     notes: String,
     saved: u32,
     rejected: bool,
+    place: Place,
+}
+
+/// Where the form is in the view.
+#[derive(Clone, Copy, Default)]
+enum Place {
+    #[default]
+    Root,
+    /// Below the root, without a key of its own.
+    Below,
+    /// Below the root, with a key of its own: what an application writes that does not know `screen`.
+    BelowWithKey,
+    Screen,
 }
 
 impl Ui for Form {
@@ -71,13 +95,19 @@ impl Ui for Form {
 
     fn view(&self) -> Element<Msg> {
         let save = if self.rejected { "name" } else { "save" };
-        Element::column(vec![
+        let form = Element::column(vec![
             Element::label(format!("Saved {} times", self.saved)),
             Element::text_input(TextInput::new(self.name.clone(), Msg::Name)).with_key("name"),
             Element::text_input(TextInput::new(self.notes.clone(), Msg::Notes)).with_key("notes"),
             Element::button("Save", Msg::Save).with_key(save),
         ])
-        .gap(8.0)
+        .gap(8.0);
+        match self.place {
+            Place::Root => form,
+            Place::Below => Element::column(vec![form]),
+            Place::BelowWithKey => Element::column(vec![form.with_key("form")]),
+            Place::Screen => constructors::screen("form", form),
+        }
     }
 }
 
@@ -294,6 +324,15 @@ fn differs(
         .any(|(base, round)| round[event] != base[event] + more)
 }
 
+/// The different counts of an event.
+fn shown(rounds: &[[usize; EVENTS.len()]], event: usize) -> String {
+    let mut counts: Vec<_> = rounds.iter().map(|round| round[event]).collect();
+    counts.sort_unstable();
+    counts.dedup();
+    let counts: Vec<_> = counts.iter().map(usize::to_string).collect();
+    counts.join(" or ")
+}
+
 /// Counts of the facade with the options that `configure` sets.
 fn measure_facade(
     configure: impl FnOnce(Application<Form>) -> Application<Form>,
@@ -312,6 +351,14 @@ fn measure_facade(
 
 fn main() -> ExitCode {
     let bare = measure(Side::Bare(Box::new(UiApp::new(Form::default()))));
+    let [below, below_with_key, in_screen] = [Place::Below, Place::BelowWithKey, Place::Screen]
+        .map(|place| {
+            let form = Form {
+                place,
+                ..Form::default()
+            };
+            measure(Side::Bare(Box::new(UiApp::new(form))))
+        });
     let plain = measure_facade(|application| application);
     let titled = measure_facade(|application| application.title(title));
     let with_messages = measure_messages(&Msg::Save);
@@ -335,20 +382,13 @@ fn main() -> ExitCode {
     );
     let mut over = false;
     for (event, name) in EVENTS.iter().enumerate() {
-        let shown = |rounds: &[[usize; EVENTS.len()]]| {
-            let mut counts: Vec<_> = rounds.iter().map(|round| round[event]).collect();
-            counts.sort_unstable();
-            counts.dedup();
-            let counts: Vec<_> = counts.iter().map(usize::to_string).collect();
-            counts.join(" or ")
-        };
         println!(
             "| {name} | {} | {} | {} | {} | {} |",
-            shown(&bare),
-            shown(&plain),
-            shown(&titled),
-            shown(&with_messages),
-            shown(&with_text)
+            shown(&bare, event),
+            shown(&plain, event),
+            shown(&titled, event),
+            shown(&with_messages, event),
+            shown(&with_text, event)
         );
 
         // A failure that starts is kept, to recognise it when it comes again.
@@ -382,11 +422,31 @@ fn main() -> ExitCode {
             differs(event, &with_messages, &bare, kept + compared)
         };
     }
+    println!(
+        "\n| Event | The form as the root | Below a column | Below a column, with a key | In a `screen` |\n\
+         |---|---|---|---|---|"
+    );
+    for (event, name) in EVENTS.iter().enumerate() {
+        println!(
+            "| {name} | {} | {} | {} | {} |",
+            shown(&bare, event),
+            shown(&below, event),
+            shown(&below_with_key, event),
+            shown(&in_screen, event)
+        );
+        // macon-ui copies the path of a widget, and each key in it is a `String`. `screen` costs no more than that.
+        over |= if *name == REBUILD {
+            let mut rounds = below_with_key.iter().zip(&in_screen);
+            rounds.any(|(by_hand, screen)| screen[event] > by_hand[event])
+        } else {
+            differs(event, &in_screen, &below_with_key, 0)
+        };
+    }
     println!("\nOne call of the title function: {title_cost}");
     println!("One copy of the view error: {view_error_cost}, of the GPU error: {gpu_error_cost}");
     println!("One copy of the message with text: {message_cost}");
     if over {
-        eprintln!("the facade is not on its budget");
+        eprintln!("the facade or `screen` is not on its budget");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

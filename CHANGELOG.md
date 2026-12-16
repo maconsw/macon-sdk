@@ -18,6 +18,11 @@ Upstream: the same commits as 0.1.0-alpha.1.
 - `Application::on_start(msg)`: sends a message once, before the first view.
 - `Application::on_close(msg)`: sends a message when the user asks to close the window, which then stays open until
   `UiCx::exit`.
+- `macon::constructors::screen(key, content)`, also in the prelude: one screen of an application that has several. The
+  focus, the caret and the scroll position of a screen do not move to the next one of the same shape. The key is part of
+  the path to every widget inside.
+- `macon::app::WidgetId`, the argument of `UiCx::focus` and `UiCx::scroll_into_view`. It is not in the prelude.
+- Examples `form` and `screens`. `counter` and `hello` run with `Application`.
 - Names for an application that overrides `on_key` or `on_platform_event`, in `macon::app`: `KeyPress`, `EventFlow`,
   `PlatformEvent`, `Key`, `NamedKey`, `Modifiers`, `TimerId`, `Shortcuts`, `KeyChord`, `ChordParseError`. And in
   `macon::widgets`: `Modal`, `TabBar`, `Tab`. None of them is in the prelude.

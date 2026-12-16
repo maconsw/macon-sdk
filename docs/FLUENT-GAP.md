@@ -14,12 +14,13 @@ and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d
 | Layout | 13 | 2 | 7 | 1 | 0 | 3 | 0 |
 | Typography | 5 | 0 | 5 | 0 | 0 | 0 | 0 |
 | Button tones | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
-| Application API | 9 | 5 | 3 | 0 | 0 | 0 | 1 |
-| **Total** | **39** | **7** | **27** | **1** | **0** | **3** | **1** |
+| Application API | 10 | 5 | 4 | 0 | 0 | 0 | 1 |
+| **Total** | **40** | **7** | **28** | **1** | **0** | **3** | **1** |
 
 - **Exists**: macon-ui has the target form, and the SDK re-exports it.
 - **Done**: SDK code that calls public macon-ui API and nothing else. `crates/macon/tests/equivalence/` compares each
-  target with the calls in its row, and `crates/macon/src/app/tests.rs` covers the application API.
+  target with the calls in its row. `crates/macon/src/app/tests.rs` and `crates/macon/tests/screen.rs` cover the
+  application API.
 - **Waits for a decision**: `.center()`. The SDK could provide it, but its meaning is open
   ([Q2](#q2-what-does-center-centre)), so it does not exist yet.
 - **SDK only, in P2**: needs SDK code and nothing else; the Application SDK milestone adds it. Nothing is left.
@@ -170,7 +171,10 @@ The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
 | Theme | Exists | `Ui::theme`, asked again on every rebuild. Following the light or dark setting of the system needs an engine event that does not exist. |
 | Runtime behaviour | Done | `Application::title`, a title that follows the state. `Application::shortcut`, with `KeyChord` (shortcuts.rs:202) before the widgets see the key, in `Ui::on_key` (app.rs:1266). `Application::on_start`, at the first `Resized` (app.rs:1177). `Application::on_close`, where `Handled` keeps the window open (app.rs:1205) |
 | Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1003), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |
+| Several screens | Done | `screen(key, content)`: `Element::stack` around `content.fill().with_key(key)`, filled. A key on the root is ignored (runtime.rs:4, :1356), so two screens of one shape would share the focus and the scroll position. A router with history and `Element::map` are not part of P2 |
 
+The milestone asks for Counter, Form and an application with several screens. `examples/counter.rs`, `examples/form.rs`
+and `examples/screens.rs` are these three. They run in the tests, without a window.
 Behind `Application` is a private type that implements `engine::platform::App` and forwards to `UiApp::handle`
 (app.rs:1017), so it sees the engine `Context`. It runs in the tests on the event loop of the engine without a window. It
 has not been run in a window.
@@ -188,7 +192,8 @@ Two P2 items are better served by macon-ui than by that type:
 ## Developer surface
 
 `use macon::prelude::*;` exists since P0 and exports the constructors and `ElementExt`. `examples/counter.rs` is the
-target Counter: nested arrays of children, and the long forms of `.padding(16.0)` and `.center()`.
+target Counter: nested arrays of children, and the long forms of `.padding(16.0)` and `.center()`. `examples/form.rs` has
+the long form of a placeholder ([Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go)).
 
 ## Questions that change the public API
 

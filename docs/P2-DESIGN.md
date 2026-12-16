@@ -1,7 +1,7 @@
 # P2 design: the Application SDK
 
 Plan for the P2 milestone of [ROADMAP.md](../ROADMAP.md): application facade, window API, theme, lifecycle, shortcuts,
-clipboard and errors. **Steps P2-a1 and P2-a2 are implemented**, and [section 11](#11-what-the-implementation-changed)
+clipboard and errors. **Steps P2-a1, P2-a2 and P2-a3 are implemented**, and [section 11](#11-what-the-implementation-changed)
 says where they differ from this plan. The rest is a proposal. The recommendations of section 8 were accepted for the
 work on P2; the project owner can still change each of them while the API is experimental.
 
@@ -388,14 +388,15 @@ Each step is a pull request with the checks of CI and its mutants.
 |---|---|---|
 | **P2-a1** (done) | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
 | **P2-a2** (done) | `shortcut`, `on_start`, `on_close`; the exports of section 3 | P2-a1, question 3 |
-| **P2-a3** | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
+| **P2-a3** (done) | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
 | **P2-b1** | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
 | **P2-b2** | New macon-ui pin; clipboard in `form`; own English texts removed if M3 is in | P2-b1 |
 | **P2-c1** | In macon-engine: E1, E2, E3 as chosen | Question 10 |
 | **P2-c2** | macon-ui takes the new engine, the SDK the new macon-ui; `.min_size(..)` and the others on `Application` | P2-c1 |
 
-"Counter, Form and an application with several screens run" is reached after P2-a3. Clipboard is on the list of the
-milestone, so P2 is complete after P2-b2. P2-c can move to a later release.
+"Counter, Form and an application with several screens run" is reached with P2-a3: the examples `counter`, `form` and
+`screens` run in the tests, without a window. Clipboard is on the list of the milestone, so P2 is complete after P2-b2.
+P2-c can move to a later release.
 
 The documents that change with P2-a: API-POLICY.md ("Short forms only" does not cover a facade, so it needs its own
 rules), ARCHITECTURE.md (engine types, crate layout), FLUENT-GAP.md (the application table), MUTATIONS.md,
@@ -436,8 +437,8 @@ has to be added there.
 
 ### Budget
 
-- No allocation added to pointer moves, plain keys, text, resize and frames without changes. A test with a counting
-  allocator compares both sides and fails on a difference.
+- For the facade: no allocation added to pointer moves, plain keys, text, resize and frames without changes. A test with
+  a counting allocator compares both sides and fails on a difference.
 - With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: nothing for an unbound Ctrl+letter in
   ASCII. Outside ASCII, one for each character that is bound with the same modifiers, until M4.
 - A message of a shortcut or of `on_close`: one `clone` each time it is sent. `Ui::on_message` takes the message by value
@@ -475,6 +476,31 @@ the error: the key of a duplicate key, the text of a GPU error. The function giv
 and the default report was not measured. The one for text in the messages is the `clone` of the message that is sent. A
 pressed shortcut costs less than the same key without one, because no widget sees it; the counter checks only that it does
 not cost more, plus the `clone`. The numbers differ from section 6 because the form is another one.
+
+`screen` is not free. Measured for P2-a3 with the same form and the same events, in the bare `UiApp`, because the facade
+has no part in it:
+
+| Event | The form as the root | Below a column | Below a column, with a key | In a `screen` |
+|---|---|---|---|---|
+| Pointer move | 2 | 2 | 3 | 3 |
+| Plain key | 15 | 15 | 21 | 21 |
+| Text | 19 or 20 | 19 or 20 | 24 or 25 | 24 or 25 |
+| Ctrl with an unbound letter | 16 | 16 | 22 | 22 |
+| Ctrl with an unbound letter outside ASCII | 17 | 17 | 23 | 23 |
+| Pressed shortcut | 16 | 16 | 22 | 22 |
+| Frame with rebuild | 146 | 158 | 197 | 194 |
+| Frame without changes | 28 | 28 | 33 | 33 |
+| Frame with a newly rejected view | 46 | 51 | 62 | 62 |
+| Frame with a view that was already rejected | 46 | 51 | 62 | 62 |
+| New GPU error | 2 | 2 | 3 | 3 |
+| GPU error that was already reported | 2 | 2 | 3 | 3 |
+| Resize | 2 | 2 | 3 | 3 |
+| Close request | 2 | 2 | 3 | 3 |
+
+The reason is the key and not the element: macon-ui copies the paths of widgets while it handles an event, and a key in a
+path is a `String` (id.rs:11, :86). Any key on the way from the root costs the same, also one that the application writes
+itself, and a position costs nothing. The counter checks that `screen` costs no more than such a key. Only macon-ui can
+make it cheaper, for example with a shared string in `Key`.
 
 ## 8. Questions for the project owner
 
@@ -560,3 +586,22 @@ The signatures and the rules of section 3 are implemented as written.
 | Names that the exports lead to | `Key`, `NamedKey`, `Modifiers`, `TimerId` | Those are exported. `ChordKey`, `Placement`, `StatusBadge`, `TabKey` and what the other variants of `PlatformEvent` hold are not, until an application needs one; adding a name is compatible |
 
 Not checked: real keyboards and their layouts, and the close button of a real window.
+
+### P2-a3
+
+`screen` has the signature and the structure of section 3.
+
+| Subject | Plan | Now, and why |
+|---|---|---|
+| What the next screen inherits | Focus tested, caret and scroll position inferred | All three are tested, with and without `screen`. The caret moves to the next screen without it, and starts at the end of the text with it |
+| "The same rectangles" as the content as root | Without a limit | Except for `min_size` and `max_size` on the content: the root ignores its own (layouts.rs, rules of `layout`), the content of a screen is not the root. Documented and tested |
+| Key of the content | Not mentioned | `screen` replaces it, as it replaces the size |
+| Leaving a screen | Not mentioned | The state of its widgets is dropped. A screen that comes back starts without a focus, at the top, and with each caret at the end of its text |
+| `cx.focus` "needs the path with the key" | No name to write the path with | `WidgetId` is exported in `macon::app`. An application could not name the argument of `UiCx::focus` before. Not in the prelude |
+| Cost | Not mentioned | With the form of the counter, 1 to 6 allocations more for each input event, 5 for a frame without changes and 48 for one with a rebuild, see [Budget](#budget) |
+| State of `form` | `saved`, false at the start | `unsaved`, false at the start. With `saved`, closing a form that nobody touched would ask about its changes |
+| Title of `form` | The name, and `" *"` | `"Form"` instead of an empty name |
+| `main` of `form` and `screens` | Builds the `Application` | Calls a function `application()`, so that the unit tests run the real shortcuts, title and close message of the examples. They need the private runner, which `tests/examples.rs` cannot reach |
+| Mutant 10 | Key on the outer element, content not filled | Those two, and four more for `screen` (S1 to S6). Thirteen for the examples (E2 to E14) |
+
+Not checked: the examples in a real window, and by a person.

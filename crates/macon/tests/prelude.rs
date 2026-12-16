@@ -116,6 +116,12 @@ fn every_prelude_name_is_the_item_it_stands_for() {
     let _: Field = prelude::textarea;
     checked.push("textarea");
 
+    // No constructor of macon-ui is behind this one. The key is what `Element::with_key` takes.
+    let _: fn(&'static str, Tree) -> Tree = prelude::screen;
+    let _: fn(String, Tree) -> Tree = prelude::screen;
+    let _: fn(macon_ui::id::Key, Tree) -> Tree = prelude::screen;
+    checked.push("screen");
+
     // Accepts only implementors of the SDK trait.
     fn sdk_trait<E: macon::fluent::ElementExt>() {}
     fn prelude_trait<E: prelude::ElementExt>() {
@@ -151,6 +157,7 @@ fn names_outside_the_prelude_are_the_upstream_items() {
     let _: fn(macon::app::Key) -> engine::input::Key = |x| x;
     let _: fn(macon::app::NamedKey) -> engine::input::NamedKey = |x| x;
     let _: fn(macon::app::Modifiers) -> engine::input::Modifiers = |x| x;
+    let _: fn(macon::app::WidgetId) -> macon_ui::id::WidgetId = |x| x;
     let _: fn(macon::app::TimerId) -> engine::scheduler::TimerId = |x| x;
 }
 

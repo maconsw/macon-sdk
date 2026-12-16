@@ -54,8 +54,7 @@ impl Ui for Counter {
 }
 
 fn main() -> Result<(), macon::Error> {
-    run(
-        WindowConfig::new("Counter", Size::new(480.0, 320.0)),
-        Counter::default(),
-    )
+    Application::new("Counter", Counter::default())
+        .size(480.0, 320.0)
+        .run()
 }

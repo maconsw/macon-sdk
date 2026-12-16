@@ -8,7 +8,9 @@ The SDK is the single entry point for application developers. It sits on top of
 
 **Status: pre-release.** The API is experimental and nothing is published on crates.io yet. The SDK offers a curated
 prelude, the first part of the fluent API (constructors, text roles, button tones and layout helpers) and the first part
-of the application facade (window, title, shortcuts, start and close, error reports). See [ROADMAP.md](ROADMAP.md).
+of the application facade (window, title, shortcuts, start and close, error reports, several screens). Copy and paste in
+text fields, window options such as a minimum size, and following the theme of the system are not there yet. See
+[ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -56,10 +58,9 @@ impl Ui for Counter {
 }
 
 fn main() -> Result<(), macon::Error> {
-    run(
-        WindowConfig::new("Counter", Size::new(480.0, 320.0)),
-        Counter { count: 0 },
-    )
+    Application::new("Counter", Counter { count: 0 })
+        .size(480.0, 320.0)
+        .run()
 }
 ```
 
@@ -71,11 +72,22 @@ fn main() -> Result<(), macon::Error> {
 - `column`, `label`, `.title()` and `.primary()` are short forms of macon-ui constructors and builders. They build the
   same tree, so the long forms, such as `.padding(Insets::all(16.0))`, mix with them.
 
-Run an example of this repository with `cargo run -p macon-sdk --example counter`; the other one is `hello`.
+## Examples
+
+In a copy of this repository, for example `cargo run -p macon-sdk --example form`:
+
+| Example | What it shows |
+|---|---|
+| [`hello`](crates/macon/examples/hello.rs) | The smallest application, with the long forms of macon-ui |
+| [`counter`](crates/macon/examples/counter.rs) | Buttons, and the fluent API |
+| [`form`](crates/macon/examples/form.rs) | Text fields, Ctrl+S, a title that shows unsaved changes, and a question before the window closes |
+| [`screens`](crates/macon/examples/screens.rs) | Two screens, reached with buttons and shortcuts, and a theme that the user changes |
+
+The tests run `counter`, `form` and `screens` without a window. None of the examples was checked in a real window yet.
 
 ## Application
 
-`Application` runs the same `Ui` as `run`, and takes care of what surrounds it. In the quick start it would be:
+`Application` opens the window of a `Ui` and takes care of what surrounds it. Its title can follow the state:
 
 ```rust,no_run
 # use macon::prelude::*;
@@ -88,6 +100,9 @@ fn main() -> Result<(), macon::Error> {
         .run()
 }
 ```
+
+Without any of this, `run(WindowConfig::new("Counter", Size::new(480.0, 320.0)), counter)` opens a window for the same
+`Ui` and does nothing else.
 
 Shortcuts, the start and the close button send a message, like a widget does:
 
@@ -148,11 +163,34 @@ fn main() -> Result<(), macon::Error> {
 `Application` reports a view that cannot be shown, for example because two children have the same key, on standard error.
 `.on_error(..)` sends the reports somewhere else. With `run` they are lost.
 
+### Several screens
+
+Keep the current screen in the state, and put each one into `screen` with a key of its own:
+
+```rust,no_run
+# use macon::prelude::*;
+# enum Screen { Home, Settings }
+# struct App { screen: Screen }
+# impl App { fn home(&self) -> Element<()> { label("") } fn settings(&self) -> Element<()> { label("") } }
+# impl Ui for App { type Msg = (); fn update(&mut self, (): ()) {}
+fn view(&self) -> Element<()> {
+    match self.screen {
+        Screen::Home => screen("home", self.home()),
+        Screen::Settings => screen("settings", self.settings()),
+    }
+}
+# }
+```
+
+Without it, a screen of the same shape inherits the focus and the scroll position of the one before, so the user types
+into a field that nobody chose. The key is part of the path to a widget: `cx.focus` takes
+`WidgetId::from_keys(["settings", "name"])` for the field `"name"` of the settings.
+
 ## Fluent API
 
 | Group | Short forms |
 |---|---|
-| Constructors | `column`, `row`, `stack`, `panel`, `label`, `button`, `input`, `textarea` |
+| Constructors | `column`, `row`, `stack`, `panel`, `label`, `button`, `input`, `textarea`, and [`screen`](#several-screens) |
 | Text roles | `.headline()`, `.title()`, `.body()`, `.caption()`, `.mono()` |
 | Button tones | `.primary()`, `.secondary()`, `.danger()`, `.ghost()` |
 | Layout | `.size(w, h)`, `.fill_width()`, `.fill_height()`, `.padding_xy(x, y)`, `.align_center()`, `.justify_center()`, `.justify_between()` |
