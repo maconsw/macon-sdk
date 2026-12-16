@@ -8,7 +8,7 @@ The SDK is the single entry point for application developers. It sits on top of
 
 **Status: pre-release.** The API is experimental and nothing is published on crates.io yet. The SDK offers a curated
 prelude, the first part of the fluent API (constructors, text roles, button tones and layout helpers) and the first part
-of the application facade (window, title, error reports). See [ROADMAP.md](ROADMAP.md).
+of the application facade (window, title, shortcuts, start and close, error reports). See [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -89,7 +89,63 @@ fn main() -> Result<(), macon::Error> {
 }
 ```
 
-It reports a view that cannot be shown, for example because two children have the same key, on standard error.
+Shortcuts, the start and the close button send a message, like a widget does:
+
+```rust,no_run
+use macon::app::UiCx;
+use macon::prelude::*;
+
+#[derive(Clone)]
+enum Msg {
+    Open,
+    Save,
+    Close,
+}
+
+#[derive(Default)]
+struct Notes {
+    status: &'static str,
+}
+
+impl Ui for Notes {
+    type Msg = Msg;
+
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Open => self.status = "Opened",
+            Msg::Save => self.status = "Saved",
+            Msg::Close => {} // handled in `on_message`
+        }
+    }
+
+    // Only for messages that need the window; the others go to `update`.
+    fn on_message(&mut self, msg: Msg, cx: &mut UiCx<'_>) {
+        match msg {
+            Msg::Close => cx.exit(), // or ask about unsaved work first
+            msg => self.update(msg),
+        }
+    }
+
+    fn view(&self) -> Element<Msg> {
+        column([label(self.status), button("Save", Msg::Save)])
+    }
+}
+
+fn main() -> Result<(), macon::Error> {
+    Application::new("Notes", Notes::default())
+        .on_start(Msg::Open)
+        .shortcut("Ctrl+S", Msg::Save)
+        .on_close(Msg::Close)
+        .run()
+}
+```
+
+- `on_start` sends its message once, before the first `view`.
+- A shortcut works wherever the focus is, also in a text field. A single letter, such as `"N"`, is rejected, because it
+  could not be typed any more. `run` returns an error for a chord that is wrong or used twice.
+- With `on_close` the window stays open until the application calls `cx.exit()`.
+
+`Application` reports a view that cannot be shown, for example because two children have the same key, on standard error.
 `.on_error(..)` sends the reports somewhere else. With `run` they are lost.
 
 ## Fluent API

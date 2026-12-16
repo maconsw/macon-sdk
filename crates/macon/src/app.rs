@@ -2,7 +2,11 @@
 //!
 //! The contract is the one of `macon-ui`, unchanged: an application is a [`Ui`] with a message type, an `update` that
 //! changes the state and a `view` that describes the interface. [`Application`] opens its window, keeps the title up to
-//! date and reports failures. [`run`] opens a window and does nothing else.
+//! date, turns shortcuts, the start and the close request into messages, and reports failures. [`run`] opens a window
+//! and does nothing else.
+//!
+//! The other names are for an application that handles keys and events itself, in [`Ui::on_key`] and
+//! [`Ui::on_platform_event`]. [`Key`] is a key of the keyboard, not the key of an element.
 
 mod application;
 mod error;

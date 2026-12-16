@@ -1,8 +1,9 @@
 //! Macon SDK: the entry point for building native applications with Macon.
 //!
 //! An application implements [`Ui`](app::Ui) (state, `Msg`, `update`, `view`) and hands it to
-//! [`run`](app::run), or to [`Application`](app::Application), which adds a title that follows the state and reports
-//! failures. Everything the quick start needs is in the [`prelude`]:
+//! [`run`](app::run), or to [`Application`](app::Application), which adds a title that follows the state, shortcuts,
+//! messages for the start and the close request, and reports of failures. Everything the quick start needs is in the
+//! [`prelude`]:
 //!
 //! ```no_run
 //! use macon::prelude::*;

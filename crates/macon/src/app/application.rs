@@ -56,6 +56,7 @@ type Report = Box<dyn FnMut(&Error)>;
 ///     Application::new("Editor", editor)
 ///         .size(480.0, 320.0)
 ///         .title(|editor| format!("{}{}", editor.file, if editor.saved { "" } else { " *" }))
+///         .shortcut("Ctrl+S", Msg::Save)
 ///         .run()
 /// }
 /// ```
@@ -145,7 +146,7 @@ where
     /// Sends `msg` once, when the window has its size and before the first [`view`](Ui::view).
     ///
     /// The first frame already shows what the message changed. It goes to [`Ui::on_message`], where
-    /// [`UiCx`](super::UiCx) can set a timer, hand out a proxy for a thread or give a widget of the first view the focus.
+    /// [`UiCx`](super::UiCx) can set a timer, hand out a proxy for a thread or focus a widget of the first view.
     /// [`Ui::on_platform_event`] gets the event of the first size before the message.
     pub fn on_start(mut self, msg: A::Msg) -> Self {
         self.start = Some(msg);

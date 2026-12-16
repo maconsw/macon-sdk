@@ -47,15 +47,19 @@ Runner          an `App` of the engine: sets the title, reports failures
      |
 UiApp           macon-ui: view, layout, painting, input
      |
-Shell           a `Ui` that forwards every method
+Shell           a `Ui` that forwards every method: adds shortcuts, start and close
      |
 state           the `Ui` of the application
 ```
 
 - The runner is the only part that sees the `Context` of the engine. After each event it compares what `UiApp` shows
   with what it saw before: the number of built views for the title, `last_error` and `settle_error` for the reports.
-- The shell adds nothing yet. It is the place for shortcuts and for the start and close messages
-  ([P2-DESIGN.md](P2-DESIGN.md#how-it-works-inside)).
+- The shell calls the method of the application first, always. Then it adds the messages of the facade: a shortcut in
+  `on_key`, the start message at the first `Resized`, the close message when the application left `CloseRequested` to the
+  platform. It sends them to `Ui::on_message` itself, with the `UiCx` that it got, so they need no way of their own into
+  macon-ui.
+- Because `on_key` runs before macon-ui looks for the widget with the focus, a shortcut works in a text field and over a
+  modal. macon-ui drops the text, the repeats and the release of a key that `on_key` handled.
 - Both are private. The tests drive the runner with a window of their own, because nobody outside the engine can build
   a `Context`.
 
@@ -95,8 +99,11 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 |---|---|---|
 | `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title and a size instead |
 | `geometry::Size` | `macon::layout::Size` | Window size, `min_size` and `max_size` of an element |
+| `input::Key`, `input::NamedKey`, `input::Modifiers` | `macon::app`, same names | What `KeyPress` holds, the argument of `Ui::on_key` |
+| `platform::PlatformEvent` | `macon::app::PlatformEvent` | Argument of `Ui::on_platform_event` |
+| `scheduler::TimerId` | `macon::app::TimerId` | What `UiCx::set_timer_after` returns and `PlatformEvent::Timer` holds |
 | `Error` | The content of `macon::Error::Platform`, without a name in the SDK | The cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields
-of `Theme`, timer ids, the wake-up proxy and the errors of timers in `UiCx`, platform events in
-`Ui::on_platform_event`.
+of `Theme`, the wake-up proxy and the errors of timers in `UiCx`, and what the other variants of `PlatformEvent` hold
+(buttons, positions, physical keys, the outcome of a frame).

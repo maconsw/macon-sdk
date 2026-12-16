@@ -12,13 +12,22 @@ Upstream: the same commits as 0.1.0-alpha.1.
 - `macon::app::Application`, also in the prelude: opens the window of an application and runs it. `new(title, state)`,
   `size(width, height)` (default 800 x 600), `title(|state| ..)` for a title that follows the state, `on_error(..)` and
   `run()`.
+- `Application::shortcut("Ctrl+S", msg)`: sends a message when a chord is pressed, after the `on_key` of the application
+  and before the widget with the focus. A chord that cannot be read, is bound twice or is one plain character is an error
+  of `run`.
+- `Application::on_start(msg)`: sends a message once, before the first view.
+- `Application::on_close(msg)`: sends a message when the user asks to close the window, which then stays open until
+  `UiCx::exit`.
+- Names for an application that overrides `on_key` or `on_platform_event`, in `macon::app`: `KeyPress`, `EventFlow`,
+  `PlatformEvent`, `Key`, `NamedKey`, `Modifiers`, `TimerId`, `Shortcuts`, `KeyChord`, `ChordParseError`. And in
+  `macon::widgets`: `Modal`, `TabBar`, `Tab`. None of them is in the prelude.
 - `Application` reports failures that were silent before, such as a view with a duplicate key: one line on standard
   error for each, also in release builds, with line breaks in the text escaped. `on_error` replaces that.
 
 ### Changed (incompatible)
 
-- `macon::Error` is an enum of the SDK, with the variants `Platform` and `View`. It was the error type of macon-engine,
-  which is now inside `Error::Platform`. `fn main() -> Result<(), macon::Error>` stays as it is. Code that matches the
+- `macon::Error` is an enum of the SDK, with the variants `Platform`, `View`, `Shortcut` and `PlainShortcut`. It was the
+  error type of macon-engine, which is now inside `Error::Platform`. `fn main() -> Result<(), macon::Error>` stays as it is. Code that matches the
   variants of the engine matches `Error::Platform(error)` first. The methods of `UiCx` still return the engine error.
 - `macon::app::run` is a function of the SDK. It takes the same arguments and returns the new `Error`.
 
