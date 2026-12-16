@@ -1,0 +1,76 @@
+# Roadmap
+
+Current order of work: P0, P1, P2, P3. Not started, on purpose: an engine ABI, a command-line tool, a WebAssembly
+playground, and closing the engine source.
+
+| Milestone | Planned version | State |
+|---|---|---|
+| P0 SDK Foundation | 0.1.0-alpha.1 | In review |
+| P1 Fluent API Core | 0.1.0-alpha.2 | Analysed, not started ([gap analysis](docs/FLUENT-GAP.md)) |
+| P2 Application SDK | 0.1.0-alpha.3 | Not started |
+| P3 Gallery Integration | 0.1.0-alpha.4 | Not started |
+| P4 Advanced API | | Not started |
+| P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
+| P6 Engine Isolation | | Not started |
+
+1.0.0 is the first stable release. Every release records the macon-ui and macon-engine commits it works with.
+
+## P0 SDK Foundation
+
+Repository, workspace, pinned dependency, public exports, prelude, API policy, CI on Windows and Linux.
+
+Done when Hello World builds through the SDK alone.
+
+## P1 Fluent API Core
+
+Constructors, layout helpers, typography roles, button tones, short forms for padding and size. Needs one small
+change in macon-ui for `.width(320.0)`, `.height(48.0)` and `.padding(16.0)`.
+
+Done when the old and the new API build equivalent element trees.
+
+## P2 Application SDK
+
+Application facade, window API, themes, lifecycle, shortcuts, clipboard, errors. The `Ui` contract (`Msg`,
+`update`, `view`) stays. The vocabulary of `Ui::on_key` and `Ui::on_platform_event` is exported here.
+
+Done when Counter, Form and an application with several screens run.
+
+## P3 Gallery Integration
+
+Move the native gallery to the SDK; examples; documentation in English and Vietnamese. The snippets of the website
+come from tested code.
+
+## P4 Advanced API
+
+Margin, custom typography, password input, form validation, design tokens, custom themes. Some of it needs work in
+macon-ui or macon-engine.
+
+## P5 SDK Distribution
+
+Versioning, release automation, distribution, compatibility matrix, sample application.
+
+Done when an outside developer can install the SDK and build with it.
+
+## P6 Engine Isolation
+
+Research: a versioned ABI, binary distribution, the SDK licence terms that go with it, and options for a private
+engine. The engine source can only close after the SDK builds without it.
+
+## Starting checklist
+
+- [x] Create the repository
+- [x] Rust workspace
+- [x] SDK crate (package `macon-sdk`, library `macon`)
+- [x] README, ROADMAP, API-POLICY
+- [x] Pin macon-ui
+- [ ] CI on Windows and Linux (workflow written; first run pending)
+- [x] Prelude
+- [ ] Fluent extension traits (P1)
+- [ ] Hello World and Counter examples (Hello World done; Counter is in P1)
+- [ ] Compatibility tests for the current API (type identity and the `Ui` contract done; tree equivalence is in P1)
+- [ ] Native gallery on the SDK (P3)
+- [ ] First SDK alpha release
+
+## Open decisions
+
+- **License**: pending the project owner. No release before it is decided.

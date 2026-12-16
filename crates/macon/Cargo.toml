@@ -1,0 +1,18 @@
+[package]
+# The crates.io name `macon` belongs to an unrelated crate, so the package is `macon-sdk`.
+name = "macon-sdk"
+description = "Official SDK for building native applications with Macon"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+# Application code still writes `use macon::prelude::*;`.
+name = "macon"
+
+[lints]
+workspace = true
+
+[dependencies]
+macon-ui = { workspace = true }

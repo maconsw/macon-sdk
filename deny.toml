@@ -1,0 +1,64 @@
+# cargo-deny: licences, banned crates, advisories, sources. Run: cargo deny check
+# Same rules as macon-ui/deny.toml. A new allowance needs a reason in its pull request.
+
+[graph]
+all-features = true
+
+[licenses]
+# Permissive licences only. Some entries may match no crate today (a `license-not-encountered` warning is fine).
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+# Per crate, not in `allow`: the two approved exceptions of macon-ui and macon-engine. `arboard` (text clipboard,
+# through macon-engine) pulls both in on Windows.
+exceptions = [
+    { name = "clipboard-win", allow = ["BSL-1.0"] },
+    { name = "error-code", allow = ["BSL-1.0"] },
+]
+
+[licenses.private]
+# The crates of this workspace are unpublished and have no licence yet (pending the project owner).
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true # git and path dependencies of unpublished crates
+deny = [
+    # Macon is a native toolkit: no other GUI framework, WebView or JavaScript runtime.
+    { name = "egui" },
+    { name = "eframe" },
+    { name = "wry" },
+    { name = "tauri" },
+    { name = "webview2-com" },
+    { name = "webkit2gtk" },
+    { name = "deno_core" },
+    { name = "rquickjs" },
+    { name = "boa_engine" },
+]
+
+[advisories]
+# Also scan indirect dependencies, whatever the default of the installed cargo-deny version is.
+unmaintained = "all"
+ignore = [
+    # Same decision as macon-ui and macon-engine; review before 2027-03-10.
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser is unmaintained; only reached through macon-engine -> cosmic-text -> fontdb" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Pinned by commit until they are released.
+allow-git = [
+    "https://github.com/maconsw/macon-ui",
+    "https://github.com/maconsw/macon-engine",
+]
