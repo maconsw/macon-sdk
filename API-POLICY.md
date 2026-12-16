@@ -38,7 +38,8 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 2. **With a reason.** The source gives one for each re-export: the contract needs it, or a public builder takes
    or returns it.
 3. **The item itself, not a copy.** No wrapper types and no parallel widget tree. `tests/prelude.rs` checks
-   that each prelude name is the same type as upstream.
+   that each re-exported prelude name is the same type as upstream. The types of the SDK itself are `Application` and
+   `Error`; [their rules](#application-facade) are below.
 4. **Through public upstream paths only**, and macon-engine only through macon-ui (`macon_ui::engine`). The SDK
    has no direct dependency on macon-engine.
 5. **A small prelude.** It holds what almost every application needs; the rest stays in its module. Adding a name
@@ -47,6 +48,8 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
    names every engine type the SDK exposes; adding one needs a reason there.
 
 ## Additions of the SDK
+
+These rules are for the constructors and `ElementExt`. The application facade has [its own](#application-facade).
 
 1. **Short forms only.** A constructor or a method of `ElementExt` calls public macon-ui API and nothing else. A
    constructor takes at least what the macon-ui function behind it takes.
@@ -70,6 +73,27 @@ change.
 `tests/equivalence/arguments.rs` compares each form with the tree of macon-ui. Forms that do not compile today (a bare
 `.collect()` or `.into()`, a list without children where nothing names the message type) are not part of the commitment.
 
+### Application facade
+
+`Application` has behaviour of its own, so it cannot be a short form. Its rules:
+
+1. **The contract stays.** `Ui` is the trait of macon-ui, and `run(WindowConfig, app)` keeps working. `Application` is a
+   second way to run the same state, not another kind of application.
+2. **Nothing unasked.** An `Application` without options behaves like the `UiApp` of macon-ui, except that failures are
+   reported. `src/app/tests.rs` sends the same events to both and compares layout, painting, state and focus after each.
+3. **Every method of `Ui` is forwarded**, with its answer. A test covers each method, and a clippy lint rejects a method
+   that is missing.
+4. **Public API only.** The facade uses public items of macon-ui and, through it, of macon-engine. When it would have to
+   repeat a rule of macon-ui, the change belongs there.
+5. **One option, one method** that takes and returns the `Application`. The last call wins. A new option is a compatible
+   change and changes nothing for applications that do not use it.
+6. **`Error` is the only error type of the SDK.** It is `non_exhaustive`, so a new variant is compatible. Its variants
+   hold upstream errors, so an incompatible change of those is one of the SDK. The texts are not API.
+7. **Failures are not silent.** What does not end the application is reported once, when it starts. The SDK does not
+   panic because of a mistake of the application and does not catch panics.
+8. **Free when unused.** An event costs no allocation more than in macon-ui alone; an option costs what its closure
+   allocates. `tools/allocations` counts it.
+
 ## Upstream pins
 
 `Cargo.toml` pins macon-ui to a full commit SHA, and `Cargo.lock` is committed. macon-engine has no pin of its
@@ -84,11 +108,14 @@ To move the pin, in a pull request of its own:
 1. Pick a commit of macon-ui `main` whose CI is green, and read the changes since the current pin.
 2. Compare the public API of the two commits (the rustdoc of macon-ui at each). Look for removed or changed items
    the SDK re-exports, and for **new inherent methods of `Element` with the name of an SDK extension method**: the
-   inherent one silently wins.
-3. Change `rev` in `Cargo.toml`, then run `cargo update -p macon-ui`. Nothing else in `Cargo.lock` should move
-   except what macon-ui itself moved.
+   inherent one silently wins. Look also for **new methods of `Ui` with a default body**: `Application` has to forward
+   them, or the method of the application never runs. The code compiles without that. The lint
+   `clippy::missing_trait_methods` on the shell in `src/app/application.rs` stops CI; add the method there, and to
+   `every_method_of_ui_is_forwarded` in `src/app/tests.rs`.
+3. Change `rev` in `Cargo.toml` and in `tools/allocations/Cargo.toml`, then run `cargo update -p macon-ui`. Nothing
+   else in `Cargo.lock` should move except what macon-ui itself moved.
 4. Update the table below and the changelog. `tests/policy.rs` fails when the table misses a locked commit.
-5. Run the checks of CI, on Windows and Linux.
+5. Run the checks of CI, on Windows and Linux, and the allocation counter (`tools/allocations/Cargo.toml`).
 
 ## Compatibility
 
