@@ -1,6 +1,6 @@
 # Fluent API gap analysis
 
-What each target of the fluent API needs: nothing, SDK code, a macon-ui change, or an engine change.
+What each target of the fluent API needs (nothing, SDK code, a macon-ui change, or an engine change) and its state.
 
 Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
 and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
@@ -8,20 +8,33 @@ and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d
 
 ## Summary
 
-| Group | Targets | Exists | SDK only | Needs macon-ui | Needs engine |
-|---|---|---|---|---|---|
-| Constructors | 8 | 0 | 8 | 0 | 0 |
-| Layout | 13 | 2 | 8 | 3 | 0 |
-| Typography | 5 | 0 | 5 | 0 | 0 |
-| Button tones | 4 | 0 | 4 | 0 | 0 |
-| Application API | 9 | 5 | 3 | 0 | 1 |
-| **Total** | **39** | **7** | **28** | **3** | **1** |
+| Group | Targets | Exists | Done | Waits for a decision | SDK only, in P2 | Needs macon-ui | Needs engine |
+|---|---|---|---|---|---|---|---|
+| Constructors | 8 | 0 | 8 | 0 | 0 | 0 | 0 |
+| Layout | 13 | 2 | 7 | 1 | 0 | 3 | 0 |
+| Typography | 5 | 0 | 5 | 0 | 0 | 0 | 0 |
+| Button tones | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
+| Application API | 9 | 5 | 0 | 0 | 3 | 0 | 1 |
+| **Total** | **39** | **7** | **24** | **1** | **3** | **3** | **1** |
 
-- **Exists**: an application can write the target form today through the SDK.
-- **SDK only**: new SDK code that calls public macon-ui API and nothing else.
+- **Exists**: macon-ui has the target form, and the SDK re-exports it.
+- **Done**: SDK code that calls public macon-ui API and nothing else. `crates/macon/tests/equivalence/` compares each
+  target with the calls in its row.
+- **Waits for a decision**: `.center()`. The SDK could provide it, but its meaning is open
+  ([Q2](#q2-what-does-center-centre)), so it does not exist yet.
+- **SDK only, in P2**: needs SDK code and nothing else; the Application SDK milestone adds it.
 - **Needs macon-ui / Needs engine**: the SDK cannot provide the target form by itself.
 
-The three targets that block on macon-ui are `.width(320.0)`, `.height(48.0)` and `.padding(16.0)`.
+The three targets that block on macon-ui are `.width(320.0)`, `.height(48.0)` and `.padding(16.0)`. The change is
+described [below](#why-the-sdk-cannot-do-width3200-and-padding160) and waits for the approval of the project owner.
+What to write today:
+
+| Target | Today |
+|---|---|
+| `.width(320.0)` | `.width(Length::Fixed(320.0))` |
+| `.height(48.0)` | `.height(Length::Fixed(48.0))` |
+| `.padding(16.0)` | `.padding(Insets::all(16.0))`, or `.padding_xy(16.0, 16.0)` |
+| `.center()` for the children | `.align_center().justify_center()` |
 
 ## Constructors
 
@@ -29,14 +42,14 @@ Free functions. Each has an associated function on `Element` behind it, so there
 
 | Target | Status | Calls |
 |---|---|---|
-| `column(children)` | SDK only | `Element::column` (components.rs:402) |
-| `row(children)` | SDK only | `Element::row` (components.rs:397) |
-| `stack(children)` | SDK only | `Element::stack` (components.rs:407) |
-| `panel(children)` | SDK only | `Element::panel` (components.rs:390), which also sets the `Surface` background |
-| `label(text)` | SDK only | `Element::label` (components.rs:375) |
-| `button(text, msg)` | SDK only | `Element::button` (components.rs:380) |
-| `input(&state, msg)` | SDK only, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextInput::new` (widgets/text_input.rs:116), `Element::text_input` (widgets/text_input.rs:239) |
-| `textarea(&state, msg)` | SDK only, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextArea::new` (widgets/text_area.rs:134), `Element::text_area` (widgets/text_area.rs:250) |
+| `column(children)` | Done | `Element::column` (components.rs:402) |
+| `row(children)` | Done | `Element::row` (components.rs:397) |
+| `stack(children)` | Done | `Element::stack` (components.rs:407) |
+| `panel(children)` | Done | `Element::panel` (components.rs:390), which also sets the `Surface` background |
+| `label(text)` | Done | `Element::label` (components.rs:375) |
+| `button(text, msg)` | Done | `Element::button` (components.rs:380) |
+| `input(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextInput::new` (widgets/text_input.rs:116), `Element::text_input` (widgets/text_input.rs:239) |
+| `textarea(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextArea::new` (widgets/text_area.rs:134), `Element::text_area` (widgets/text_area.rs:250) |
 
 ## Layout
 
@@ -44,19 +57,19 @@ Free functions. Each has an associated function on `Element` behind it, so there
 |---|---|---|
 | `.width(320.0)` | **Needs macon-ui** | `Element::width(Length)` (components.rs:463) takes only a `Length` |
 | `.height(48.0)` | **Needs macon-ui** | `Element::height(Length)` (components.rs:470), same |
-| `.size(w, h)` | SDK only | `.width(Length::Fixed(w)).height(Length::Fixed(h))` |
+| `.size(w, h)` | Done | `.width(Length::Fixed(w)).height(Length::Fixed(h))` |
 | `.fill()` | Exists | `Element::fill` (components.rs:480): `Fill(1.0)` on both axes |
-| `.fill_width()` | SDK only | `.width(Length::Fill(1.0))` |
-| `.fill_height()` | SDK only | `.height(Length::Fill(1.0))` |
+| `.fill_width()` | Done | `.width(Length::Fill(1.0))` |
+| `.fill_height()` | Done | `.height(Length::Fill(1.0))` |
 | `.padding(16.0)` | **Needs macon-ui** | `Element::padding(Insets)` (components.rs:489) takes only an `Insets` |
-| `.padding_xy(x, y)` | SDK only | `.padding(Insets::symmetric(x, y))` (layouts.rs:167) |
+| `.padding_xy(x, y)` | Done | `.padding(Insets::symmetric(x, y))` (layouts.rs:167) |
 | `.gap(8.0)` | Exists | `Element::gap(f32)` (components.rs:497) |
-| `.center()` | SDK only, see [Q2](#q2-what-does-center-centre) | `.align(Align::Center).justify(Justify::Center)` (components.rs:504, 511) |
-| `.align_center()` | SDK only, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.align(Align::Center)` |
-| `.justify_center()` | SDK only, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.justify(Justify::Center)` |
-| `.justify_between()` | SDK only, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.justify(Justify::SpaceBetween)` |
+| `.center()` | **Waits for a decision**, see [Q2](#q2-what-does-center-centre) | If it centres the children: `.align(Align::Center).justify(Justify::Center)` (components.rs:504, 511) |
+| `.align_center()` | Done, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.align(Align::Center)` |
+| `.justify_center()` | Done, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.justify(Justify::Center)` |
+| `.justify_between()` | Done, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.justify(Justify::SpaceBetween)` |
 
-Each SDK-only builder goes through `Element::padding`, `width` and so on, so it also sets the private `padding_set`
+Each SDK builder goes through `Element::padding`, `width` and so on, so it also sets the private `padding_set`
 flag (components.rs:349) that turns off the default padding of panels and buttons.
 
 ### Why the SDK cannot do `.width(320.0)` and `.padding(16.0)`
@@ -94,27 +107,28 @@ If the change is declined, the SDK can only offer other names, for example `.siz
 
 | Target | Status | Calls |
 |---|---|---|
-| `.headline()` | SDK only | `.text_role(TextRole::Headline)` (components.rs:614) |
-| `.title()` | SDK only | `.text_role(TextRole::Title)` |
-| `.body()` | SDK only | `.text_role(TextRole::Body)`, the default |
-| `.caption()` | SDK only | `.text_role(TextRole::Caption)` |
-| `.mono()` | SDK only | `.text_role(TextRole::Mono)` |
+| `.headline()` | Done | `.text_role(TextRole::Headline)` (components.rs:614) |
+| `.title()` | Done | `.text_role(TextRole::Title)` |
+| `.body()` | Done | `.text_role(TextRole::Body)`, the default |
+| `.caption()` | Done | `.text_role(TextRole::Caption)` |
+| `.mono()` | Done | `.text_role(TextRole::Mono)` |
 
 The variants are at components.rs:26 and their sizes at themes.rs:433. There is one role per element, so the last call
 wins: `.title().mono()` is `Mono` at its own size, not a monospace title. A role is not inherited, so `.title()` on a
-column does not change the labels inside it. Both belong in the documentation of these methods.
+column does not change the labels inside it. The documentation of `ElementExt` says both, and the tests check them.
 
 ## Button tones
 
 | Target | Status | Calls |
 |---|---|---|
-| `.primary()` | SDK only | `.tone(Tone::Primary)` (components.rs:649) |
-| `.secondary()` | SDK only | `.tone(Tone::Secondary)`, the default |
-| `.danger()` | SDK only | `.tone(Tone::Danger)` |
-| `.ghost()` | SDK only | `.tone(Tone::Ghost)` |
+| `.primary()` | Done | `.tone(Tone::Primary)` (components.rs:649) |
+| `.secondary()` | Done | `.tone(Tone::Secondary)`, the default |
+| `.danger()` | Done | `.tone(Tone::Danger)` |
+| `.ghost()` | Done | `.tone(Tone::Ghost)` |
 
 Only buttons read the tone (`StyleProps::tone`, components.rs:104). On any other element the call does nothing, and the
-type system cannot say so while there is one `Element` type. The documentation should.
+type system cannot say so while there is one `Element` type. The documentation of `ElementExt` does, and the tests check
+it.
 
 ## Application API
 
@@ -124,11 +138,11 @@ type system cannot say so while there is one `Element` type. The documentation s
 | `Msg` | Exists | `Ui::Msg`; `run` asks for `Clone + 'static` (app.rs:1960) |
 | `update()` | Exists | `Ui::update` |
 | `view()` | Exists | `Ui::view` |
-| Simpler start-up | SDK only | A facade over `app::run` (app.rs:1960), or over `UiApp::new` (app.rs:834) with `engine::platform::run` (engine:platform/mod.rs:128) |
+| Simpler start-up | SDK only, in P2 | A facade over `app::run` (app.rs:1960), or over `UiApp::new` (app.rs:834) with `engine::platform::run` (engine:platform/mod.rs:128) |
 | Window options | **Needs engine** | `WindowConfig` has a title and a size (engine:runtime/event.rs:45). Minimum size, resizability, icon, position and maximised start do not exist. |
 | Theme | Exists | `Ui::theme`, asked again on every rebuild. Following the light or dark setting of the system needs an engine event that does not exist. |
-| Runtime behaviour | SDK only | An SDK type that implements `engine::platform::App` and forwards to `UiApp::handle` (app.rs:1017) can use the engine `Context` around it, for example to load fonts |
-| Errors | SDK only | `run` returns only engine errors. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1003) and `run` neither reports nor logs it. The same forwarding type can read it after each event. |
+| Runtime behaviour | SDK only, in P2 | An SDK type that implements `engine::platform::App` and forwards to `UiApp::handle` (app.rs:1017) can use the engine `Context` around it, for example to load fonts |
+| Errors | SDK only, in P2 | `run` returns only engine errors. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1003) and `run` neither reports nor logs it. The same forwarding type can read it after each event. |
 
 The forwarding type was compiled against the pinned macon-ui, with `Context::set_title` and `last_error` in it. It has
 not been run in a window.
@@ -143,12 +157,13 @@ Two P2 items are better served by macon-ui than by that type:
 
 ## Developer surface
 
-`use macon::prelude::*;` exists since P0. With the SDK-only rows above and no macon-ui change, the target Counter
-becomes writable except for `.padding(16.0)` and fixed sizes given as plain numbers.
+`use macon::prelude::*;` exists since P0 and exports the constructors and `ElementExt`. `examples/counter.rs` is the
+target Counter, with the long forms of `.padding(16.0)` and `.center()`.
 
 ## Questions that change the public API
 
-Each has a recommendation; none is decided here.
+Each has a recommendation; none is decided here. Except for Q2, the SDK has to do something today, and each question says
+what. That can still change while the API is experimental.
 
 ### Q1. `input` and `textarea`: what is `state`, and where do the options go?
 
@@ -164,7 +179,10 @@ inside an `Element` there is no public way to change it. So `input(..).placehold
 | B. `input` returns a `TextInput`, and containers accept anything that converts into an `Element` | Needs `From<TextInput<Msg>> for Element<Msg>` in macon-ui, by the same orphan rule as above. Children of mixed types then need a conversion each. |
 | C. Option builders on `Element` in macon-ui | They would be silent no-ops on every other element |
 
-Recommendation: A in P1, then B if the long form proves too common.
+Recommendation: A in P1, then B if the long form proves too common. B changes the return type, so it breaks code that
+stores the result as an `Element`.
+
+Today: A. `input` and `textarea` take the arguments of `TextInput::new` and `TextArea::new`.
 
 ### Q2. What does `.center()` centre?
 
@@ -180,6 +198,9 @@ Recommendation: A, with its limits documented:
 - It does not centre the text of a label: label text starts at the corner of its box (widgets/label.rs:18). That would
   need text alignment in macon-ui. Button text is always centred.
 
+Today: `.center()` does not exist. Changing the meaning of a method later would move widgets in applications without a
+compiler error, so it waits for the decision.
+
 ### Q3. Are `align_*` and `justify_*` axis-relative?
 
 In macon-ui `align` is the cross axis and `justify` the main axis, so `.align_center()` centres horizontally in a column
@@ -188,6 +209,8 @@ and vertically in a row. In a `stack`, `align` is horizontal, `justify` is verti
 
 Recommendation: keep that meaning and the names. A screen-relative reading, as in "centre horizontally", would need
 different names and a different mapping for each container.
+
+Today: as recommended. The documentation of `ElementExt` has the table of directions.
 
 ### Q4. Does `.fill()` keep its meaning?
 
@@ -199,7 +222,13 @@ reason given for `width`.
 `Element::column` takes a `Vec`. Recommendation: `impl IntoIterator<Item = Element<Msg>>` in the SDK, which accepts a
 `Vec`, an array and an iterator, and collects into the `Vec`.
 
+Today: a `Vec`, the signature of macon-ui. Changing to `IntoIterator` later accepts `vec![..]` as before, but a call that
+passes `iter.collect()` or `x.into()` then needs a type annotation, so it is better decided before 0.1.0-beta.1.
+
 ## Checking that the old and the new API agree (P1)
+
+`crates/macon/tests/equivalence/` does this, also for random trees and for calls in every order.
+[MUTATIONS.md](MUTATIONS.md) shows that the checks can fail.
 
 Each helper gets a pair: the target form, and the same tree written with macon-ui builders. Both run in an application
 on `macon_ui::testing::Harness`, which needs no GPU and no fonts. Then compare:

@@ -22,7 +22,7 @@ depends on macon-ui alone and reaches the engine through `macon_ui::engine`.
 
 | Layer | Owns | Example |
 |---|---|---|
-| macon-sdk | Constructors, named re-exports, extension traits that only call public macon-ui API, the application facade | `.center()` as two existing builder calls |
+| macon-sdk | Constructors, named re-exports, extension traits that only call public macon-ui API, the application facade | `.title()` as a call of `Element::text_role` |
 | macon-ui | Anything that needs a field of `Element` or an impl on a macon-ui type; layout, painting, input | `From<f32>` for `Length` and `Insets` |
 | macon-engine | GPU, text shaping, windows, operating system events | The options a window is created with |
 
@@ -48,14 +48,15 @@ solves it.
 | Path | Content |
 |---|---|
 | `crates/macon/src/app.rs` | The `Ui` contract, its context, `run`, window configuration, error |
+| `crates/macon/src/constructors.rs` | `column`, `row`, `label` and the other free constructors |
+| `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
 | `crates/macon/src/theme.rs` | `Theme`, text roles, button tones |
 | `crates/macon/src/widgets.rs` | `Element` and widget descriptions |
 | `crates/macon/src/prelude.rs` | The subset almost every application needs |
 | `crates/macon/examples/` | Applications that use only `macon` |
-| `crates/macon/tests/` | Type identity, the `Ui` contract, and the policy rules the compiler cannot check |
-
-The fluent API (`fluent.rs`, `constructors.rs`) arrives with P1. There are no placeholder files for it.
+| `crates/macon/tests/` | Type identity, the `Ui` contract, the equivalence of the fluent API with macon-ui, and the policy rules the compiler cannot check |
+| `tools/mutations/` | Deliberate mistakes that the tests have to catch ([MUTATIONS.md](MUTATIONS.md)) |
 
 ## Engine types in the public API
 

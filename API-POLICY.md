@@ -46,6 +46,17 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 6. **Engine types are listed.** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#engine-types-in-the-public-api)
    names every engine type the SDK exposes; adding one needs a reason there.
 
+## Additions of the SDK
+
+1. **Short forms only.** A constructor or a method of `ElementExt` calls public macon-ui API and nothing else. A
+   constructor takes what the macon-ui function behind it takes.
+2. **Equivalence.** `tests/equivalence` compares every one with its macon-ui form, and fails when a new one has no case.
+3. **`ElementExt` is sealed.** Only `Element` implements it, so a new method is a compatible change for implementors.
+   It can still collide with a method of the same name in another trait that an application uses on `Element`; the
+   changelog lists every new name.
+4. **Short names are in the prelude** because they are meant to replace `Element::..` in every view. A local function or
+   variable of the same name takes precedence over a glob import.
+
 Examples use only `macon`. The compiler would not object to more, because examples share the dependencies of the
 package, so `tests/policy.rs` checks it.
 
