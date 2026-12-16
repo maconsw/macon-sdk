@@ -36,11 +36,12 @@ CONSTRUCTORS = f"{SRC}/constructors.rs"
 FLUENT = f"{SRC}/fluent.rs"
 PRELUDE = f"{SRC}/prelude.rs"
 APPLICATION = f"{SRC}/app/application.rs"
+APP_TESTS = f"{SRC}/app/tests.rs"
 COUNTER = "crates/macon/examples/counter.rs"
 
 # A failure counts only when it comes from an assertion in one of these files.
 TEST_FILES = {
-    f"{SRC}/app/tests.rs",
+    APP_TESTS,
     f"{TESTS}/equivalence/arguments.rs",
     f"{TESTS}/equivalence/builders.rs",
     f"{TESTS}/equivalence/constructors.rs",
@@ -87,8 +88,11 @@ REPORT_OTHER = (LIB, "app::tests::a_different_failure_is_reported_without_a_good
 REPORT_NAN = (LIB, "app::tests::an_invalid_window_size_is_reported_once")
 REPORT_LOOP = (LIB, "app::tests::a_focus_loop_is_reported_once")
 REPORT_GPU = (LIB, "app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running")
+REPORT_GPU_OUTCOMES = (LIB, "app::tests::only_a_good_frame_ends_a_gpu_error")
+REPORT_SURFACE = (LIB, "app::tests::an_unusable_surface_is_reported_once")
 STDERR = (LIB, "app::tests::failures_go_to_standard_error_by_default")
 STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_ignored")
+CHILD = (LIB, "app::tests::a_child_that_does_not_finish_its_work_is_an_error")
 
 
 def children(container, wrong):
@@ -110,6 +114,8 @@ def forget(signature, body):
     """A patch that removes a method of the shell, so that the default body of `Ui` runs instead."""
     return (APPLICATION, f"    fn {signature} {{\n        {body}\n    }}\n", "")
 
+
+GOOD_FRAME = "self.frame_failed = *outcome != FrameOutcome::Success { presented: true }"
 
 # (id, what is wrong, patches as (file, old, new), predicted oracles)
 MUTANTS = [
@@ -226,7 +232,8 @@ MUTANTS = [
      [(APPLICATION, "        (Some(Error::View(current)), Some(now)) if is_same_view_error(current, now) => false,\n",
        "")],
      [REPORT_ONCE, REPORT_NAN, REPORT_LOOP, STDERR]),
-    ("A8", "a view error is never reported", [(APPLICATION, "(frame_failed, &self.frame_error)", "(false, &self.frame_error)")],
+    ("A8", "a view error is never reported",
+     [(APPLICATION, "(frame_failed, &self.frame_error)", "(false, &self.frame_error)")],
      [REPORT_ONCE, REPORT_AGAIN, REPORT_OTHER, REPORT_NAN, STDERR]),
     ("A9", "a view error after a good frame is not reported again",
      [(APPLICATION, "        (None, None) => false,", "        (_, None) => false,")], [REPORT_AGAIN, STDERR]),
@@ -236,8 +243,8 @@ MUTANTS = [
      [REPORT_OTHER]),
     ("A11", "view errors are compared with `==` alone",
      [(APPLICATION, "    a == b || (invalid_size(a) && invalid_size(b))", "    a == b")], [REPORT_NAN]),
-    ("A12", "a focus loop is not reported", [(APPLICATION, "(settle_failed, &self.settle_error)", "(false, &self.settle_error)")],
-     [REPORT_LOOP]),
+    ("A12", "a focus loop is not reported",
+     [(APPLICATION, "(settle_failed, &self.settle_error)", "(false, &self.settle_error)")], [REPORT_LOOP]),
     ("A13", "a GPU error is reported at every frame",
      [(APPLICATION, "                    && is_same_gpu_error(current, error)\n",
        "                    && is_same_gpu_error(current, error)\n                    && false\n")], [REPORT_GPU]),
@@ -263,6 +270,27 @@ MUTANTS = [
     ("A21", "`size` exchanges width and height",
      [(APPLICATION, "self.window.size = Size::new(width, height);", "self.window.size = Size::new(height, width);")],
      [WINDOW_SIZE]),
+    ("A22", "a frame that has to be drawn again ends a GPU error",
+     [(APPLICATION, GOOD_FRAME, f"{GOOD_FRAME} && !matches!(outcome, FrameOutcome::NeedsRetry(_))")],
+     [REPORT_GPU_OUTCOMES]),
+    ("A23", "a hidden frame ends a GPU error",
+     [(APPLICATION, GOOD_FRAME, f"{GOOD_FRAME} && !matches!(outcome, FrameOutcome::Success {{ .. }})")],
+     [REPORT_GPU_OUTCOMES]),
+    ("A24", "a frame with parts missing ends a GPU error",
+     [(APPLICATION, GOOD_FRAME, f"{GOOD_FRAME} && *outcome != FrameOutcome::ResourceExhausted")],
+     [REPORT_GPU_OUTCOMES]),
+    ("A25", "surface errors are compared with `==` alone",
+     [(APPLICATION, "    a == b || matches!((a, b), (Surface(_), Surface(_)))",
+       "    a == b || matches!((a, b), (Surface(_), Surface(_)) if false)")], [REPORT_SURFACE]),
+    ("A26", "only the first GPU error is reported until a good frame",
+     [(APPLICATION, "    a == b || matches!((a, b), (Surface(_), Surface(_)))",
+       "    a == b || matches!((a, b), (Surface(_), _))")], [REPORT_SURFACE]),
+    ("T1", "a child process that ran no test counts as a success",
+     [(APP_TESTS, "output.status.success() && one_test_worked", "output.status.success()")],
+     [CHILD]),
+    ("T2", "a child process may run for ever",
+     [(APP_TESTS, "        late = Instant::now() >= deadline;", "        late = Instant::now() >= deadline && false;")],
+     [CHILD]),
 ]
 
 VERDICTS = ["PASS", "KILLED", "SURVIVED", "BUILD_ERROR", "TIMEOUT", "INFRA_ERROR"]

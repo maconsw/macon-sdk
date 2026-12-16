@@ -709,6 +709,12 @@ fn an_unusable_surface_is_reported_once() {
         texts(&reports),
         ["surface: surface unusable after 3 failed frames: timeout"]
     );
+
+    // A different error is a failure of its own.
+    let lost = engine::Error::Device("lost".to_owned());
+    stage.send(PlatformEvent::RedrawRequested);
+    stage.send(PlatformEvent::Frame(FrameOutcome::GpuError(lost.clone())));
+    assert_eq!(reports.borrow()[1..], [Error::Platform(lost)]);
 }
 
 #[test]
