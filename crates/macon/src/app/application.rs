@@ -73,6 +73,8 @@ pub struct Application<A: Ui> {
     report: Report,
     /// The first mistake in a shortcut, once there is one.
     shortcuts: Result<Shortcuts<A::Msg>, Error>,
+    start: Option<A::Msg>,
+    close: Option<A::Msg>,
 }
 
 impl<A: Ui> Application<A>
@@ -87,6 +89,8 @@ where
             title: None,
             report: Box::new(report_on_standard_error),
             shortcuts: Ok(Shortcuts::new()),
+            start: None,
+            close: None,
         }
     }
 
@@ -138,6 +142,29 @@ where
         self
     }
 
+    /// Sends `msg` once, when the window has its size and before the first [`view`](Ui::view).
+    ///
+    /// The first frame already shows what the message changed. It goes to [`Ui::on_message`], where
+    /// [`UiCx`](super::UiCx) can set a timer, hand out a proxy for a thread or give a widget of the first view the focus.
+    /// [`Ui::on_platform_event`] gets the event of the first size before the message.
+    pub fn on_start(mut self, msg: A::Msg) -> Self {
+        self.start = Some(msg);
+        self
+    }
+
+    /// Sends `msg` when the user asks to close the window, **instead of closing it**.
+    ///
+    /// The window stays open until the application calls [`UiCx::exit`](super::UiCx::exit), for example in
+    /// [`Ui::on_message`]: at once, or after a question about unsaved work. The message comes again when the user asks
+    /// again. Without `on_close`, the window closes.
+    ///
+    /// [`Ui::on_platform_event`] of the application comes first. When it handles
+    /// [`CloseRequested`](super::PlatformEvent::CloseRequested), the window stays open and no message is sent.
+    pub fn on_close(mut self, msg: A::Msg) -> Self {
+        self.close = Some(msg);
+        self
+    }
+
     /// Receives the failures that do not end the application, instead of standard error.
     ///
     /// By default each failure is one line on standard error, also in a release build:
@@ -173,6 +200,8 @@ where
         let shell = Shell {
             state: self.state,
             shortcuts: self.shortcuts?,
+            start: self.start,
+            close: self.close,
         };
         let runner = Runner {
             ui: UiApp::new(shell),
@@ -230,6 +259,9 @@ fn message_of<Msg: Clone>(shortcuts: &Shortcuts<Msg>, press: &KeyPress) -> Optio
 pub(super) struct Shell<A: Ui> {
     pub(super) state: A,
     shortcuts: Shortcuts<A::Msg>,
+    /// The start message, until it is sent.
+    start: Option<A::Msg>,
+    close: Option<A::Msg>,
 }
 
 // A method with a default body that is missing here would compile, and the one of the application would never run.
@@ -271,7 +303,26 @@ where
     }
 
     fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
-        self.state.on_platform_event(event, cx)
+        let flow = self.state.on_platform_event(event, cx);
+        match event {
+            // The first event of every window. macon-ui builds the first view at the next one.
+            PlatformEvent::Resized { .. } => {
+                if let Some(msg) = self.start.take() {
+                    self.state.on_message(msg, cx);
+                }
+                flow
+            }
+            PlatformEvent::CloseRequested if flow == EventFlow::Continue => {
+                let Some(msg) = self.close.clone() else {
+                    return flow;
+                };
+                self.state.on_message(msg, cx);
+                // macon-ui asks for a frame after the message of a widget, and not after this event.
+                cx.request_redraw();
+                EventFlow::Handled
+            }
+            _ => flow,
+        }
     }
 }
 

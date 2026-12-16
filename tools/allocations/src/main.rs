@@ -281,7 +281,10 @@ fn main() -> ExitCode {
     let bare = measure(Side::Bare(Box::new(UiApp::new(Form::default()))));
     let plain = measure_facade(|application| application);
     let titled = measure_facade(|application| application.title(title));
-    let with_shortcuts = measure_facade(|application| {
+    let with_messages = measure_facade(|application| {
+        let application = application
+            .on_start(Msg::Notes(String::new()))
+            .on_close(Msg::Save);
         CHORDS.into_iter().fold(application, |application, chord| {
             application.shortcut(chord, Msg::Save)
         })
@@ -297,7 +300,7 @@ fn main() -> ExitCode {
     let (gpu_error_cost, _) = count(|| gpu_error.clone());
 
     println!(
-        "| Event | Bare | Facade | With `.title(..)` | With shortcuts |\n|---|---|---|---|---|"
+        "| Event | Bare | Facade | With `.title(..)` | With shortcuts, start and close |\n|---|---|---|---|---|"
     );
     let mut over = false;
     for (event, name) in EVENTS.iter().enumerate() {
@@ -313,7 +316,7 @@ fn main() -> ExitCode {
             shown(&bare),
             shown(&plain),
             shown(&titled),
-            shown(&with_shortcuts)
+            shown(&with_messages)
         );
 
         // A failure that starts is kept, to recognise it when it comes again.
@@ -333,7 +336,7 @@ fn main() -> ExitCode {
         for (rounds, budget) in [
             (&plain, kept),
             (&titled, kept + for_title),
-            (&with_shortcuts, kept + compared),
+            (&with_messages, kept + compared),
         ] {
             over |= bare
                 .iter()

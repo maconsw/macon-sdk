@@ -606,7 +606,7 @@ fn without_a_title_function_the_title_is_never_set() {
     assert_eq!(stage.window.titles, [""; 0]);
 }
 
-// --- Shortcuts -----------------------------------------------------------------------------------------------------
+// --- Shortcuts, start and close -----------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, PartialEq)]
 enum Order {
@@ -614,6 +614,7 @@ enum Order {
     Start,
     Save,
     Find,
+    Close,
     Stay,
     Quit,
 }
@@ -625,6 +626,8 @@ struct Editor {
     received: Vec<Order>,
     /// The key that `on_key` handles itself.
     own_key: Option<Key>,
+    /// `on_platform_event` handles every event itself.
+    own_events: bool,
     asking: bool,
 }
 
@@ -634,6 +637,7 @@ impl Ui for Editor {
     fn update(&mut self, order: Order) {
         match &order {
             Order::Text(text) => self.text.clone_from(text),
+            Order::Close => self.asking = true,
             Order::Stay => self.asking = false,
             _ => {}
         }
@@ -665,6 +669,14 @@ impl Ui for Editor {
 
     fn on_key(&mut self, press: &KeyPress, _: &mut UiCx<'_>) -> EventFlow {
         if Some(&press.key) == self.own_key.as_ref() {
+            EventFlow::Handled
+        } else {
+            EventFlow::Continue
+        }
+    }
+
+    fn on_platform_event(&mut self, _: &PlatformEvent, _: &mut UiCx<'_>) -> EventFlow {
+        if self.own_events {
             EventFlow::Handled
         } else {
             EventFlow::Continue
@@ -911,6 +923,89 @@ fn run_returns_the_first_mistake_in_a_shortcut() {
         .shortcut("Ctrl+O", Msg::Save)
         .run();
     assert_eq!(ended, Err(Error::PlainShortcut { chord }));
+}
+
+#[test]
+fn the_start_message_is_sent_once_and_before_the_first_view() {
+    let mut stage = Stage::of(editor().on_start(Order::Start));
+    stage.deliver(resized(WINDOW));
+    let ui = &stage.driver.ui;
+    assert_eq!(ui.app().state.received, [Order::Start]);
+    assert_eq!(ui.view_count(), 0);
+
+    stage.deliver(PlatformEvent::RedrawRequested);
+    assert_eq!(stage.driver.ui.view_count(), 1);
+    assert!(stage.painted().contains("Start"), "not in the first frame");
+
+    for width in [500.0, 600.0, 400.0] {
+        stage.send(resized(Size::new(width, 300.0)));
+    }
+    stage.send(PlatformEvent::Woken).rebuild();
+    assert_eq!(stage.received(), [Order::Start]);
+}
+
+/// Nothing is there to get the focus before the first view; macon-ui remembers the request until then.
+#[test]
+fn the_start_message_can_give_the_focus() {
+    let mut stage = Stage::of(editor().on_start(Order::Start));
+    stage.open().type_text("Ada");
+    assert_eq!(stage.state().text, "Ada");
+}
+
+#[test]
+fn the_start_message_is_sent_when_the_application_handles_the_event() {
+    let own_events = Editor {
+        own_events: true,
+        ..Editor::default()
+    };
+    let mut stage = Stage::of(Application::new("Editor", own_events).on_start(Order::Start));
+    stage.open();
+    assert_eq!(stage.received(), [Order::Start]);
+}
+
+#[test]
+fn the_start_message_can_end_the_application() {
+    let mut stage = Stage::of(editor().on_start(Order::Quit));
+    stage.open();
+    assert!(stage.window.host.exited());
+    assert_eq!(stage.driver.ui.view_count(), 0);
+}
+
+#[test]
+fn the_close_message_is_sent_instead_of_closing_the_window() {
+    let mut stage = Stage::of(
+        editor()
+            .on_close(Order::Close)
+            .shortcut("Ctrl+Q", Order::Quit),
+    );
+    stage.open().send(PlatformEvent::CloseRequested);
+    assert!(!stage.window.host.exited());
+    assert!(stage.painted().contains("Quit?"), "no frame after closing");
+    assert_eq!(stage.state().received, [Order::Close]);
+
+    // Again at each request, until the application exits.
+    stage.send(PlatformEvent::CloseRequested);
+    assert_eq!(stage.received(), [Order::Close, Order::Close]);
+    assert!(!stage.window.host.exited());
+    stage.chord(character("q"), CTRL);
+    assert!(stage.window.host.exited());
+}
+
+#[test]
+fn the_close_message_can_end_the_application() {
+    let mut stage = Stage::of(editor().on_close(Order::Quit));
+    stage.open().send(PlatformEvent::CloseRequested);
+    assert_eq!(stage.received(), [Order::Quit]);
+    assert!(stage.window.host.exited());
+}
+
+#[test]
+fn a_close_request_that_the_application_handled_sends_no_message() {
+    let mut stage = Stage::of(editor().on_close(Order::Close));
+    stage.open().state().own_events = true;
+    stage.send(PlatformEvent::CloseRequested);
+    assert_eq!(stage.received(), []);
+    assert!(!stage.window.host.exited());
 }
 
 // --- Failures -----------------------------------------------------------------------------------------------------
@@ -1383,4 +1478,51 @@ fn the_runner_runs_on_the_event_loop_of_the_engine() {
     let titles = titles.borrow();
     assert_eq!(titles.first().map(String::as_str), Some("Form: "));
     assert_eq!(titles.last().map(String::as_str), Some("Form: Ada"));
+}
+
+/// Start, typing, a shortcut, the close request and the exit, on the event loop of the engine. Skipped like the test
+/// above.
+#[test]
+fn messages_of_the_facade_arrive_on_the_event_loop_of_the_engine() {
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&received);
+    let application = editor()
+        .shortcut("Ctrl+S", Order::Save)
+        .shortcut("Ctrl+Q", Order::Quit)
+        .on_start(Order::Start)
+        .on_close(Order::Close)
+        .title(move |editor| {
+            log.borrow_mut().clone_from(&editor.received);
+            String::new()
+        });
+    let (_, mut runner) = parts(application);
+    runner.ui = runner.ui.with_draw(false);
+
+    let at = Duration::from_millis;
+    let ctrl = |text| PlatformEvent::key(character(text), ButtonState::Pressed, false, CTRL);
+    let script = [
+        (100, PlatformEvent::TextInput("Ada".to_owned())),
+        (200, ctrl("s")),
+        (300, PlatformEvent::CloseRequested),
+        (400, ctrl("q")),
+    ]
+    .into_iter()
+    .try_fold(InputScript::new(), |script, (time, event)| {
+        script.with(at(time), event)
+    })
+    .expect("a valid script");
+    let config = HeadlessConfig::new(WINDOW)
+        .with_time(TimeMode::Virtual)
+        .with_max_events(1000);
+    let ended = HeadlessRunner::new(config)
+        .with_script(script)
+        .run(runner, |_| {});
+    if let Err(engine::Error::Font(reason)) = &ended {
+        println!("SKIPPED: no system fonts ({reason})");
+        return;
+    }
+    assert_eq!(ended, Ok(()));
+    let text = Order::Text("Ada".to_owned());
+    let expected = [Order::Start, text, Order::Save, Order::Close];
+    assert_eq!(*received.borrow(), expected);
 }
