@@ -4,7 +4,8 @@
 use std::cell::{Cell, RefCell};
 use std::process::{Command, Stdio};
 use std::rc::Rc;
-use std::time::Duration;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
 use macon_ui::components::Element;
@@ -663,8 +664,8 @@ fn a_gpu_error_is_reported_once_and_the_application_keeps_running() {
     assert_eq!(reports.borrow().len(), 2, "not reported after a good frame");
 }
 
-/// The engine repeats an error after a frame that was not drawn well: one from a resize waits for the retried frame, and
-/// a lost device is noticed again when a hidden window comes back.
+/// The engine repeats an error after a frame that was not drawn well: one from a resize waits for the retried frame,
+/// and a lost device is noticed again when a hidden window comes back.
 #[test]
 fn only_a_good_frame_ends_a_gpu_error() {
     let lost = || engine::Error::Device("lost".to_owned());
@@ -729,20 +730,77 @@ fn the_text_of_a_platform_error_is_the_text_of_the_engine() {
     assert_eq!(error.to_string(), "no suitable GPU adapter: none");
 }
 
-/// Starts this test binary again for the test `name`, where [`is_child`] is true.
-fn child(name: &str, stderr: Stdio) -> std::process::Output {
-    Command::new(std::env::current_exe().expect("the path of the test binary"))
-        .args(["--exact", &format!("app::tests::{name}"), "--nocapture"])
-        .env(CHILD, "1")
+/// What a child process may need on a busy machine.
+const CHILD_LIMIT: Duration = Duration::from_secs(60);
+
+/// Runs the test `name` of this binary in a process of its own, where [`in_child`] does the work, and returns what it
+/// wrote to standard error. An error when it is still running after `limit`, or when not exactly that test ran, did its
+/// work and passed.
+fn run_child(name: &str, stderr: Stdio, limit: Duration) -> Result<String, String> {
+    let marker = format!("{CHILD}{}", std::process::id());
+    let mut child = Command::new(std::env::current_exe().expect("the path of the test binary"))
+        // The marker is a second filter, which no test matches.
+        .args(["--exact", &format!("app::tests::{name}"), &marker])
+        .arg("--nocapture")
+        .stdout(Stdio::piped())
         .stderr(stderr)
-        .output()
-        .expect("the test binary starts")
+        .spawn()
+        .expect("the test binary starts");
+    let deadline = Instant::now() + limit;
+    let mut late = false;
+    while child.try_wait().expect("the state of the child").is_none() {
+        late = Instant::now() >= deadline;
+        if late {
+            child.kill().expect("the child can be stopped");
+            break;
+        }
+        thread::sleep(Duration::from_millis(5));
+    }
+
+    let output = child.wait_with_output().expect("the output of the child");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let one_test_worked = stdout.lines().any(|line| line == "running 1 test")
+        && stdout.contains("test result: ok. 1 passed; 0 failed;")
+        && stdout.contains(&marker);
+    if !late && output.status.success() && one_test_worked {
+        return Ok(stderr);
+    }
+    let end = if late { "stopped" } else { "ended" };
+    Err(format!("{end}, {}\n{stdout}\n{stderr}", output.status))
 }
 
-const CHILD: &str = "MACON_SDK_TEST_CHILD";
+/// With the id of the parent, the argument that tells a process that it is a child. Not an environment variable: one
+/// that is set already would turn the tests themselves into children, which check nothing.
+const CHILD: &str = "child-of-process-";
 
-fn is_child() -> bool {
-    std::env::var_os(CHILD).is_some()
+/// Does the work of a child, if this process is one, and confirms it to the parent.
+fn in_child(work: fn()) -> bool {
+    let marker = std::env::args().find(|argument| argument.starts_with(CHILD));
+    if let Some(marker) = &marker {
+        work();
+        println!("{marker}");
+    }
+    marker.is_some()
+}
+
+#[test]
+fn a_child_that_does_not_finish_its_work_is_an_error() {
+    if in_child(|| thread::sleep(Duration::from_secs(5))) {
+        return;
+    }
+    let name = "a_child_that_does_not_finish_its_work_is_an_error";
+    let late = run_child(name, Stdio::piped(), Duration::from_millis(100));
+    assert!(
+        late.as_ref().is_err_and(|e| e.starts_with("stopped")),
+        "{late:?}"
+    );
+    // The test binary ends with success when no test has the name.
+    let missing = run_child("no_such_test", Stdio::piped(), CHILD_LIMIT);
+    assert!(
+        missing.as_ref().is_err_and(|e| e.starts_with("ended")),
+        "{missing:?}"
+    );
 }
 
 /// Two failures of an application that does not call `on_error`.
@@ -757,32 +815,29 @@ fn fail_twice() {
 
 #[test]
 fn failures_go_to_standard_error_by_default() {
-    if is_child() {
-        return fail_twice();
+    if in_child(fail_twice) {
+        return;
     }
-    let output = child("failures_go_to_standard_error_by_default", Stdio::piped());
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let line = format!("macon: {DUPLICATE_K}");
-    assert!(output.status.success(), "{stderr}");
-    assert_eq!(stderr.lines().collect::<Vec<_>>(), [&line, &line]);
+    let name = "failures_go_to_standard_error_by_default";
+    let stderr = run_child(name, Stdio::piped(), CHILD_LIMIT);
+    let lines = format!("macon: {DUPLICATE_K}\n").repeat(2);
+    assert_eq!(stderr, Ok(lines));
 }
 
 /// A windowed program may have no usable standard error.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_standard_error_that_cannot_be_written_is_ignored() {
-    if is_child() {
-        return fail_twice();
+    if in_child(fail_twice) {
+        return;
     }
     let full = std::fs::File::options()
         .write(true)
         .open("/dev/full")
         .expect("/dev/full");
-    let output = child(
-        "a_standard_error_that_cannot_be_written_is_ignored",
-        full.into(),
-    );
-    assert!(output.status.success(), "{output:?}");
+    let name = "a_standard_error_that_cannot_be_written_is_ignored";
+    let ended = run_child(name, full.into(), CHILD_LIMIT);
+    assert_eq!(ended, Ok(String::new()));
 }
 
 // --- The engine ---------------------------------------------------------------------------------------------------
