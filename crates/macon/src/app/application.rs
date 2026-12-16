@@ -6,10 +6,12 @@ use std::io::{self, Write};
 use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
 use macon_ui::components::Element;
 use macon_ui::engine::geometry::Size;
+use macon_ui::engine::input::Key;
 use macon_ui::engine::platform::{self, Context, PlatformEvent, WindowConfig};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::layouts::LayoutError;
 use macon_ui::runtime::{EventFlow, KeyPress, Ui};
+use macon_ui::shortcuts::{ChordKey, KeyChord, Shortcuts};
 use macon_ui::themes::Theme;
 
 use super::Error;
@@ -61,13 +63,16 @@ type Report = Box<dyn FnMut(&Error)>;
 /// It adds nothing to the contract of [`Ui`]: every method of the state runs as it does with [`run`](super::run).
 /// The difference without any option is that failures are reported, see [`on_error`](Self::on_error).
 ///
-/// When an option is set twice, the last call wins.
+/// When an option is set twice, the last call wins. [`shortcut`](Self::shortcut) is not such an option: each call adds
+/// one.
 #[must_use = "an application does nothing until `run` is called"]
 pub struct Application<A: Ui> {
     window: WindowConfig,
     state: A,
     title: Option<Title<A>>,
     report: Report,
+    /// The first mistake in a shortcut, once there is one.
+    shortcuts: Result<Shortcuts<A::Msg>, Error>,
 }
 
 impl<A: Ui> Application<A>
@@ -81,6 +86,7 @@ where
             state,
             title: None,
             report: Box::new(report_on_standard_error),
+            shortcuts: Ok(Shortcuts::new()),
         }
     }
 
@@ -96,6 +102,39 @@ where
     /// each [`view`](Ui::view), and the window changes when the text did.
     pub fn title(mut self, title: impl Fn(&A) -> String + 'static) -> Self {
         self.title = Some(Box::new(title));
+        self
+    }
+
+    /// Sends `msg` when the user presses `chord`.
+    ///
+    /// A chord is a key behind its modifiers, such as `"Ctrl+S"`, `"Ctrl+Shift+F"`, `"Alt+Enter"` or `"F2"`.
+    /// The key is one character or has a name: `Enter`, `Escape`, `Space`, `ArrowUp`, `PageDown`, `F1` to `F12` and so
+    /// on. The modifiers are `Ctrl`, `Shift`, `Alt` and `Logo`, which is the Windows or the Command key. Upper and lower
+    /// case are the same, in the chord and on the keyboard. The rules of the text are those of
+    /// [`KeyChord::parse`](super::KeyChord::parse).
+    ///
+    /// - The modifiers have to match exactly: `Ctrl+S` is not pressed while Shift is held too.
+    /// - A chord that is held down sends one message.
+    /// - [`Ui::on_key`] of the application comes first. What it handles is no shortcut.
+    /// - The focus does not matter. In a text field the shortcut works and types nothing, so a chord that the field
+    ///   uses, such as `Ctrl+A`, is lost to it. While a [`Modal`](crate::widgets::Modal) is open shortcuts work too, and
+    ///   the modal does not see a bound `Escape`.
+    /// - The message goes to [`Ui::on_message`], like the one of a button.
+    ///
+    /// A character without Ctrl, Alt or the logo key, such as `"N"` or `"Shift+N"`, is rejected, because nobody could
+    /// type it any more. Keys with a name are accepted alone, also those that a text field uses: with `"Space"` bound,
+    /// text fields get no spaces.
+    ///
+    /// Two limits come from the platform. Some systems report AltGr as Ctrl and Alt, so `"Ctrl+Alt+E"` can take a
+    /// character from layouts that type it with AltGr. And a digit or a sign with Shift, such as `"Ctrl+Shift+1"`, may
+    /// never match, because the system can report `!`.
+    ///
+    /// A chord that cannot be read, that is bound already or that is a plain character is an error of
+    /// [`run`](Self::run), which returns the first one.
+    pub fn shortcut(mut self, chord: impl Into<String>, msg: A::Msg) -> Self {
+        self.shortcuts = self
+            .shortcuts
+            .and_then(|shortcuts| bind(shortcuts, chord.into(), msg));
         self
     }
 
@@ -123,14 +162,20 @@ where
     /// # Errors
     ///
     /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font.
+    /// [`Error::Shortcut`] and [`Error::PlainShortcut`] for a mistake in a [`shortcut`](Self::shortcut), before the
+    /// window opens.
     pub fn run(self) -> Result<(), Error> {
-        let (window, runner) = self.into_parts();
+        let (window, runner) = self.into_parts()?;
         platform::run(window, runner).map_err(Error::Platform)
     }
 
-    pub(super) fn into_parts(self) -> (WindowConfig, Runner<A>) {
+    pub(super) fn into_parts(self) -> Result<(WindowConfig, Runner<A>), Error> {
+        let shell = Shell {
+            state: self.state,
+            shortcuts: self.shortcuts?,
+        };
         let runner = Runner {
-            ui: UiApp::new(Shell { state: self.state }),
+            ui: UiApp::new(shell),
             title: self.title,
             shown_title: self.window.title.clone(),
             titled_views: 0,
@@ -140,7 +185,7 @@ where
             gpu_error: None,
             frame_failed: false,
         };
-        (self.window, runner)
+        Ok((self.window, runner))
     }
 }
 
@@ -151,15 +196,49 @@ fn report_on_standard_error(error: &Error) {
     let _ = writeln!(io::stderr(), "macon: {error}");
 }
 
-/// The state of the application, as macon-ui sees it. It forwards every method of [`Ui`].
-pub(super) struct Shell<A> {
+/// Adds a chord, unless it would take a plain character from every text field.
+fn bind<Msg>(shortcuts: Shortcuts<Msg>, chord: String, msg: Msg) -> Result<Shortcuts<Msg>, Error> {
+    let is_plain = |chord: &KeyChord| {
+        matches!(chord.key(), ChordKey::Char(_)) && !(chord.ctrl() || chord.alt() || chord.logo())
+    };
+    if KeyChord::parse(&chord).is_ok_and(|chord| is_plain(&chord)) {
+        return Err(Error::PlainShortcut { chord });
+    }
+    shortcuts
+        .bind(&chord, msg)
+        .map_err(|reason| Error::Shortcut { chord, reason })
+}
+
+/// The message of the shortcut that was pressed: [`Shortcuts::lookup`] without its cost. `KeyChord::matches` makes a
+/// copy of the pressed character for each chord with the same modifiers, so it is not asked about another ASCII
+/// character.
+fn message_of<Msg: Clone>(shortcuts: &Shortcuts<Msg>, press: &KeyPress) -> Option<Msg> {
+    let is_other_character = |chord: &KeyChord| match (chord.key(), &press.key) {
+        (ChordKey::Char(bound), Key::Character(pressed)) => {
+            bound.is_ascii() && pressed.is_ascii() && !bound.eq_ignore_ascii_case(pressed)
+        }
+        _ => false,
+    };
+    shortcuts
+        .iter()
+        .find(|(chord, _)| !is_other_character(chord) && chord.matches(&press.key, press.modifiers))
+        .map(|(_, msg)| msg.clone())
+}
+
+/// The state of the application, as macon-ui sees it. It forwards every method of [`Ui`], and adds the messages of the
+/// facade. The method of the application always comes first.
+pub(super) struct Shell<A: Ui> {
     pub(super) state: A,
+    shortcuts: Shortcuts<A::Msg>,
 }
 
 // A method with a default body that is missing here would compile, and the one of the application would never run.
 // The lint makes it an error in CI when a new macon-ui adds one.
 #[warn(clippy::missing_trait_methods)]
-impl<A: Ui> Ui for Shell<A> {
+impl<A: Ui> Ui for Shell<A>
+where
+    A::Msg: Clone,
+{
     type Msg = A::Msg;
 
     fn update(&mut self, msg: A::Msg) {
@@ -179,7 +258,16 @@ impl<A: Ui> Ui for Shell<A> {
     }
 
     fn on_key(&mut self, key: &KeyPress, cx: &mut UiCx<'_>) -> EventFlow {
-        self.state.on_key(key, cx)
+        let flow = self.state.on_key(key, cx);
+        // macon-ui drops the repeats of a key that was handled.
+        if flow != EventFlow::Continue || key.repeat {
+            return flow;
+        }
+        let Some(msg) = message_of(&self.shortcuts, key) else {
+            return flow;
+        };
+        self.state.on_message(msg, cx);
+        EventFlow::Handled
     }
 
     fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
@@ -205,7 +293,10 @@ impl Window for Context<'_> {
 }
 
 /// Gives the events of the engine to macon-ui, then looks at what changed.
-pub(super) struct Runner<A: Ui> {
+pub(super) struct Runner<A: Ui>
+where
+    A::Msg: Clone,
+{
     pub(super) ui: UiApp<Shell<A>>,
     title: Option<Title<A>>,
     /// The title of the window.

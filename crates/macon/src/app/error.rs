@@ -6,6 +6,7 @@ use macon_ui::app::UiError;
 use macon_ui::engine;
 use macon_ui::layouts::LayoutError;
 use macon_ui::runtime::ReconcileError;
+use macon_ui::shortcuts::ChordParseError;
 
 /// What can go wrong while an application starts or runs.
 ///
@@ -27,6 +28,21 @@ pub enum Error {
     /// ([`UiError::SettleLimit`]), when [`Ui::on_message`](super::Ui::on_message) answers each change with another one.
     /// Only reported to [`Application::on_error`](super::Application::on_error): the application keeps running.
     View(UiError),
+    /// The chord of an [`Application::shortcut`](super::Application::shortcut) cannot be read or is bound already.
+    /// Returned by [`Application::run`](super::Application::run) before the window opens.
+    Shortcut {
+        /// The chord as the application wrote it.
+        chord: String,
+        /// What is wrong with it.
+        reason: ChordParseError,
+    },
+    /// The chord of an [`Application::shortcut`](super::Application::shortcut) is a character without Ctrl, Alt or the
+    /// logo key, so nobody could type it in a text field any more. Returned by
+    /// [`Application::run`](super::Application::run) before the window opens.
+    PlainShortcut {
+        /// The chord as the application wrote it.
+        chord: String,
+    },
 }
 
 /// What macon-ui shows after it rejected a view or the size of the window.
@@ -36,7 +52,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Platform(error) => write!(f, "{error}"),
-            // The texts of macon-ui are Vietnamese. These are the failures that an application can cause with the
+            // The texts of macon-ui are Vietnamese. The next two are the failures that an application can cause with the
             // names of the SDK; the others keep the text of macon-ui.
             Self::View(
                 UiError::Reconcile(ReconcileError::DuplicateKey { parent, key })
@@ -55,6 +71,29 @@ impl fmt::Display for Error {
                 size.width, size.height
             ),
             Self::View(error) => write!(f, "{error}"),
+            Self::Shortcut { chord, reason } => {
+                write!(f, "the shortcut `{chord}` cannot be used: ")?;
+                match reason {
+                    ChordParseError::Empty => f.write_str("it names no key"),
+                    ChordParseError::EmptySegment => {
+                        f.write_str("there is nothing between two `+`")
+                    }
+                    ChordParseError::UnknownKey(name) => {
+                        write!(f, "`{name}` is not a key or a modifier")
+                    }
+                    ChordParseError::DuplicateModifier(name) => {
+                        write!(f, "`{name}` is there twice")
+                    }
+                    ChordParseError::Duplicate(label) => write!(f, "`{label}` is bound already"),
+                    // A reason that a later macon-ui adds.
+                    reason => write!(f, "{reason}"),
+                }
+            }
+            Self::PlainShortcut { chord } => write!(
+                f,
+                "the shortcut `{chord}` cannot be used: text fields need this key; add Ctrl, Alt or the logo key, or \
+                 handle it in `Ui::on_key`"
+            ),
         }
     }
 }
