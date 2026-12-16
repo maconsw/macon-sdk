@@ -116,7 +116,11 @@ fn the_form_asks_before_it_drops_changes() {
     assert!(!ui.app().asking);
     assert!(!ui.exited());
 
-    ui.type_text("!").post([Msg::Close]);
+    ui.type_text("!");
+    assert!(ui.app().unsaved, "the second change is not a change");
+    ui.post([Msg::Close]);
+    assert!(ui.app().asking, "no question before the changes are lost");
+    assert!(!ui.exited(), "the changes are lost without an answer");
     ui.press("Tab").press("Enter");
     assert!(ui.exited(), "the changes were not discarded");
 }
