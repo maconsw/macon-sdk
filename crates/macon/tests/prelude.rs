@@ -1,0 +1,86 @@
+//! Every name of the prelude resolves, and is the upstream item itself rather than a copy of it.
+
+use macon::prelude;
+use macon_ui::engine;
+
+/// The smallest application, written against the prelude's `Ui`.
+struct Probe;
+
+impl prelude::Ui for Probe {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn view(&self) -> prelude::Element<()> {
+        prelude::Element::label("probe")
+    }
+}
+
+/// The names that `src/prelude.rs` exports, read from its `pub use` lines.
+fn exported_names() -> Vec<&'static str> {
+    let mut names: Vec<_> = include_str!("../src/prelude.rs")
+        .lines()
+        .filter_map(|line| line.strip_prefix("pub use "))
+        .map(|path| {
+            let name = path.trim_end_matches(';').rsplit("::").next().unwrap();
+            assert!(
+                name.chars().all(char::is_alphanumeric),
+                "the prelude lists one name per line: `{path}`"
+            );
+            name
+        })
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+#[test]
+fn every_prelude_name_is_the_upstream_item() {
+    let mut checked = Vec::new();
+
+    // `|x| x` only type-checks when both sides are the same type.
+    macro_rules! same_type {
+        ($name:ident, $upstream:ty) => {{
+            let _: fn(prelude::$name) -> $upstream = |x| x;
+            checked.push(stringify!($name));
+        }};
+    }
+    same_type!(Align, macon_ui::layouts::Align);
+    same_type!(Insets, macon_ui::layouts::Insets);
+    same_type!(Justify, macon_ui::layouts::Justify);
+    same_type!(Length, macon_ui::layouts::Length);
+    same_type!(Size, engine::geometry::Size);
+    same_type!(TextRole, macon_ui::components::TextRole);
+    same_type!(Theme, macon_ui::themes::Theme);
+    same_type!(Tone, macon_ui::components::Tone);
+    same_type!(WindowConfig, engine::platform::WindowConfig);
+
+    let _: fn(prelude::Element<u8>) -> macon_ui::components::Element<u8> = |x| x;
+    checked.push("Element");
+
+    // `Probe` implements the prelude's trait; this accepts only implementors of the upstream one.
+    fn upstream_ui<A: macon_ui::runtime::Ui>(_: &A) {}
+    upstream_ui(&Probe);
+    checked.push("Ui");
+
+    let _: fn(engine::platform::WindowConfig, Probe) -> Result<(), engine::Error> =
+        prelude::run::<Probe>;
+    checked.push("run");
+
+    checked.sort_unstable();
+    assert_eq!(
+        checked,
+        exported_names(),
+        "a prelude name has no check here, or a check has no name"
+    );
+}
+
+#[test]
+fn names_outside_the_prelude_are_the_upstream_items() {
+    let _: fn(macon::Error) -> engine::Error = |x| x;
+    let _: fn(macon::app::Error) -> engine::Error = |x| x;
+    let _: for<'a, 'b> fn(&'a mut macon::app::UiCx<'b>) -> &'a mut macon_ui::app::UiCx<'b> = |x| x;
+    let _: fn(macon::widgets::TextInput<u8>) -> macon_ui::widgets::text_input::TextInput<u8> =
+        |x| x;
+    let _: fn(macon::widgets::TextArea<u8>) -> macon_ui::widgets::text_area::TextArea<u8> = |x| x;
+}
