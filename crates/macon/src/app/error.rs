@@ -10,9 +10,11 @@ use macon_ui::runtime::ReconcileError;
 /// What can go wrong while an application starts or runs.
 ///
 /// The text says what happened and is made for developers: it is not API, and it is not in the language of the user. It
-/// repeats texts of the platform and keys of the application as they are, so it can have line breaks; the default report
-/// of [`Application`](super::Application::on_error) escapes them. The variants hold the error of the layer below. That
-/// error is part of the text, so [`source`](std::error::Error::source) does not return it again.
+/// repeats texts of the platform and keys of the application as they are, so it can have line breaks. The default
+/// report of [`Application`](super::Application::on_error) escapes them.
+///
+/// The variants hold the error of the layer below. That error is part of the text, so
+/// [`source`](std::error::Error::source) does not return it again.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum Error {
@@ -21,8 +23,9 @@ pub enum Error {
     /// [`Application::on_error`](super::Application::on_error) when the GPU fails while the application runs.
     Platform(engine::Error),
     /// macon-ui rejected what [`Ui::view`](super::Ui::view) returned or could not show it, for example because two
-    /// children of one element have the same key. Only reported to
-    /// [`Application::on_error`](super::Application::on_error): the application keeps running.
+    /// children of one element have the same key. Or it stopped a loop of focus changes
+    /// ([`UiError::SettleLimit`]), when [`Ui::on_message`](super::Ui::on_message) answers each change with another one.
+    /// Only reported to [`Application::on_error`](super::Application::on_error): the application keeps running.
     View(UiError),
 }
 
