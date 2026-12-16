@@ -238,7 +238,7 @@ MUTANTS = [
     ("A13", "a GPU error is reported at every frame",
      [(APPLICATION, "if self.gpu_error.as_ref() == Some(error)", "if false")], [REPORT_GPU]),
     ("A14", "a GPU error after a good frame is not reported again",
-     [(APPLICATION, "if !self.gpu_failed {", "if false {")], [REPORT_GPU]),
+     [(APPLICATION, "if !self.frame_failed {", "if false {")], [REPORT_GPU]),
     ("A15", "a GPU error ends the application",
      [(APPLICATION, "        let gpu_error = self.new_gpu_error(&event);\n",
        "        let gpu_error = self.new_gpu_error(&event);\n"

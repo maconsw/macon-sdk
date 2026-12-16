@@ -663,6 +663,35 @@ fn a_gpu_error_is_reported_once_and_the_application_keeps_running() {
     assert_eq!(reports.borrow().len(), 2, "not reported after a good frame");
 }
 
+/// The engine repeats an error after a frame that was not drawn well: one from a resize waits for the retried frame, and
+/// a lost device is noticed again when a hidden window comes back.
+#[test]
+fn only_a_good_frame_ends_a_gpu_error() {
+    let lost = || engine::Error::Device("lost".to_owned());
+    for outcome in [
+        FrameOutcome::NeedsRetry(engine::RetryReason::SurfaceReconfigured),
+        FrameOutcome::ResourceExhausted,
+        FrameOutcome::Success { presented: false },
+    ] {
+        let (mut stage, reports) = reporting(form());
+        stage.open();
+        for outcome in [
+            FrameOutcome::GpuError(lost()),
+            outcome.clone(),
+            outcome.clone(),
+            FrameOutcome::GpuError(lost()),
+        ] {
+            stage.send(PlatformEvent::RedrawRequested);
+            stage.send(PlatformEvent::Frame(outcome));
+        }
+        assert_eq!(
+            *reports.borrow(),
+            [Error::Platform(lost())],
+            "after {outcome:?}"
+        );
+    }
+}
+
 #[test]
 fn other_outcomes_of_a_frame_are_not_errors() {
     let (mut stage, reports) = reporting(form());

@@ -135,7 +135,7 @@ where
             frame_error: None,
             settle_error: None,
             gpu_error: None,
-            gpu_failed: false,
+            frame_failed: false,
         };
         (self.window, runner)
     }
@@ -210,8 +210,8 @@ pub(super) struct Runner<A: Ui> {
     frame_error: Option<UiError>,
     settle_error: Option<UiError>,
     gpu_error: Option<engine::Error>,
-    /// The GPU failed in the current frame.
-    gpu_failed: bool,
+    /// The engine said that the current frame is not a good one.
+    frame_failed: bool,
 }
 
 impl<A: Ui> Runner<A>
@@ -254,26 +254,31 @@ where
         }
     }
 
-    /// The GPU error in `event`, unless the frame before failed in the same way.
+    /// The GPU error in `event`, unless it was reported and no frame was good since.
     ///
-    /// The engine sends the outcome of a frame right after it, and sends nothing for a frame without a problem. So a
-    /// frame was good when the next one starts and no error came in between.
+    /// The engine sends the outcome of a frame right after it, and sends nothing when the frame is drawn and shown. So a
+    /// frame was good when the next one starts and no outcome came in between. The others do not end an error: a frame
+    /// that has to be drawn again, or with parts missing, or not shown because the window is hidden.
     fn new_gpu_error(&mut self, event: &PlatformEvent) -> Option<engine::Error> {
         match event {
             PlatformEvent::RedrawRequested => {
-                if !self.gpu_failed {
+                if !self.frame_failed {
                     self.gpu_error = None;
                 }
-                self.gpu_failed = false;
+                self.frame_failed = false;
                 None
             }
             PlatformEvent::Frame(FrameOutcome::GpuError(error)) => {
-                self.gpu_failed = true;
+                self.frame_failed = true;
                 if self.gpu_error.as_ref() == Some(error) {
                     return None;
                 }
                 self.gpu_error = Some(error.clone());
                 self.gpu_error.clone()
+            }
+            PlatformEvent::Frame(outcome) => {
+                self.frame_failed = *outcome != FrameOutcome::Success { presented: true };
+                None
             }
             _ => None,
         }
