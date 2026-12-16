@@ -67,6 +67,19 @@ fn the_allocation_counter_uses_the_pin_of_the_workspace() {
     assert_eq!(pin("tools/allocations/Cargo.toml"), workspace);
 }
 
+/// The lints of the workspace do not reach a package outside it, so it repeats this one.
+#[test]
+fn no_package_may_contain_unsafe_code() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for manifest in ["Cargo.toml", "tools/allocations/Cargo.toml"] {
+        let text = read(&root.join(manifest));
+        assert!(
+            text.lines().any(|line| line == "unsafe_code = \"forbid\""),
+            "{manifest} does not forbid `unsafe`"
+        );
+    }
+}
+
 /// Moving a pin must also move the compatibility table.
 #[test]
 fn the_compatibility_table_names_the_locked_commits() {

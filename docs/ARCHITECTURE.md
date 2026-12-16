@@ -85,7 +85,7 @@ solves it.
 | `crates/macon/examples/` | Applications that use only `macon` |
 | `crates/macon/tests/` | Type identity, the `Ui` contract, the equivalence of the fluent API with macon-ui, and the policy rules the compiler cannot check |
 | `tools/mutations/` | Deliberate mistakes that the tests have to catch ([MUTATIONS.md](MUTATIONS.md)) |
-| `tools/allocations/` | Counts the heap allocations of the facade. Outside the workspace, because a counting allocator needs `unsafe` ([results](P2-DESIGN.md#budget)) |
+| `tools/allocations/` | Counts the heap allocations of the facade. Outside the workspace, so that the counting allocator (`stats_alloc`) is not a dependency of the SDK ([results](P2-DESIGN.md#budget)) |
 
 ## Engine types in the public API
 

@@ -439,8 +439,9 @@ has to be added there.
   allocator compares both sides and fails on a difference.
 - With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: one per bound Ctrl+letter on an
   unbound Ctrl+letter, until M4.
-- The counter needs `unsafe impl GlobalAlloc`, and the workspace forbids `unsafe`. The test needs a crate of its own
-  with another lint level, outside the published package.
+- A counting allocator needs `unsafe`, and no code of this repository may contain it. The counter takes the allocator from
+  `stats_alloc` (MIT, no dependencies, exact version), in a crate of its own outside the workspace, so that it is not a
+  dependency of the SDK.
 
 Measured for P2-a1 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
 not counted, and each round of the facade has to be within the budget of the same round of the bare `UiApp`.
@@ -518,6 +519,7 @@ another one.
 | First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first frame |
 | `Error::source` | Not mentioned | Returns nothing, because the text already contains the error of the layer below |
 | Shell | Adds shortcuts and messages | Only forwards, until P2-a2 |
+| Allocation counter | `unsafe impl GlobalAlloc` in a crate with another lint level | The allocator of `stats_alloc`. The crate forbids `unsafe` like the workspace; `tests/policy.rs` checks that it does |
 | A new method of `Ui` (section 9) | A line in API-POLICY.md | Also the lint `clippy::missing_trait_methods` on the shell, so that CI fails |
 
 Still not checked: everything in section 10 that needs a real window. The runner ran on the headless loop of the engine,

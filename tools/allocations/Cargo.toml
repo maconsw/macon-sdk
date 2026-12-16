@@ -1,10 +1,12 @@
-# Counts the heap allocations of the application facade. A package of its own, outside the workspace, because a
-# counting allocator needs `unsafe impl GlobalAlloc` and the workspace forbids `unsafe`. Never published.
+# Counts the heap allocations of the application facade. A package of its own, outside the workspace, so that the
+# counting allocator is not a dependency of the SDK and does not enter its `Cargo.lock`. Never published.
 #
 # Run it from the root of the repository, with the versions of the workspace:
 #
 #     cp Cargo.lock tools/allocations/Cargo.lock
 #     cargo run --manifest-path tools/allocations/Cargo.toml --target-dir target
+#
+# Cargo adds `stats_alloc` to the copy, which git ignores. The exact version below is the pin.
 
 [workspace]
 
@@ -17,3 +19,9 @@ publish = false
 [dependencies]
 # The line of the workspace, which a package outside it cannot inherit. `tests/policy.rs` compares the two.
 macon-ui = { git = "https://github.com/maconsw/macon-ui", rev = "1124a1153518334065f688e3dd2ac5797928704f" }
+# The global allocator that counts. It has the `unsafe` that such an allocator needs, so this repository has none. MIT,
+# no dependencies.
+stats_alloc = "=0.1.10"
+
+[lints.rust]
+unsafe_code = "forbid"

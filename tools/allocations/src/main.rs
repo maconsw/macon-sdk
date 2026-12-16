@@ -3,9 +3,8 @@
 //! Prints the table of docs/P2-DESIGN.md, and fails when the facade allocates more than its budget: nothing, or, with
 //! `Application::title`, what the title function allocates. How to run it: `Cargo.toml`.
 
-use std::alloc::{GlobalAlloc, Layout, System};
+use std::alloc::System;
 use std::process::ExitCode;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use macon_ui::app::{UiApp, UiHost};
 use macon_ui::components::Element;
@@ -15,6 +14,7 @@ use macon_ui::engine::platform::PlatformEvent;
 use macon_ui::runtime::Ui;
 use macon_ui::testing::FakeHost;
 use macon_ui::widgets::text_input::TextInput;
+use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 use application::{Application, Runner, Window};
 use error::Error;
@@ -26,39 +26,15 @@ mod application;
 #[path = "../../../crates/macon/src/app/error.rs"]
 mod error;
 
-static ALLOCATIONS: AtomicUsize = AtomicUsize::new(0);
-
-struct Counting;
-
-// SAFETY: every call goes to the system allocator with the arguments of the caller; counting does not allocate.
-unsafe impl GlobalAlloc for Counting {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        ALLOCATIONS.fetch_add(1, Ordering::Relaxed);
-        unsafe { System.alloc(layout) }
-    }
-
-    unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
-        ALLOCATIONS.fetch_add(1, Ordering::Relaxed);
-        unsafe { System.alloc_zeroed(layout) }
-    }
-
-    unsafe fn realloc(&self, pointer: *mut u8, layout: Layout, size: usize) -> *mut u8 {
-        ALLOCATIONS.fetch_add(1, Ordering::Relaxed);
-        unsafe { System.realloc(pointer, layout, size) }
-    }
-
-    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
-        unsafe { System.dealloc(pointer, layout) }
-    }
-}
-
 #[global_allocator]
-static ALLOCATOR: Counting = Counting;
+static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 
+/// How often `work` asks for memory. Growing a buffer counts too.
 fn count<R>(work: impl FnOnce() -> R) -> (usize, R) {
-    let before = ALLOCATIONS.load(Ordering::Relaxed);
+    let region = Region::new(ALLOCATOR);
     let result = work();
-    (ALLOCATIONS.load(Ordering::Relaxed) - before, result)
+    let change = region.change();
+    (change.allocations + change.reallocations, result)
 }
 
 #[derive(Clone)]
