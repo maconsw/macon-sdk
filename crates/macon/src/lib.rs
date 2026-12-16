@@ -65,6 +65,10 @@ pub mod widgets;
 // something called `Error` is easy to confuse with the application's own error type.
 pub use app::Error;
 
+// The examples name this crate `macon`, and the unit tests of `app` run them.
+#[cfg(test)]
+extern crate self as macon;
+
 // Compiles the Rust blocks of README.md as doc tests, so the published quick start cannot drift from the API.
 #[cfg(doctest)]
 #[doc = include_str!("../../../README.md")]
