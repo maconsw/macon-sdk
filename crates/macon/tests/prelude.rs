@@ -1,4 +1,5 @@
-//! Every name of the prelude resolves, and is the upstream item itself rather than a copy of it.
+//! Every name of the prelude resolves and has a reason to be there. The names of upstream items are those items
+//! themselves, not copies; the constructors can stand in for the upstream constructors.
 
 use macon::prelude;
 use macon_ui::engine;
@@ -35,7 +36,19 @@ fn exported_names() -> Vec<&'static str> {
 }
 
 #[test]
-fn every_prelude_name_is_the_upstream_item() {
+fn every_group_of_the_prelude_states_its_reason() {
+    let mut above = "";
+    for line in include_str!("../src/prelude.rs").lines() {
+        if line.starts_with("pub use ") {
+            let explained = above.starts_with("// ") || above.starts_with("pub use ");
+            assert!(explained, "no reason above `{line}`");
+        }
+        above = line;
+    }
+}
+
+#[test]
+fn every_prelude_name_is_the_item_it_stands_for() {
     let mut checked = Vec::new();
 
     // `|x| x` only type-checks when both sides are the same type.
@@ -66,6 +79,44 @@ fn every_prelude_name_is_the_upstream_item() {
     let _: fn(engine::platform::WindowConfig, Probe) -> Result<(), engine::Error> =
         prelude::run::<Probe>;
     checked.push("run");
+
+    // Both sides coerce to the same function pointer type, so the SDK accepts what upstream accepts.
+    type Tree = prelude::Element<u8>;
+    macro_rules! accepts_the_same {
+        ($name:ident, $ty:ty) => {{
+            let _: [$ty; 2] = [prelude::$name, macon_ui::components::Element::$name];
+            checked.push(stringify!($name));
+        }};
+    }
+    accepts_the_same!(column, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(row, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(stack, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(panel, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(label, fn(String) -> Tree);
+    accepts_the_same!(button, fn(String, u8) -> Tree);
+
+    // Containers accept more than upstream: an array, or anything else with elements in it.
+    let _: [fn([Tree; 2]) -> Tree; 4] = [
+        prelude::column,
+        prelude::row,
+        prelude::stack,
+        prelude::panel,
+    ];
+
+    // These two also wrap the description of the widget, so they take the arguments of its constructor.
+    type Field = fn(&'static str, fn(String) -> u8) -> Tree;
+    let _: Field = prelude::input;
+    checked.push("input");
+    let _: Field = prelude::textarea;
+    checked.push("textarea");
+
+    // Accepts only implementors of the SDK trait.
+    fn sdk_trait<E: macon::fluent::ElementExt>() {}
+    fn prelude_trait<E: prelude::ElementExt>() {
+        sdk_trait::<E>();
+    }
+    prelude_trait::<Tree>();
+    checked.push("ElementExt");
 
     checked.sort_unstable();
     assert_eq!(

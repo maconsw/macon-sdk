@@ -5,8 +5,8 @@ playground, and closing the engine source.
 
 | Milestone | Planned version | State |
 |---|---|---|
-| P0 SDK Foundation | 0.1.0-alpha.1 | In review |
-| P1 Fluent API Core | 0.1.0-alpha.2 | Analysed, not started ([gap analysis](docs/FLUENT-GAP.md)) |
+| P0 SDK Foundation | 0.1.0-alpha.1 | Merged, not released |
+| P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
 | P2 Application SDK | 0.1.0-alpha.3 | Not started |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Not started |
 | P4 Advanced API | | Not started |
@@ -27,6 +27,13 @@ Constructors, layout helpers, typography roles, button tones, short forms for pa
 change in macon-ui for `.width(320.0)`, `.height(48.0)` and `.padding(16.0)`.
 
 Done when the old and the new API build equivalent element trees.
+
+- [x] P1-a: constructors, text roles, button tones, and the layout helpers that only call public macon-ui API. The tests
+  compare each with the macon-ui form.
+- [ ] `.width(320.0)`, `.height(48.0)` and `.padding(16.0)`: wait for the change in macon-ui, which needs the approval of
+  the project owner.
+- [ ] `.center()`: waits for the project owner to choose its meaning
+  ([Q2](docs/FLUENT-GAP.md#q2-what-does-center-centre)).
 
 ## P2 Application SDK
 
@@ -65,9 +72,9 @@ engine. The engine source can only close after the SDK builds without it.
 - [x] Pin macon-ui
 - [ ] CI on Windows and Linux (workflow written; first run pending)
 - [x] Prelude
-- [ ] Fluent extension traits (P1)
-- [ ] Hello World and Counter examples (Hello World done; Counter is in P1)
-- [ ] Compatibility tests for the current API (type identity and the `Ui` contract done; tree equivalence is in P1)
+- [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
+- [x] Hello World and Counter examples
+- [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [ ] Native gallery on the SDK (P3)
 - [ ] First SDK alpha release
 

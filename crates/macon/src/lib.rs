@@ -25,10 +25,10 @@
 //!     }
 //!
 //!     fn view(&self) -> Element<Msg> {
-//!         Element::column(vec![
-//!             Element::label(format!("Count: {}", self.count)).text_role(TextRole::Title),
-//!             Element::button("Increment", Msg::Increment)
-//!                 .tone(Tone::Primary)
+//!         column([
+//!             label(format!("Count: {}", self.count)).title(),
+//!             button("Increment", Msg::Increment)
+//!                 .primary()
 //!                 .with_key("increment"),
 //!         ])
 //!         .padding(Insets::all(16.0))
@@ -44,10 +44,15 @@
 //! }
 //! ```
 //!
+//! [`constructors`] and [`fluent`] are short ways to write the [`Element`](widgets::Element) of `macon-ui`. They
+//! build the same tree as its own constructors and builders, and both can be mixed.
+//!
 //! The SDK re-exports items of `macon-ui` one by one; it does not wrap or copy them, so every type here is
 //! the same type as upstream. The rules are in `API-POLICY.md` at the root of the repository.
 
 pub mod app;
+pub mod constructors;
+pub mod fluent;
 pub mod layout;
 pub mod prelude;
 pub mod theme;

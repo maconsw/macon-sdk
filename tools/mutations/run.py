@@ -1,0 +1,354 @@
+"""Mutation kit: break the SDK on purpose and check that the tests notice.
+
+    python3 tools/mutations/run.py > mutations.log; rc=$?; cat mutations.log; exit $rc
+    python3 tools/mutations/run.py --report mutations.log     # the tables of docs/MUTATIONS.md
+
+Run it from the root of a COPY of the repository: mutants are written into the source files. The originals are put
+back in `finally` and compared, but a killed interpreter cannot do that, so the kit refuses a directory with `.git`.
+It deletes nothing. POSIX only, because a timeout kills the whole process group (cargo and the test binary).
+
+1. Base: every oracle (a test that some mutant names) passes on the unchanged tree.
+2. Each mutant: every patch has to match exactly once, in memory, before any file is written. Then each predicted
+   oracle runs alone.
+3. Each run gets one verdict (`classify`):
+   - KILLED: exactly that test ran and failed, at an assert macro in one of `TEST_FILES`;
+   - SURVIVED (a mutant) or PASS (the base): exactly that test ran and passed;
+   - BUILD_ERROR: the mutant does not compile, so it says nothing about the tests;
+   - TIMEOUT: the run took longer than `TIMEOUT`;
+   - INFRA_ERROR: anything else, for example a panic that is not an assertion of a test.
+
+The exit code is 0 only when the base is all PASS and every predicted run is KILLED. The predictions are the `oracles`
+of each mutant. `test_run.py` checks the classifier, and that patches and oracles match the real sources, without cargo:
+
+    python3 -B -m unittest discover -s tools/mutations
+"""
+
+import os
+import re
+import signal
+import subprocess
+import sys
+
+SRC = "crates/macon/src"
+TESTS = "crates/macon/tests"
+CONSTRUCTORS = f"{SRC}/constructors.rs"
+FLUENT = f"{SRC}/fluent.rs"
+PRELUDE = f"{SRC}/prelude.rs"
+COUNTER = "crates/macon/examples/counter.rs"
+
+# A failure counts only when it comes from an assertion in one of these files.
+TEST_FILES = {
+    f"{TESTS}/equivalence/arguments.rs",
+    f"{TESTS}/equivalence/builders.rs",
+    f"{TESTS}/equivalence/constructors.rs",
+    f"{TESTS}/equivalence/random.rs",
+    f"{TESTS}/equivalence/support.rs",
+    f"{TESTS}/examples.rs",
+    f"{TESTS}/prelude.rs",
+}
+
+TIMEOUT = 900  # seconds per oracle run, including the rebuild
+DRAIN_TIMEOUT = 5  # seconds to read the rest of the output after a timeout
+
+# Oracles: (test binary, test name).
+CHILDREN = ("equivalence", "arguments::children_in_any_form_match_upstream")
+ONE_CHILD = ("equivalence", "arguments::one_child_in_any_form_matches_upstream")
+NO_CHILDREN = ("equivalence", "arguments::no_children_in_any_form_match_upstream")
+NESTED = ("equivalence", "arguments::nested_arrays_match_upstream")
+TEXT = ("equivalence", "arguments::text_in_any_form_matches_upstream")
+BUILDERS = ("equivalence", "builders::methods_match_upstream")
+SHOWS = ("equivalence", "builders::methods_show_exactly_where_the_documentation_says")
+LAST_WINS = ("equivalence", "builders::the_last_call_for_a_property_wins")
+COMMUTE = ("equivalence", "builders::methods_for_different_properties_commute")
+ZERO_PADDING = ("equivalence", "builders::zero_padding_xy_replaces_the_default_padding")
+METHOD_CASES = ("equivalence", "builders::every_method_has_a_case")
+CONSTRUCT = ("equivalence", "constructors::constructors_match_upstream")
+EMPTY = ("equivalence", "constructors::empty_constructors_match_upstream")
+MESSAGES = ("equivalence", "constructors::interactive_constructors_deliver_the_same_messages")
+CONSTRUCTOR_CASES = ("equivalence", "constructors::every_constructor_has_a_case")
+RANDOM = ("equivalence", "random::random_trees_match_upstream")
+COUNTS = ("examples", "the_counter_counts")
+NAMES = ("prelude", "every_prelude_name_is_the_item_it_stands_for")
+REASONS = ("prelude", "every_group_of_the_prelude_states_its_reason")
+
+
+def children(container, wrong):
+    """A patch that replaces the body of the constructor `container`."""
+    return (CONSTRUCTORS, f"    Element::{container}(children.into_iter().collect())", f"    {wrong}")
+
+
+def role(name, wrong):
+    """A patch that makes the text role method `name` set the role `wrong`."""
+    return (FLUENT, f"self.text_role(TextRole::{name})", f"self.text_role(TextRole::{wrong})")
+
+
+def tone(name, wrong):
+    """A patch that makes the tone method `name` set the tone `wrong`."""
+    return (FLUENT, f"self.tone(Tone::{name})", f"self.tone(Tone::{wrong})")
+
+
+# (id, what is wrong, patches as (file, old, new), predicted oracles)
+MUTANTS = [
+    ("C1", "`column` builds a row", [children("column", "Element::row(children.into_iter().collect())")],
+     [CONSTRUCT, EMPTY, NO_CHILDREN, RANDOM]),
+    ("C2", "`column` adds a gap", [children("column", "Element::column(children.into_iter().collect()).gap(1.0)")],
+     [CONSTRUCT, RANDOM]),
+    ("C3", "`row` reverses its children",
+     [children("row", "let children: Vec<_> = children.into_iter().collect();\n"
+                      "    Element::row(children.into_iter().rev().collect())")],
+     [CONSTRUCT, CHILDREN, NESTED, RANDOM]),
+    ("C4", "`stack` builds a panel", [children("stack", "Element::panel(children.into_iter().collect())")],
+     [CONSTRUCT, RANDOM]),
+    ("C5", "`panel` loses its default padding",
+     [children("panel", "Element::panel(children.into_iter().collect()).padding(crate::layout::Insets::ZERO)")],
+     [CONSTRUCT, RANDOM]),
+    ("C6", "`label` sets a text role",
+     [(CONSTRUCTORS, "    Element::label(text)", "    Element::label(text).text_role(crate::theme::TextRole::Caption)")],
+     [CONSTRUCT, TEXT, RANDOM]),
+    ("C7", "`button` is disabled",
+     [(CONSTRUCTORS, "    Element::button(text, on_press)", "    Element::button(text, on_press).disabled(true)")],
+     [CONSTRUCT, RANDOM]),
+    ("C8", "`input` changes the value",
+     [(CONSTRUCTORS, "TextInput::new(value, on_change)",
+       "TextInput::new(Into::<String>::into(value).to_uppercase(), on_change)")], [CONSTRUCT, MESSAGES]),
+    ("C9", "`input` changes the text of its message",
+     [(CONSTRUCTORS, "TextInput::new(value, on_change)",
+       "TextInput::new(value, move |text: String| on_change(text.to_uppercase()))")], [MESSAGES]),
+    ("C10", "`textarea` is one row lower",
+     [(CONSTRUCTORS, "TextArea::new(value, on_change)", "TextArea::new(value, on_change).rows(2, 8)")],
+     [CONSTRUCT, EMPTY]),
+    ("C11", "a constructor without an equivalence case",
+     [(CONSTRUCTORS, "/// A piece of text.\n",
+       "/// Nothing.\npub fn spacer<Msg>() -> Element<Msg> {\n    Element::label(\"\")\n}\n\n/// A piece of text.\n")],
+     [CONSTRUCTOR_CASES]),
+    ("C12", "`column` exchanges its first two children",
+     [children("column", "let mut children: Vec<_> = children.into_iter().collect();\n"
+                         "    if children.len() > 1 {\n        children.swap(0, 1);\n    }\n"
+                         "    Element::column(children)")], [CONSTRUCT, CHILDREN, NESTED, RANDOM]),
+    ("C13", "`stack` reverses its children",
+     [children("stack", "let mut children: Vec<_> = children.into_iter().collect();\n"
+                        "    children.reverse();\n    Element::stack(children)")], [CONSTRUCT, CHILDREN, RANDOM]),
+    ("C14", "`row` drops its first child", [children("row", "Element::row(children.into_iter().skip(1).collect())")],
+     [CONSTRUCT, CHILDREN, ONE_CHILD, NESTED, RANDOM]),
+    ("C15", "`panel` drops its last child",
+     [children("panel", "let mut children: Vec<_> = children.into_iter().collect();\n"
+                        "    children.pop();\n    Element::panel(children)")],
+     [CONSTRUCT, CHILDREN, ONE_CHILD, RANDOM]),
+    ("C16", "`column` takes the lower size hint of an iterator for its length",
+     [children("column", "let children = children.into_iter();\n    let length = children.size_hint().0;\n"
+                         "    Element::column(children.take(length).collect())")], [CHILDREN]),
+    ("F1", "`size` exchanges width and height",
+     [(FLUENT, "self.width(Length::Fixed(width))", "self.width(Length::Fixed(height))"),
+      (FLUENT, ".height(Length::Fixed(height))", ".height(Length::Fixed(width))")], [BUILDERS, RANDOM]),
+    ("F2", "`size` sets a minimum instead of the height",
+     [(FLUENT, ".height(Length::Fixed(height))", ".min_size(crate::layout::Size::new(0.0, height))")],
+     [BUILDERS, COMMUTE, RANDOM]),
+    ("F3", "`fill_width` sets the height", [(FLUENT, "self.width(Length::Fill(1.0))", "self.height(Length::Fill(1.0))")],
+     [BUILDERS, RANDOM]),
+    ("F4", "`fill_height` has another weight",
+     [(FLUENT, "self.height(Length::Fill(1.0))", "self.height(Length::Fill(2.0))")], [BUILDERS, RANDOM]),
+    ("F5", "`padding_xy` exchanges x and y",
+     [(FLUENT, "Insets::symmetric(x, y)", "Insets::symmetric(y, x)")], [BUILDERS, COMMUTE, RANDOM]),
+    ("F6", "`padding_xy(0, 0)` keeps the default padding",
+     [(FLUENT, "        self.padding(Insets::symmetric(x, y))",
+       "        if x == 0.0 && y == 0.0 {\n            return self;\n        }\n"
+       "        self.padding(Insets::symmetric(x, y))")], [ZERO_PADDING]),
+    ("F7", "`align_center` aligns to the end", [(FLUENT, "self.align(Align::Center)", "self.align(Align::End)")],
+     [BUILDERS, RANDOM]),
+    ("F8", "`align_center` works on the other axis",
+     [(FLUENT, "self.align(Align::Center)", "self.justify(Justify::Center)")], [BUILDERS, COMMUTE]),
+    ("F9", "`justify_center` also aligns",
+     [(FLUENT, "self.justify(Justify::Center)", "self.justify(Justify::Center).align(Align::Center)")],
+     [BUILDERS, RANDOM]),
+    ("F10", "`justify_between` centres",
+     [(FLUENT, "self.justify(Justify::SpaceBetween)", "self.justify(Justify::Center)")], [BUILDERS, RANDOM]),
+    ("F11", "`headline` sets the title role", [role("Headline", "Title")], [BUILDERS, RANDOM]),
+    ("F12", "`title` sets the headline role", [role("Title", "Headline")], [BUILDERS, COMMUTE]),
+    ("F13", "`body` does nothing", [(FLUENT, "self.text_role(TextRole::Body)", "self")],
+     [BUILDERS, SHOWS, LAST_WINS, RANDOM]),
+    ("F14", "`caption` sets the body role", [role("Caption", "Body")], [BUILDERS, SHOWS]),
+    ("F15", "`mono` sets the caption role", [role("Mono", "Caption")], [BUILDERS, RANDOM]),
+    ("F16", "`primary` sets the danger tone", [tone("Primary", "Danger")], [BUILDERS, RANDOM]),
+    ("F17", "`secondary` does nothing", [(FLUENT, "self.tone(Tone::Secondary)", "self")],
+     [BUILDERS, SHOWS, LAST_WINS]),
+    ("F18", "`danger` sets the primary tone", [tone("Danger", "Primary")], [BUILDERS, COMMUTE]),
+    ("F19", "`ghost` sets the secondary tone", [tone("Ghost", "Secondary")], [BUILDERS, SHOWS]),
+    ("F20", "a method without an equivalence case",
+     [(FLUENT, "    /// The largest text", "    /// Nothing.\n    fn nothing(self) -> Self {\n        self\n    }\n\n"
+       "    /// The largest text")], [METHOD_CASES]),
+    ("P1", "the prelude exports a name nobody reviewed",
+     [(PRELUDE, "pub use crate::widgets::Element;", "pub use crate::widgets::Element;\npub use crate::widgets::TextInput;")],
+     [NAMES]),
+    ("P2", "a group of the prelude has no reason",
+     [(PRELUDE, "// The constructors that `Ui::view` builds the tree with.\n", "")], [REASONS]),
+    ("E1", "the increment button of the counter counts down",
+     [(COUNTER, "button(\"+\", Msg::Increment)", "button(\"+\", Msg::Decrement)")], [COUNTS]),
+]
+
+VERDICTS = ["PASS", "KILLED", "SURVIVED", "BUILD_ERROR", "TIMEOUT", "INFRA_ERROR"]
+ASSERT_RE = re.compile(r"\bassert(?:_eq|_ne)?!\s*\(")
+
+
+def oracles():
+    """Every oracle that some mutant names, in order of appearance."""
+    return list(dict.fromkeys(oracle for _, _, _, names in MUTANTS for oracle in names))
+
+
+def read(path):
+    with open(path, encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+def write(path, text):
+    with open(path, "w", encoding="utf-8", newline="") as f:
+        f.write(text)
+
+
+def patched(patches):
+    """{path: (original, mutated)}, or ValueError when a patch does not match exactly once. Writes nothing."""
+    files = {}
+    for path, old, new in patches:
+        original, text = files.get(path) or (read(path),) * 2
+        if "\r\n" in original:
+            old, new = old.replace("\n", "\r\n"), new.replace("\n", "\r\n")
+        if text.count(old) != 1:
+            raise ValueError(f"{text.count(old)} matches in {path} for {old!r}")
+        files[path] = (original, text.replace(old, new))
+    return files
+
+
+def panic_site(out, name):
+    """(path, line) of the first panic of the test `name`, or None."""
+    m = re.search(rf"^thread '{re.escape(name)}' (?:\(\d+\) )?panicked at (.+?):(\d+):\d+:", out, re.M)
+    return (m[1].replace("\\", "/"), int(m[2])) if m else None
+
+
+def classify(out, code, timed_out, name, mutated):
+    """(verdict, reason) of one oracle run; the rules are in the module documentation."""
+    if timed_out:
+        return "TIMEOUT", "the process group was killed"
+    ran_one = re.search(r"^running 1 test$", out, re.M) is not None
+    if not ran_one and re.search(r"^error(\[E\d+\])?: ", out, re.M):
+        return "BUILD_ERROR", "the compiler reported an error"
+    result = re.search(rf"^test {re.escape(name)} \.\.\. (\w+)$", out, re.M)
+    if not ran_one or result is None:
+        return "INFRA_ERROR", f"exit {code}, but the test did not run"
+    if code == 0 and result[1] == "ok":
+        return ("SURVIVED" if mutated else "PASS"), "the test passed"
+    if code != 101 or result[1] != "FAILED":
+        return "INFRA_ERROR", f"exit {code} with the result {result[1]}"
+    site = panic_site(out, name)
+    if site is None:
+        return "INFRA_ERROR", "the test failed without a panic of its own"
+    path, number = site
+    if path not in TEST_FILES:
+        return "INFRA_ERROR", f"panic outside the tests, at {path}:{number}"
+    lines = read(path).splitlines()
+    line = lines[number - 1] if number <= len(lines) else ""
+    if not ASSERT_RE.search(line.split("//")[0]):
+        return "INFRA_ERROR", f"panic at {path}:{number} is not an assertion"
+    return "KILLED", f"assertion at {path}:{number}"
+
+
+def run_command(cmd, timeout):
+    """(output, exit code, timed out). A timeout kills the whole process group of `cmd`."""
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+    try:
+        out, _ = proc.communicate(timeout=timeout)
+        return out.decode("utf-8", "replace"), proc.returncode, False
+    except subprocess.TimeoutExpired:
+        pass
+    except BaseException:
+        kill_group(proc)
+        raise
+    kill_group(proc)
+    try:
+        out, _ = proc.communicate(timeout=DRAIN_TIMEOUT)
+    except subprocess.TimeoutExpired as e:
+        out = e.output or b""
+        proc.stdout.close()
+    return out.decode("utf-8", "replace"), proc.returncode, True
+
+
+def kill_group(proc):
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def run(label, oracle, mutated):
+    binary, name = oracle
+    cmd = ["cargo", "test", "-p", "macon-sdk", "--locked", "--test", binary, "--", "--exact", name, "--nocapture"]
+    out, code, timed_out = run_command(cmd, TIMEOUT)
+    verdict, reason = classify(out, code, timed_out, name, mutated)
+    print(f"RUN {label} | {binary}::{name} | {verdict} | {reason}", flush=True)
+    if verdict not in ("PASS", "KILLED"):
+        print("\n".join(f"    {line[:300]}" for line in out.splitlines()[-40:]), flush=True)
+    return verdict
+
+
+def restore(files):
+    """Puts the originals back, all of them even when one write fails. True when every file is as before."""
+    for path, (original, _) in files.items():
+        try:
+            write(path, original)
+        except OSError as e:
+            print(f"cannot restore {path}: {e}")
+    return all(read(path) == original for path, (original, _) in files.items())
+
+
+def main():
+    if os.name != "posix":
+        print(f"INFRA_ERROR: the kit needs POSIX process groups; this is {sys.platform}")
+        return 1
+    if os.path.exists(".git"):
+        print("INFRA_ERROR: this is a checkout; run the kit from a copy without .git")
+        return 1
+    if any([run("base", oracle, mutated=False) != "PASS" for oracle in oracles()]):
+        print("INFRA_ERROR: the base is not green")
+        return 1
+    counts = dict.fromkeys(VERDICTS, 0)
+    for mutant, _, patches, names in MUTANTS:
+        try:
+            files = patched(patches)
+        except ValueError as e:
+            print(f"RUN {mutant} | - | INFRA_ERROR | {e}")
+            counts["INFRA_ERROR"] += 1
+            continue
+        restored = False
+        try:
+            for path, (_, text) in files.items():
+                write(path, text)
+            for oracle in names:
+                counts[run(mutant, oracle, mutated=True)] += 1
+        finally:
+            restored = restore(files)
+        if not restored:
+            print("INFRA_ERROR: a source file could not be restored")
+            return 1
+    killed = counts["KILLED"]
+    total = sum(counts.values())
+    print(f"RESULT {len(MUTANTS)} mutants, {killed} of {total} predicted runs KILLED: {counts}")
+    return 0 if killed == total else 1
+
+
+def report(log):
+    """The Markdown tables of docs/MUTATIONS.md from the output of a run."""
+    rows = {}
+    for line in read(log).splitlines():
+        if line.startswith("RUN "):
+            label, oracle, verdict, reason = line[4:].split(" | ", 3)
+            rows.setdefault(label, []).append((oracle, verdict, reason))
+    print("| Mutant | What is wrong | Test | Verdict | Where |\n|---|---|---|---|---|")
+    for mutant, what, _, _ in MUTANTS:
+        for oracle, verdict, reason in rows.get(mutant, [("-", "NOT RUN", "-")]):
+            where = reason.removeprefix("assertion at ").removeprefix(f"{TESTS}/")
+            print(f"| {mutant} | {what} | `{oracle}` | {verdict} | {where} |")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["--report"]:
+        report(sys.argv[2])
+    else:
+        sys.exit(main())
