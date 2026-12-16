@@ -25,7 +25,7 @@
 //!     }
 //!
 //!     fn view(&self) -> Element<Msg> {
-//!         column(vec![
+//!         column([
 //!             label(format!("Count: {}", self.count)).title(),
 //!             button("Increment", Msg::Increment)
 //!                 .primary()

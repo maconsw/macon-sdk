@@ -44,7 +44,7 @@ impl Ui for Counter {
     }
 
     fn view(&self) -> Element<Msg> {
-        column(vec![
+        column([
             label(format!("Count: {}", self.count)).title(),
             button("Increment", Msg::Increment)
                 .primary()
@@ -81,6 +81,8 @@ Run an example of this repository with `cargo run -p macon-sdk --example counter
 | Text roles | `.headline()`, `.title()`, `.body()`, `.caption()`, `.mono()` |
 | Button tones | `.primary()`, `.secondary()`, `.danger()`, `.ghost()` |
 | Layout | `.size(w, h)`, `.fill_width()`, `.fill_height()`, `.padding_xy(x, y)`, `.align_center()`, `.justify_center()`, `.justify_between()` |
+
+Containers take their children as an array, a `Vec` or an iterator: `column(self.names.iter().map(label))`.
 
 Not there yet: `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`. [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md)
 says what each is waiting for and what to write today.

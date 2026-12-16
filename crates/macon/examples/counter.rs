@@ -34,10 +34,10 @@ impl Ui for Counter {
     }
 
     fn view(&self) -> Element<Msg> {
-        column(vec![
+        column([
             label("Counter").caption(),
             label(self.count.to_string()).headline(),
-            row(vec![
+            row([
                 button("-", Msg::Decrement).with_key("decrement"),
                 button("Reset", Msg::Reset).ghost().with_key("reset"),
                 button("+", Msg::Increment).primary().with_key("increment"),

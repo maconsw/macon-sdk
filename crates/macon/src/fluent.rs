@@ -46,7 +46,7 @@ pub trait ElementExt: sealed::Sealed + Sized {
     /// ```
     /// use macon::prelude::*;
     ///
-    /// let card: Element<()> = panel(vec![label("Total")]).size(320.0, 180.0);
+    /// let card: Element<()> = panel([label("Total")]).size(320.0, 180.0);
     /// assert_eq!(card.layout_props().width, Length::Fixed(320.0));
     /// assert_eq!(card.layout_props().height, Length::Fixed(180.0));
     /// ```
@@ -74,7 +74,7 @@ pub trait ElementExt: sealed::Sealed + Sized {
     /// ```
     /// use macon::prelude::*;
     ///
-    /// let sidebar: Element<()> = column(vec![label("Inbox")]).fill_height();
+    /// let sidebar: Element<()> = column([label("Inbox")]).fill_height();
     /// assert_eq!(sidebar.layout_props().width, Length::Hug);
     /// assert_eq!(sidebar.layout_props().height, Length::Fill(1.0));
     /// ```
@@ -88,7 +88,7 @@ pub trait ElementExt: sealed::Sealed + Sized {
     /// ```
     /// use macon::prelude::*;
     ///
-    /// let card: Element<()> = panel(vec![label("Total")]).padding_xy(24.0, 12.0);
+    /// let card: Element<()> = panel([label("Total")]).padding_xy(24.0, 12.0);
     /// let padding = card.layout_props().padding;
     /// assert_eq!((padding.left, padding.right), (24.0, 24.0));
     /// assert_eq!((padding.top, padding.bottom), (12.0, 12.0));
@@ -102,7 +102,7 @@ pub trait ElementExt: sealed::Sealed + Sized {
     /// use macon::prelude::*;
     ///
     /// // The label is in the middle of the window horizontally, and at its top.
-    /// let page: Element<()> = column(vec![label("Hello")]).fill().align_center();
+    /// let page: Element<()> = column([label("Hello")]).fill().align_center();
     /// assert_eq!(page.layout_props().align, Align::Center);
     /// assert_eq!(page.layout_props().justify, Justify::Start);
     /// ```
@@ -117,7 +117,7 @@ pub trait ElementExt: sealed::Sealed + Sized {
     /// use macon::prelude::*;
     ///
     /// // The label is at the left edge of the window, in the middle vertically.
-    /// let page: Element<()> = column(vec![label("Hello")]).fill().justify_center();
+    /// let page: Element<()> = column([label("Hello")]).fill().justify_center();
     /// assert_eq!(page.layout_props().justify, Justify::Center);
     /// assert_eq!(page.layout_props().align, Align::Start);
     /// ```
@@ -132,7 +132,7 @@ pub trait ElementExt: sealed::Sealed + Sized {
     /// ```
     /// use macon::prelude::*;
     ///
-    /// let header: Element<()> = row(vec![label("Inbox"), label("3")])
+    /// let header: Element<()> = row([label("Inbox"), label("3")])
     ///     .fill_width()
     ///     .justify_between();
     /// assert_eq!(header.layout_props().justify, Justify::SpaceBetween);
