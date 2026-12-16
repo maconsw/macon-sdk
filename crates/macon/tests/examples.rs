@@ -3,6 +3,8 @@
 
 use macon::app::WidgetId;
 use macon::prelude::*;
+use macon_ui::engine::display_list::Primitive;
+use macon_ui::engine::geometry::Color;
 use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
 
@@ -153,18 +155,34 @@ fn the_screens_are_reached_and_keep_their_focus_apart() {
     assert!(painted(&mut ui).contains("Your name"));
 }
 
+/// The text of the button changes with the theme, so this looks at the colours of two things that stay as they are: the
+/// background of the window and the label of the field.
 #[test]
 fn the_screens_change_their_theme() {
-    use screens::Screens;
+    use screens::{Msg, Screen, Screens};
+
+    fn colors(ui: &mut Harness<Screens>) -> [Option<Color>; 2] {
+        let list = ui.render();
+        let background = list.iter().find_map(|primitive| match primitive {
+            Primitive::Rect(rect) => Some(rect.fill),
+            _ => None,
+        });
+        let label = list.iter().find_map(|primitive| match primitive {
+            Primitive::Text(text) if text.text == "Your name" => Some(text.color),
+            _ => None,
+        });
+        [background, label]
+    }
+    let of = |theme: Theme| [theme.colors.background, theme.colors.on_background].map(Some);
+    let (light, dark) = (of(Theme::light()), of(Theme::dark()));
+    assert!(light[0] != dark[0] && light[1] != dark[1]);
 
     let mut ui = Harness::new(Screens::default(), Size::new(480.0, 320.0));
-    assert_eq!(ui.app().theme(), Theme::light());
-    ui.post([screens::Msg::Go(screens::Screen::Settings)]);
-    let light = painted(&mut ui);
+    ui.post([Msg::Go(Screen::Settings)]);
+    assert_eq!(colors(&mut ui), light);
     let button = find(&ui, "theme");
     ui.click(&button);
-    assert_eq!(ui.app().theme(), Theme::dark());
-    assert_ne!(painted(&mut ui), light);
+    assert_eq!(colors(&mut ui), dark);
     ui.click(&button);
-    assert_eq!(ui.app().theme(), Theme::light());
+    assert_eq!(colors(&mut ui), light);
 }
