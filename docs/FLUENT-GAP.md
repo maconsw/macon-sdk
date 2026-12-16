@@ -39,6 +39,8 @@ What to write today:
 ## Constructors
 
 Free functions. Each has an associated function on `Element` behind it, so there is nothing to change upstream.
+`children` is an array, a `Vec` or any other `IntoIterator` of elements
+([Q5](#q5-what-do-the-container-constructors-accept)).
 
 | Target | Status | Calls |
 |---|---|---|
@@ -50,6 +52,29 @@ Free functions. Each has an associated function on `Element` behind it, so there
 | `button(text, msg)` | Done | `Element::button` (components.rs:380) |
 | `input(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextInput::new` (widgets/text_input.rs:116), `Element::text_input` (widgets/text_input.rs:239) |
 | `textarea(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextArea::new` (widgets/text_area.rs:134), `Element::text_area` (widgets/text_area.rs:250) |
+
+### What the arguments accept
+
+A target is only met when its arguments compile as they are written in it, so each form was checked against the
+signatures. `tests/equivalence/arguments.rs` compares those that compile with the macon-ui form; the counter example and
+the documentation tests use them too.
+
+| Form in a view | Compiles | Why |
+|---|---|---|
+| `column([label("a"), row([button("-", Msg::Decrement), button("+", Msg::Increment)])])` | Yes, since Q5 was decided | Was error E0308 while the constructors took a `Vec` |
+| `column(vec![..])`, `column(self.names.iter().map(label))`, `column(Some(child))` | Yes | `IntoIterator` |
+| `column([])` in `view`, or as a child of another container | Yes | The message type comes from the context |
+| `let a = column([]);` with nothing that names the message type | No, E0282 | Nothing to infer it from; the same with `vec![]` |
+| `column(iterator.collect())`, `column(list.into())` | No, E0283 | Any collection would do; pass the iterator or the list itself |
+| `label("Counter")`, `label(self.count.to_string())`, `label(&self.name)`, `label(format!(..))` | Yes | `impl Into<String>`, as in macon-ui |
+| `label(self.count)` with a number | No, E0277 | macon-ui takes `impl Into<String>` too, and numbers do not convert; write `.to_string()` |
+| `button("-", Msg::Decrement)`, `button(self.name.clone(), ..)` | Yes | `impl Into<String>`, as in macon-ui |
+| `input(&self.name, Msg::Name)`, `textarea(&self.notes, Msg::Notes)` | Yes | `impl Into<String>` and a function from `String`, as in macon-ui |
+| `.size(320.0, 48.0)`, `.padding_xy(16.0, 8.0)`, `.gap(8.0)` | Yes | `f32` |
+| `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` | No, E0308 | Needs macon-ui, see [below](#why-the-sdk-cannot-do-width3200-and-padding160) |
+| `.center()` | No, E0599 | Waits for a decision ([Q2](#q2-what-does-center-centre)) |
+
+The children were the only arguments where the SDK was narrower than a target and macon-ui left room for more.
 
 ## Layout
 
@@ -158,12 +183,12 @@ Two P2 items are better served by macon-ui than by that type:
 ## Developer surface
 
 `use macon::prelude::*;` exists since P0 and exports the constructors and `ElementExt`. `examples/counter.rs` is the
-target Counter, with the long forms of `.padding(16.0)` and `.center()`.
+target Counter: nested arrays of children, and the long forms of `.padding(16.0)` and `.center()`.
 
 ## Questions that change the public API
 
-Each has a recommendation; none is decided here. Except for Q2, the SDK has to do something today, and each question says
-what. That can still change while the API is experimental.
+Q5 is decided. The others have a recommendation and no decision. Except for Q2, the SDK has to do something today, and
+each question says what. That can still change while the API is experimental.
 
 ### Q1. `input` and `textarea`: what is `state`, and where do the options go?
 
@@ -219,11 +244,12 @@ reason given for `width`.
 
 ### Q5. What do the container constructors accept?
 
-`Element::column` takes a `Vec`. Recommendation: `impl IntoIterator<Item = Element<Msg>>` in the SDK, which accepts a
-`Vec`, an array and an iterator, and collects into the `Vec`.
+Decided on 2026-12-16: `impl IntoIterator<Item = Element<Msg>>`. `Element::column` takes a `Vec`, so with its signature
+the target syntax, `column([label(..), row([..])])`, did not compile. The SDK collects the children into the `Vec`, and
+macon-ui does not change.
 
-Today: a `Vec`, the signature of macon-ui. Changing to `IntoIterator` later accepts `vec![..]` as before, but a call that
-passes `iter.collect()` or `x.into()` then needs a type annotation, so it is better decided before 0.1.0-beta.1.
+It costs one thing: a call that ends in `.collect()` or `.into()` no longer compiles without a type annotation, and does
+not need the conversion either. [API-POLICY.md](../API-POLICY.md#children) has the commitment.
 
 ## Checking that the old and the new API agree (P1)
 
