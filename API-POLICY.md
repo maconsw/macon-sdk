@@ -83,7 +83,7 @@ and with the key `key`. This is a commitment, because applications write paths t
 |---|---|
 | Path | The returned element, then `key`, then the content. At the root: `WidgetId::from_keys([key, ..])` |
 | Identity | Two screens with different keys at the same place share no state. A screen that leaves the view is forgotten |
-| Size | The content has the rectangle of the container. Its own width and height are replaced, its limits are not |
+| Size | The returned element fills its container. The content fills that element as far as its own `min_size` and `max_size` allow; its width and height are replaced |
 | Key of the content | Replaced by `key` |
 
 `tests/screen.rs` checks this with the behaviour of macon-ui, and shows that the two obvious forms without `screen` fail.

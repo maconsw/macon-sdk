@@ -265,13 +265,21 @@ fn the_content_has_the_rectangles_that_it_has_without_screen() {
     assert_eq!(wrapped[3..], filled[2..]);
 }
 
-/// The root ignores its own limits, and the content of a screen is not the root.
+/// The root ignores its own limits, and the content of a screen is not the root. The screen fills its container anyway.
 #[test]
 fn the_limits_of_the_content_still_count() {
     fn page() -> Element<Msg> {
         column([label("Page")]).max_size(Size::new(120.0, 90.0))
     }
-    let ui = Harness::new(Show(|| screen("page", page())), WINDOW);
-    let page = ui.rect_of(&WidgetId::from_keys(["page"]));
-    assert_eq!(page.map(|rect| rect.size), Some(Size::new(120.0, 90.0)));
+    let size = |view, path: &[&'static str]| {
+        let ui = Harness::new(Show(view), WINDOW);
+        let rect = ui.rect_of(&WidgetId::from_keys(path.iter().copied()));
+        rect.map(|rect| rect.size)
+    };
+    let limited = Some(Size::new(120.0, 90.0));
+    assert_eq!(size(|| screen("page", page()), &["page"]), limited);
+
+    let below = || stack([screen("page", page()).with_key("main")]);
+    assert_eq!(size(below, &["main"]), Some(WINDOW));
+    assert_eq!(size(below, &["main", "page"]), limited);
 }
