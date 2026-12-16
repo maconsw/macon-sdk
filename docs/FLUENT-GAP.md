@@ -157,6 +157,8 @@ it.
 
 ## Application API
 
+The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
+
 | Target | Status | Today, or what is missing |
 |---|---|---|
 | `Ui` | Exists | runtime.rs:345 |
@@ -176,9 +178,11 @@ Two P2 items are better served by macon-ui than by that type:
 
 - **Window title at run time.** The engine has `Context::set_title` (engine:runtime/context.rs:181), but `UiCx` does not
   offer it and the macon-ui documentation still says it is waiting for the engine (app.rs:1959). `on_message` is where
-  an application wants to call it, so it belongs in `UiCx` and `UiHost`.
+  an application wants to call it, so it belongs in `UiCx` and `UiHost`. A title computed from the state needs only
+  the SDK ([P2-DESIGN.md](P2-DESIGN.md#3-proposed-api)).
 - **Clipboard.** The engine has `set_clipboard_text` and `request_clipboard_text` (engine:runtime/context.rs:241, 307).
-  macon-ui connects neither, so its text widgets have no copy, cut or paste, and the SDK cannot add that from outside.
+  macon-ui connects neither, so its text widgets have no copy, cut or paste. The SDK could only imitate them by
+  repeating rules of macon-ui ([P2-DESIGN.md](P2-DESIGN.md#why-not-clipboard-in-the-sdk)).
 
 ## Developer surface
 

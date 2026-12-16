@@ -7,7 +7,7 @@ playground, and closing the engine source.
 |---|---|---|
 | P0 SDK Foundation | 0.1.0-alpha.1 | Merged, not released |
 | P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
-| P2 Application SDK | 0.1.0-alpha.3 | Not started |
+| P2 Application SDK | 0.1.0-alpha.3 | Designed ([plan](docs/P2-DESIGN.md)), waits for decisions of the project owner; no code |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Not started |
 | P4 Advanced API | | Not started |
 | P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
@@ -41,6 +41,11 @@ Application facade, window API, themes, lifecycle, shortcuts, clipboard, errors.
 `update`, `view`) stays. The vocabulary of `Ui::on_key` and `Ui::on_platform_event` is exported here.
 
 Done when Counter, Form and an application with several screens run.
+
+- [x] Design: [docs/P2-DESIGN.md](docs/P2-DESIGN.md)
+- [ ] P2-a: facade, errors, title, start and close messages, shortcuts, screens. SDK only.
+- [ ] P2-b: clipboard. Needs macon-ui, after the refactoring that is running there.
+- [ ] P2-c: window options and the theme of the system. Needs macon-engine.
 
 ## P3 Gallery Integration
 
