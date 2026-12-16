@@ -1,9 +1,10 @@
 //! Heap allocations per event: the `UiApp` of macon-ui alone against the runner of `Application` around it.
 //!
 //! Prints the table of docs/P2-DESIGN.md, and fails when the facade is not exactly on its budget: nothing, except one
-//! copy of an error when a failure starts, with `Application::title` what the title function allocates, and with
-//! `Application::shortcut` one copy of a pressed character outside ASCII for each chord that macon-ui compares it with.
-//! The function given to `on_error` allocates nothing here. How to run it: `Cargo.toml`.
+//! copy of an error when a failure starts, with `Application::title` what the title function allocates, with
+//! `Application::shortcut` one copy of a pressed character outside ASCII for each chord that macon-ui compares it with,
+//! and one copy of the message that `shortcut` or `on_close` sends. The function given to `on_error` allocates nothing
+//! here. How to run it: `Cargo.toml`.
 
 use std::alloc::System;
 use std::cell::Cell;
@@ -119,18 +120,21 @@ impl Side {
 }
 
 const OTHER_SCRIPT: &str = "Ctrl with an unbound letter outside ASCII";
+const SHORTCUT: &str = "Pressed shortcut";
 const REBUILD: &str = "Frame with rebuild";
 const NEWLY_REJECTED: &str = "Frame with a newly rejected view";
 const STILL_REJECTED: &str = "Frame with a view that was already rejected";
 const NEW_GPU_ERROR: &str = "New GPU error";
+const CLOSE: &str = "Close request";
 
 /// The measured events, in the order of a round.
-const EVENTS: [&str; 12] = [
+const EVENTS: [&str; 14] = [
     "Pointer move",
     "Plain key",
     "Text",
     "Ctrl with an unbound letter",
     OTHER_SCRIPT,
+    SHORTCUT,
     REBUILD,
     "Frame without changes",
     NEWLY_REJECTED,
@@ -138,6 +142,7 @@ const EVENTS: [&str; 12] = [
     NEW_GPU_ERROR,
     "GPU error that was already reported",
     "Resize",
+    CLOSE,
 ];
 
 /// The failures that start in a round: a rejected view and a GPU error.
@@ -210,14 +215,14 @@ fn measure(mut side: Side) -> Vec<[usize; EVENTS.len()]> {
         let text = deliver(&mut side, PlatformEvent::TextInput("a".to_owned()));
         deliver(&mut side, key(character(), ButtonState::Released));
         assert_eq!(side.state().name, "a", "the field has no focus");
-        let with_ctrl = ["b", "ж"].map(|letter| {
+        let with_ctrl = ["b", "ж", "s"].map(|letter| {
             let key =
                 |state| PlatformEvent::key(Key::Character(letter.to_owned()), state, false, ctrl);
             let allocations = deliver(&mut side, key(ButtonState::Pressed));
             deliver(&mut side, key(ButtonState::Released));
             allocations
         });
-        let [ctrl_letter, ctrl_other_script] = with_ctrl;
+        let [ctrl_letter, ctrl_other_script, shortcut] = with_ctrl;
 
         let rebuild = deliver(&mut side, PlatformEvent::RedrawRequested);
         let unchanged = deliver(&mut side, PlatformEvent::RedrawRequested);
@@ -239,12 +244,15 @@ fn measure(mut side: Side) -> Vec<[usize; EVENTS.len()]> {
         deliver(&mut side, PlatformEvent::RedrawRequested);
 
         let resize = deliver(&mut side, size(400.0 + shift));
+        // Without `on_close` this asks the fake window to exit, which changes nothing for the next round.
+        let close = deliver(&mut side, PlatformEvent::CloseRequested);
         rounds.push([
             pointer,
             plain_key,
             text,
             ctrl_letter,
             ctrl_other_script,
+            shortcut,
             rebuild,
             unchanged,
             newly_rejected,
@@ -252,6 +260,7 @@ fn measure(mut side: Side) -> Vec<[usize; EVENTS.len()]> {
             new_gpu_error,
             same_gpu_error,
             resize,
+            close,
         ]);
     }
     rounds.split_off(WARM_UP)
@@ -260,6 +269,30 @@ fn measure(mut side: Side) -> Vec<[usize; EVENTS.len()]> {
 /// The chords of the facade with shortcuts. As many of them as `CTRL_CHARACTERS` are Ctrl with a character.
 const CHORDS: [&str; 4] = ["Ctrl+S", "Ctrl+O", "Ctrl+Shift+S", "F2"];
 const CTRL_CHARACTERS: usize = 2;
+
+/// The facade with every option that sends a message. `on_close` and the shortcuts send `msg`.
+fn measure_messages(msg: &Msg) -> Vec<[usize; EVENTS.len()]> {
+    measure_facade(|application| {
+        let application = application
+            .on_start(Msg::Notes(String::new()))
+            .on_close(msg.clone());
+        CHORDS.into_iter().fold(application, |application, chord| {
+            application.shortcut(chord, msg.clone())
+        })
+    })
+}
+
+/// True when some round of `rounds` is not `more` above the same round of `base`.
+fn differs(
+    event: usize,
+    rounds: &[[usize; EVENTS.len()]],
+    base: &[[usize; EVENTS.len()]],
+    more: usize,
+) -> bool {
+    base.iter()
+        .zip(rounds)
+        .any(|(base, round)| round[event] != base[event] + more)
+}
 
 /// Counts of the facade with the options that `configure` sets.
 fn measure_facade(
@@ -281,14 +314,10 @@ fn main() -> ExitCode {
     let bare = measure(Side::Bare(Box::new(UiApp::new(Form::default()))));
     let plain = measure_facade(|application| application);
     let titled = measure_facade(|application| application.title(title));
-    let with_messages = measure_facade(|application| {
-        let application = application
-            .on_start(Msg::Notes(String::new()))
-            .on_close(Msg::Save);
-        CHORDS.into_iter().fold(application, |application, chord| {
-            application.shortcut(chord, Msg::Save)
-        })
-    });
+    let with_messages = measure_messages(&Msg::Save);
+    // The text that the field has already when the message comes, so that the view stays the same.
+    let text_message = Msg::Name("a".to_owned());
+    let with_text = measure_messages(&text_message);
     let form = Form {
         name: "a".to_owned(),
         saved: 1,
@@ -298,9 +327,11 @@ fn main() -> ExitCode {
     let (view_error, gpu_error) = (view_error(), gpu_error());
     let (view_error_cost, _) = count(|| view_error.clone());
     let (gpu_error_cost, _) = count(|| gpu_error.clone());
+    let (message_cost, _) = count(|| text_message.clone());
 
     println!(
-        "| Event | Bare | Facade | With `.title(..)` | With shortcuts, start and close |\n|---|---|---|---|---|"
+        "| Event | Bare | Facade | With `.title(..)` | With shortcuts, start and close | The same, text in the \
+         messages |\n|---|---|---|---|---|---|"
     );
     let mut over = false;
     for (event, name) in EVENTS.iter().enumerate() {
@@ -312,11 +343,12 @@ fn main() -> ExitCode {
             counts.join(" or ")
         };
         println!(
-            "| {name} | {} | {} | {} | {} |",
+            "| {name} | {} | {} | {} | {} | {} |",
             shown(&bare),
             shown(&plain),
             shown(&titled),
-            shown(&with_messages)
+            shown(&with_messages),
+            shown(&with_text)
         );
 
         // A failure that starts is kept, to recognise it when it comes again.
@@ -333,19 +365,26 @@ fn main() -> ExitCode {
         } else {
             0
         };
-        for (rounds, budget) in [
-            (&plain, kept),
-            (&titled, kept + for_title),
-            (&with_messages, kept + compared),
-        ] {
-            over |= bare
-                .iter()
-                .zip(rounds)
-                .any(|(bare, facade)| facade[event] != bare[event] + budget);
-        }
+        over |= differs(event, &plain, &bare, kept);
+        over |= differs(event, &titled, &bare, kept + for_title);
+        // `shortcut` and `on_close` keep their message and send a copy.
+        let sent = if matches!(*name, SHORTCUT | CLOSE) {
+            message_cost
+        } else {
+            0
+        };
+        over |= differs(event, &with_text, &with_messages, sent);
+        over |= if *name == SHORTCUT {
+            // The widgets do not see the key, so this can cost less than without the facade, but not more.
+            let mut rounds = bare.iter().zip(&with_messages);
+            rounds.any(|(bare, facade)| facade[event] > bare[event])
+        } else {
+            differs(event, &with_messages, &bare, kept + compared)
+        };
     }
     println!("\nOne call of the title function: {title_cost}");
     println!("One copy of the view error: {view_error_cost}, of the GPU error: {gpu_error_cost}");
+    println!("One copy of the message with text: {message_cost}");
     if over {
         eprintln!("the facade is not on its budget");
         return ExitCode::FAILURE;

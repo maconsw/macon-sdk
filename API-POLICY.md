@@ -93,11 +93,15 @@ change.
 7. **Failures are not silent.** What does not end the application is reported once, when it starts. A mistake in a
    shortcut is an error of `run`, before the window opens. The SDK does not panic because of a mistake of the application
    and does not catch panics.
-8. **Free when unused.** An event without a new failure costs no allocation more than in macon-ui alone. The title costs
-   what its closure allocates. Shortcuts cost nothing for a key that is none of them, with one exception: a character
-   outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that is bound with the same
-   modifiers. A failure that starts costs one copy of the error, which is kept to recognise it when it
-   comes again, and what the report allocates. `tools/allocations` counts all of this except the default report.
+8. **Free when unused.** An event that starts no failure and sends no message of the facade costs no allocation more than
+   in macon-ui alone, with the two exceptions that follow. The title costs what its closure allocates. And a character
+   outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that a shortcut binds with the
+   same modifiers; other keys that are no shortcut cost nothing. **A message costs one `clone`** each time a shortcut or
+   `on_close` sends it: what `Clone` of the message type allocates, so nothing for a message without owned data and
+   one allocation for a `String` with text. `on_start` sends its message without a copy. A failure that starts costs one
+   copy of the error, which is kept to recognise it when it comes again, and what the report allocates.
+   `tools/allocations` counts all of this except the start message, whose copies a test in `src/app/tests.rs` counts, and
+   the default report.
 
 ### Messages of the facade
 

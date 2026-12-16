@@ -1045,6 +1045,64 @@ fn a_close_request_that_the_application_handled_sends_no_message() {
     assert!(!stage.window.host.exited());
 }
 
+/// A message that counts its copies.
+struct Counted(Rc<Cell<usize>>);
+
+impl Clone for Counted {
+    fn clone(&self) -> Self {
+        self.0.set(self.0.get() + 1);
+        Self(Rc::clone(&self.0))
+    }
+}
+
+/// Counts the messages that it received.
+#[derive(Default)]
+struct Receiver {
+    received: usize,
+}
+
+impl Ui for Receiver {
+    type Msg = Counted;
+
+    fn update(&mut self, _: Counted) {
+        self.received += 1;
+    }
+
+    fn view(&self) -> Element<Counted> {
+        Element::label("")
+    }
+}
+
+#[test]
+fn a_message_is_copied_only_when_it_is_sent_and_can_come_again() {
+    let copies = Rc::new(Cell::new(0));
+    let msg = || Counted(Rc::clone(&copies));
+    let mut stage = Stage::of(
+        Application::new("Receiver", Receiver::default())
+            .on_start(msg())
+            .on_close(msg())
+            .shortcut("Ctrl+S", msg()),
+    );
+    let mut counts = |event: PlatformEvent| {
+        stage.send(event);
+        (stage.state().received, copies.get())
+    };
+    let key = |text, state| PlatformEvent::key(character(text), state, false, CTRL);
+
+    assert_eq!(counts(resized(WINDOW)), (1, 0), "the start message");
+    for event in [
+        resized(Size::new(500.0, 300.0)),
+        PlatformEvent::Woken,
+        key("x", ButtonState::Pressed),
+        key("x", ButtonState::Released),
+    ] {
+        assert_eq!(counts(event.clone()), (1, 0), "{event:?}");
+    }
+    assert_eq!(counts(PlatformEvent::CloseRequested), (2, 1));
+    assert_eq!(counts(PlatformEvent::CloseRequested), (3, 2));
+    assert_eq!(counts(key("s", ButtonState::Pressed)), (4, 3));
+}
+
 // --- Failures -----------------------------------------------------------------------------------------------------
 
 #[test]

@@ -440,6 +440,8 @@ has to be added there.
   allocator compares both sides and fails on a difference.
 - With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: nothing for an unbound Ctrl+letter in
   ASCII. Outside ASCII, one for each character that is bound with the same modifiers, until M4.
+- A message of a shortcut or of `on_close`: one `clone` each time it is sent. `Ui::on_message` takes the message by value
+  and the next press needs it again, so the copy cannot be avoided. `on_start` gives its message away.
 - A failure that starts: one copy of the error, plus what the function given to `on_error` allocates. The same failure
   again: nothing.
 - A counting allocator needs `unsafe`, and no code of this repository may contain it. The counter takes the allocator from
@@ -448,26 +450,31 @@ has to be added there.
 
 Measured for P2-a2 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
 not counted, and each round of the facade has to be exactly on the budget of the same round of the bare `UiApp`. The last
-column has `on_start`, `on_close` and four shortcuts, two of them Ctrl with a letter.
+two columns have `on_start`, `on_close` and four shortcuts, two of them Ctrl with a letter. The messages of `on_close` and
+of the shortcuts hold no data in the first of the two, and a `String` with text in the second.
 
-| Event | Bare | Facade | With `.title(..)` | With shortcuts, start and close |
-|---|---|---|---|---|
-| Pointer move | 2 | 2 | 2 | 2 |
-| Plain key | 15 | 15 | 15 | 15 |
-| Text | 19 or 20 | 19 or 20 | 19 or 20 | 19 or 20 |
-| Ctrl with an unbound letter | 16 | 16 | 16 | 16 |
-| Ctrl with an unbound letter outside ASCII | 17 | 17 | 17 | 19 |
-| Frame with rebuild | 146 | 146 | 147 | 146 |
-| Frame without changes | 28 | 28 | 28 | 28 |
-| Frame with a newly rejected view | 46 | 47 | 48 | 47 |
-| Frame with a view that was already rejected | 46 | 46 | 47 | 46 |
-| New GPU error | 2 | 3 | 3 | 3 |
-| GPU error that was already reported | 2 | 2 | 2 | 2 |
-| Resize | 2 | 2 | 2 | 2 |
+| Event | Bare | Facade | With `.title(..)` | With shortcuts, start and close | The same, text in the messages |
+|---|---|---|---|---|---|
+| Pointer move | 2 | 2 | 2 | 2 | 2 |
+| Plain key | 15 | 15 | 15 | 15 | 15 |
+| Text | 19 or 20 | 19 or 20 | 19 or 20 | 19 or 20 | 19 or 20 |
+| Ctrl with an unbound letter | 16 | 16 | 16 | 16 | 16 |
+| Ctrl with an unbound letter outside ASCII | 17 | 17 | 17 | 19 | 19 |
+| Pressed shortcut | 16 | 16 | 16 | 4 | 5 |
+| Frame with rebuild | 146 | 146 | 147 | 146 | 146 |
+| Frame without changes | 28 | 28 | 28 | 28 | 28 |
+| Frame with a newly rejected view | 46 | 47 | 48 | 47 | 47 |
+| Frame with a view that was already rejected | 46 | 46 | 47 | 46 | 46 |
+| New GPU error | 2 | 3 | 3 | 3 | 3 |
+| GPU error that was already reported | 2 | 2 | 2 | 2 | 2 |
+| Resize | 2 | 2 | 2 | 2 | 2 |
+| Close request | 2 | 2 | 2 | 2 | 3 |
 
 The one allocation more with `.title(..)` is the `String` of the title function. The one of a new failure is the copy of
 the error: the key of a duplicate key, the text of a GPU error. The function given to `on_error` allocates nothing here,
-and the default report was not measured. The numbers differ from section 6 because the form is another one.
+and the default report was not measured. The one for text in the messages is the `clone` of the message that is sent. A
+pressed shortcut costs less than the same key without one, because no widget sees it; the counter checks only that it does
+not cost more, plus the `clone`. The numbers differ from section 6 because the form is another one.
 
 ## 8. Questions for the project owner
 
@@ -545,6 +552,7 @@ The signatures and the rules of section 3 are implemented as written.
 | Subject | Plan | Now, and why |
 |---|---|---|
 | Cost of an unbound Ctrl+letter | One allocation for each bound Ctrl+letter, until M4 | None in ASCII. The shell does not ask `KeyChord::matches` (shortcuts.rs:285) about a chord with another ASCII character, so it uses `Shortcuts::iter` and not `lookup`. macon-ui still decides what matches |
+| Cost of a message | Not mentioned | One `clone` each time a shortcut or `on_close` sends it, see [Budget](#budget) |
 | Frame after the close message | Not mentioned | The shell asks for one. macon-ui does it after the message of a widget (app.rs:1354) and after a handled key (app.rs:1276), but not after `CloseRequested` (app.rs:1205), so a question about unsaved work would not have appeared |
 | More than one mistake in the shortcuts | Not mentioned | `run` returns the first |
 | `on_start` and the application's own `on_platform_event` | Not mentioned | The application sees the `Resized` first; its answer does not stop the message |
