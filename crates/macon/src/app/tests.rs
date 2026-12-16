@@ -14,20 +14,41 @@ use macon_ui::engine::display_list::DisplayList;
 use macon_ui::engine::geometry::{Point, Size};
 use macon_ui::engine::headless::{HeadlessConfig, HeadlessRunner, InputScript, TimeMode};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButton, ScrollDelta};
-use macon_ui::engine::platform::PlatformEvent;
+use macon_ui::engine::platform::{PlatformEvent, WindowConfig};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::id::WidgetId;
 use macon_ui::layouts::LayoutError;
 use macon_ui::runtime::{EventFlow, KeyPress, Ui};
+use macon_ui::shortcuts::ChordParseError;
 use macon_ui::testing::{FakeHost, FiredTimer, dump_display_list};
 use macon_ui::themes::Theme;
 use macon_ui::widgets::canvas::{Canvas, CanvasEvent};
+use macon_ui::widgets::modal::Modal;
 use macon_ui::widgets::text_input::TextInput;
 
 use super::application::{Runner, Window};
 use super::{Application, Error};
 
 const WINDOW: Size = Size::new(400.0, 300.0);
+
+const NONE: Modifiers = Modifiers {
+    shift: false,
+    ctrl: false,
+    alt: false,
+    logo: false,
+};
+const CTRL: Modifiers = Modifiers { ctrl: true, ..NONE };
+const SHIFT: Modifiers = Modifiers {
+    shift: true,
+    ..NONE
+};
+const ALT: Modifiers = Modifiers { alt: true, ..NONE };
+/// Some systems report AltGr like this.
+const CTRL_ALT: Modifiers = Modifiers { alt: true, ..CTRL };
+const CTRL_SHIFT: Modifiers = Modifiers {
+    shift: true,
+    ..CTRL
+};
 
 /// What the report of a rejected [`Form`] view says.
 const DUPLICATE_K: &str =
@@ -116,15 +137,23 @@ impl<D: Driver> Stage<D> {
     }
 
     fn key(&mut self, key: Key) -> &mut Self {
+        self.chord(key, NONE)
+    }
+
+    /// Presses and releases `key` while `modifiers` are held.
+    fn chord(&mut self, key: Key, modifiers: Modifiers) -> &mut Self {
         for state in [ButtonState::Pressed, ButtonState::Released] {
-            self.send(PlatformEvent::key(
-                key.clone(),
-                state,
-                false,
-                Modifiers::default(),
-            ));
+            self.send(PlatformEvent::key(key.clone(), state, false, modifiers));
         }
         self
+    }
+
+    /// Like [`chord`](Self::chord), for a press that the engine finds the text `text` in.
+    fn chord_with_text(&mut self, text: &str, modifiers: Modifiers) -> &mut Self {
+        let key = |state| PlatformEvent::key(character(text), state, false, modifiers);
+        self.send(key(ButtonState::Pressed).with_text(text))
+            .type_text(text)
+            .send(key(ButtonState::Released))
     }
 
     fn type_text(&mut self, text: &str) -> &mut Self {
@@ -137,12 +166,12 @@ where
     A::Msg: Clone + 'static,
 {
     fn of(application: Application<A>) -> Self {
-        Self::new(application.into_parts().1)
+        Self::new(parts(application).1)
     }
 
     /// The state of the application. Mutable access makes macon-ui build the view again at the next frame.
     fn state(&mut self) -> &mut A {
-        &mut self.driver.ui.app_mut().0
+        &mut self.driver.ui.app_mut().state
     }
 
     /// A frame that builds the view again.
@@ -150,6 +179,17 @@ where
         self.driver.ui.app_mut();
         self.send(PlatformEvent::RedrawRequested)
     }
+}
+
+fn parts<A: Ui>(application: Application<A>) -> (WindowConfig, Runner<A>)
+where
+    A::Msg: Clone + 'static,
+{
+    application.into_parts().expect("valid shortcuts")
+}
+
+fn character(text: &str) -> Key {
+    Key::Character(text.to_owned())
 }
 
 fn resized(size: Size) -> PlatformEvent {
@@ -234,14 +274,14 @@ fn texts(reports: &Reports) -> Vec<String> {
 
 #[test]
 fn the_window_has_the_given_title_and_a_default_size() {
-    let (config, _) = form().into_parts();
+    let (config, _) = parts(form());
     assert_eq!(config.title, "Form");
     assert_eq!(config.size, Size::new(800.0, 600.0));
 }
 
 #[test]
 fn size_sets_the_size_of_the_window() {
-    let (config, _) = form().size(480.0, 320.0).into_parts();
+    let (config, _) = parts(form().size(480.0, 320.0));
     assert_eq!(config.size, Size::new(480.0, 320.0));
 }
 
@@ -304,7 +344,7 @@ fn every_method_of_ui_is_forwarded() {
     let mut stage = Stage::of(Application::new("Recorder", Recorder::default()));
     let mut calls_of = |event: PlatformEvent| {
         stage.deliver(event);
-        let calls = stage.driver.ui.app().0.calls.take();
+        let calls = stage.driver.ui.app().state.calls.take();
         (
             calls,
             stage.window.host.take_redraw_request(),
@@ -380,8 +420,24 @@ where
 
 #[test]
 fn a_plain_application_behaves_like_the_ui_alone() {
+    behaves_like_the_ui_alone(form());
+}
+
+/// None of the chords is in the script.
+#[test]
+fn shortcuts_that_are_not_pressed_change_nothing() {
+    let chords = ["Ctrl+S", "Ctrl+Shift+F", "Alt+N", "F5", "Shift+Tab"];
+    behaves_like_the_ui_alone(
+        chords
+            .into_iter()
+            .fold(form(), |form, chord| form.shortcut(chord, Msg::Save)),
+    );
+}
+
+/// Sends the same events to `application` and to its state in macon-ui alone, and compares them after each.
+fn behaves_like_the_ui_alone(application: Application<Form>) {
     let mut bare = Stage::new(UiApp::new(Form::default()));
-    let mut facade = Stage::of(form());
+    let mut facade = Stage::of(application);
     bare.open();
     let save = WidgetId::root().keyed_child("save".into());
     let rect = bare.driver.layout().get(&save).expect("the button").rect;
@@ -390,7 +446,10 @@ fn a_plain_application_behaves_like_the_ui_alone() {
         rect.origin.y + rect.size.height / 2.0,
     );
 
-    let key = |key: Key, state| PlatformEvent::key(key, state, false, Modifiers::default());
+    let key = |key: Key, state| PlatformEvent::key(key, state, false, NONE);
+    let chord = |key: Key, modifiers, repeat| {
+        PlatformEvent::key(key, ButtonState::Pressed, repeat, modifiers)
+    };
     let tab = Key::Named(NamedKey::Tab);
     let backspace = Key::Named(NamedKey::Backspace);
     let mut script = vec![resized(WINDOW)];
@@ -404,6 +463,16 @@ fn a_plain_application_behaves_like_the_ui_alone() {
         PlatformEvent::TextInput("dax".to_owned()),
         key(backspace.clone(), ButtonState::Pressed),
         key(backspace, ButtonState::Released),
+        // Keys with modifiers and keys that are held, all of them next to the chords of the test with shortcuts.
+        chord(character("b"), CTRL, false),
+        chord(character("b"), CTRL, true),
+        chord(character("s"), CTRL_SHIFT, false),
+        chord(character("s"), CTRL_ALT, false),
+        chord(character("ж"), CTRL, false),
+        chord(character("n"), NONE, false),
+        chord(Key::Named(NamedKey::F6), NONE, false),
+        chord(Key::Named(NamedKey::F5), CTRL, false),
+        chord(Key::Unidentified, CTRL, false),
         PlatformEvent::ImeEnabled,
         PlatformEvent::ImePreedit {
             text: "q".to_owned(),
@@ -428,7 +497,7 @@ fn a_plain_application_behaves_like_the_ui_alone() {
     let check = |what: &str, bare: &Stage<UiApp<Form>>, facade: &Stage<Runner<Form>>| {
         let old = seen(&bare.driver, bare.driver.app(), bare);
         let ui = &facade.driver.ui;
-        let new = seen(ui, &ui.app().0, facade);
+        let new = seen(ui, &ui.app().state, facade);
         let dump = |seen: &Seen| seen.painted.as_ref().map(dump_display_list);
         assert!(
             old == new,
@@ -535,6 +604,503 @@ fn without_a_title_function_the_title_is_never_set() {
     let mut stage = Stage::of(form());
     stage.open().key(Key::Named(NamedKey::Tab)).type_text("Ada");
     assert_eq!(stage.window.titles, [""; 0]);
+}
+
+// --- Shortcuts, start and close -----------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq)]
+enum Order {
+    Text(String),
+    Start,
+    Save,
+    Find,
+    Close,
+    Stay,
+    Quit,
+}
+
+/// An application with a text field, which shows the messages that it received.
+#[derive(Default)]
+struct Editor {
+    text: String,
+    received: Vec<Order>,
+    /// The key that `on_key` handles itself.
+    own_key: Option<Key>,
+    /// `on_platform_event` handles every event itself.
+    own_events: bool,
+    asking: bool,
+}
+
+impl Ui for Editor {
+    type Msg = Order;
+
+    fn update(&mut self, order: Order) {
+        match &order {
+            Order::Text(text) => self.text.clone_from(text),
+            Order::Close => self.asking = true,
+            Order::Stay => self.asking = false,
+            _ => {}
+        }
+        self.received.push(order);
+    }
+
+    fn view(&self) -> Element<Order> {
+        let mut layers = vec![
+            Element::label(format!("{:?}", self.received)),
+            Element::text_input(TextInput::new(self.text.clone(), Order::Text)).with_key("text"),
+        ];
+        if self.asking {
+            let question = Modal::new(Element::label("Quit?")).on_dismiss(Order::Stay);
+            layers.push(Element::modal(question));
+        }
+        Element::stack(layers)
+    }
+
+    fn on_message(&mut self, order: Order, cx: &mut UiCx<'_>) {
+        match order {
+            Order::Start => {
+                cx.focus(&WidgetId::from_keys(["text"]));
+            }
+            Order::Quit => cx.exit(),
+            _ => {}
+        }
+        self.update(order);
+    }
+
+    fn on_key(&mut self, press: &KeyPress, _: &mut UiCx<'_>) -> EventFlow {
+        if Some(&press.key) == self.own_key.as_ref() {
+            EventFlow::Handled
+        } else {
+            EventFlow::Continue
+        }
+    }
+
+    fn on_platform_event(&mut self, _: &PlatformEvent, _: &mut UiCx<'_>) -> EventFlow {
+        if self.own_events {
+            EventFlow::Handled
+        } else {
+            EventFlow::Continue
+        }
+    }
+}
+
+fn editor() -> Application<Editor> {
+    Application::new("Editor", Editor::default())
+}
+
+impl Stage<Runner<Editor>> {
+    /// A window whose text field has the focus.
+    fn editing(application: Application<Editor>) -> Self {
+        let mut stage = Self::of(application);
+        stage.open().key(Key::Named(NamedKey::Tab));
+        assert!(stage.driver.ui.runtime().focused().is_some(), "no focus");
+        stage
+    }
+
+    /// The messages since the last call.
+    fn received(&mut self) -> Vec<Order> {
+        std::mem::take(&mut self.state().received)
+    }
+
+    fn painted(&self) -> String {
+        dump_display_list(self.painted.as_ref().expect("a frame"))
+    }
+}
+
+#[test]
+fn a_shortcut_sends_its_message_for_its_chord_alone() {
+    use Order::{Find, Save, Start};
+    let mut stage = Stage::of(
+        editor()
+            .shortcut("Ctrl+S", Save)
+            .shortcut("shift + CONTROL + f", Find)
+            .shortcut("F2", Start),
+    );
+    stage.open();
+    let logo = Modifiers { logo: true, ..CTRL };
+    let f2 = Key::Named(NamedKey::F2);
+    for (key, modifiers, expected) in [
+        (character("s"), CTRL, vec![Save]),
+        // Caps Lock.
+        (character("S"), CTRL, vec![Save]),
+        (character("F"), CTRL_SHIFT, vec![Find]),
+        (character("f"), CTRL_SHIFT, vec![Find]),
+        (f2.clone(), NONE, vec![Start]),
+        (character("s"), NONE, vec![]),
+        (character("S"), SHIFT, vec![]),
+        (character("S"), CTRL_SHIFT, vec![]),
+        (character("s"), CTRL_ALT, vec![]),
+        (character("s"), logo, vec![]),
+        (character("t"), CTRL, vec![]),
+        (character("ß"), CTRL, vec![]),
+        (character("f"), CTRL, vec![]),
+        (f2, CTRL, vec![]),
+        (Key::Named(NamedKey::F3), NONE, vec![]),
+        (Key::Unidentified, CTRL, vec![]),
+    ] {
+        stage.chord(key.clone(), modifiers);
+        assert_eq!(stage.received(), expected, "{key:?} with {modifiers:?}");
+    }
+}
+
+/// The lower case of a letter outside ASCII, which macon-ui defines.
+#[test]
+fn a_shortcut_with_a_letter_of_another_script_works() {
+    let mut stage = Stage::of(editor().shortcut("Ctrl+Ж", Order::Save));
+    stage.open();
+    for text in ["ж", "Ж", "ш", "z"] {
+        stage.chord(character(text), CTRL);
+    }
+    assert_eq!(stage.received(), [Order::Save, Order::Save]);
+}
+
+#[test]
+fn a_shortcut_works_in_a_text_field_and_types_nothing() {
+    let mut stage = Stage::editing(
+        editor()
+            .shortcut("Ctrl+S", Order::Save)
+            .shortcut("Alt+N", Order::Find),
+    );
+    stage.type_text("Ada").received();
+    stage.chord(character("s"), CTRL);
+    // Alt with a letter has a text, which is dropped with the key.
+    stage.chord_with_text("n", ALT);
+    assert_eq!(stage.received(), [Order::Save, Order::Find]);
+    assert_eq!(stage.state().text, "Ada");
+    assert!(stage.painted().contains("Find"), "no frame after the key");
+
+    stage.chord_with_text("n", NONE);
+    assert_eq!(stage.state().text, "Adan", "the field lost the focus");
+}
+
+/// AltGr is how some layouts type `@` or `ą`. Only what the engine reports is checked here, not a real layout.
+#[test]
+fn a_character_typed_with_alt_gr_is_no_shortcut_unless_it_is_bound() {
+    let mut stage = Stage::editing(
+        editor()
+            .shortcut("Ctrl+Q", Order::Quit)
+            .shortcut("Ctrl+Alt+A", Order::Save),
+    );
+    stage
+        .chord_with_text("@", CTRL_ALT)
+        .chord_with_text("q", CTRL_ALT)
+        .chord_with_text("ą", CTRL_ALT);
+    assert_eq!(stage.state().text, "@qą");
+    assert!(!stage.window.host.exited());
+    stage.received();
+
+    // The limit: the same modifiers with the letter itself are the chord.
+    stage.chord_with_text("a", CTRL_ALT);
+    assert_eq!(stage.received(), [Order::Save]);
+    assert_eq!(stage.state().text, "@qą");
+}
+
+#[test]
+fn a_held_shortcut_fires_once() {
+    let mut stage = Stage::editing(editor().shortcut("Ctrl+S", Order::Save));
+    let press = |repeat, modifiers| {
+        PlatformEvent::key(character("s"), ButtonState::Pressed, repeat, modifiers)
+    };
+    let release = PlatformEvent::key(character("s"), ButtonState::Released, false, CTRL);
+    for pressed in 1..3 {
+        for repeat in [false, true, true, true] {
+            stage.send(press(repeat, CTRL));
+        }
+        stage.send(release.clone());
+        assert_eq!(stage.state().received, vec![Order::Save; pressed]);
+    }
+
+    // The letter was held before Ctrl, so the chord was never pressed.
+    stage.received();
+    stage.send(press(false, NONE)).send(press(true, CTRL));
+    assert_eq!(stage.received(), []);
+}
+
+#[test]
+fn the_application_sees_a_key_before_the_shortcuts() {
+    let mut stage = Stage::of(editor().shortcut("Ctrl+S", Order::Save));
+    stage.open();
+    stage.state().own_key = Some(character("s"));
+    stage.chord(character("s"), CTRL);
+    assert_eq!(stage.received(), [], "`on_key` had handled the key");
+    stage.state().own_key = None;
+    stage.chord(character("s"), CTRL);
+    assert_eq!(stage.received(), [Order::Save]);
+}
+
+#[test]
+fn shortcuts_fire_while_a_modal_is_open_and_can_take_its_escape() {
+    let escape = || Key::Named(NamedKey::Escape);
+    let mut stage = Stage::of(editor().shortcut("Ctrl+S", Order::Save));
+    stage.open().state().asking = true;
+    stage.rebuild().chord(character("s"), CTRL).key(escape());
+    assert_eq!(stage.received(), [Order::Save, Order::Stay]);
+
+    let mut stage = Stage::of(editor().shortcut("Escape", Order::Find));
+    stage.open().state().asking = true;
+    stage.rebuild().key(escape());
+    assert_eq!(stage.received(), [Order::Find]);
+    assert!(stage.state().asking, "the modal got the key as well");
+}
+
+#[test]
+fn the_message_of_a_shortcut_can_use_the_context() {
+    let mut stage = Stage::of(editor().shortcut("Ctrl+Q", Order::Quit));
+    stage.open().chord(character("q"), CTRL);
+    assert!(stage.window.host.exited());
+}
+
+#[test]
+fn a_chord_that_cannot_be_read_is_an_error() {
+    for (chord, what) in [
+        ("", "it names no key"),
+        ("Ctrl+", "it names no key"),
+        ("Ctrl++S", "there is nothing between two `+`"),
+        ("Ctrl+Control+S", "`Control` is there twice"),
+        ("Ctrl+Savee", "`Savee` is not a key or a modifier"),
+        ("Strg+S", "`Strg` is not a key or a modifier"),
+    ] {
+        let error = form().shortcut(chord, Msg::Save).into_parts().err();
+        assert!(
+            matches!(&error, Some(Error::Shortcut { chord: c, .. }) if c == chord),
+            "{chord}: {error:?}"
+        );
+        assert_eq!(
+            error.map(|error| error.to_string()),
+            Some(format!("the shortcut `{chord}` cannot be used: {what}"))
+        );
+    }
+}
+
+#[test]
+fn a_chord_that_is_bound_twice_is_an_error() {
+    let error = form()
+        .shortcut("Ctrl+S", Msg::Save)
+        .shortcut("F2", Msg::Save)
+        .shortcut("control + s", Msg::Save)
+        .into_parts()
+        .err();
+    let chord = "control + s".to_owned();
+    let reason = ChordParseError::Duplicate("Ctrl+S".to_owned());
+    assert_eq!(error, Some(Error::Shortcut { chord, reason }));
+    assert_eq!(
+        error.map(|error| error.to_string()).as_deref(),
+        Some("the shortcut `control + s` cannot be used: `Ctrl+S` is bound already")
+    );
+}
+
+#[test]
+fn a_shortcut_of_one_plain_character_is_an_error() {
+    for chord in ["N", "n", "Shift+N", "1", "+", "Shift+?", "ж"] {
+        let error = form().shortcut(chord, Msg::Save).into_parts().err();
+        let plain = Error::PlainShortcut {
+            chord: chord.to_owned(),
+        };
+        assert_eq!(error, Some(plain), "{chord}");
+    }
+    let chord = "N".to_owned();
+    assert_eq!(
+        Error::PlainShortcut { chord }.to_string(),
+        "the shortcut `N` cannot be used: text fields need this key; add Ctrl, Alt or the logo key, or handle it in \
+         `Ui::on_key`"
+    );
+
+    for chord in [
+        "Ctrl+N", "Alt+N", "Logo+N", "F2", "Shift+F2", "Escape", "Space",
+    ] {
+        let error = form().shortcut(chord, Msg::Save).into_parts().err();
+        assert_eq!(error, None, "{chord}");
+    }
+}
+
+#[test]
+fn run_returns_the_first_mistake_in_a_shortcut() {
+    let chord = "N".to_owned();
+    let ended = form()
+        .shortcut("Ctrl+S", Msg::Save)
+        .shortcut("N", Msg::Save)
+        .shortcut("Ctrl+", Msg::Save)
+        .shortcut("Ctrl+O", Msg::Save)
+        .run();
+    assert_eq!(ended, Err(Error::PlainShortcut { chord }));
+}
+
+#[test]
+fn the_start_message_is_sent_once_and_before_the_first_view() {
+    let mut stage = Stage::of(editor().on_start(Order::Start));
+    stage.deliver(resized(WINDOW));
+    let ui = &stage.driver.ui;
+    assert_eq!(ui.app().state.received, [Order::Start]);
+    assert_eq!(ui.view_count(), 0);
+
+    stage.deliver(PlatformEvent::RedrawRequested);
+    assert_eq!(stage.driver.ui.view_count(), 1);
+    assert!(stage.painted().contains("Start"), "not in the first frame");
+
+    for width in [500.0, 600.0, 400.0] {
+        stage.send(resized(Size::new(width, 300.0)));
+    }
+    stage.send(PlatformEvent::Woken).rebuild();
+    assert_eq!(stage.received(), [Order::Start]);
+}
+
+/// Nothing is there to get the focus before the first view; macon-ui remembers the request until then.
+#[test]
+fn the_start_message_can_give_the_focus() {
+    let mut stage = Stage::of(editor().on_start(Order::Start));
+    stage.open().type_text("Ada");
+    assert_eq!(stage.state().text, "Ada");
+}
+
+#[test]
+fn the_start_message_is_sent_when_the_application_handles_the_event() {
+    let own_events = Editor {
+        own_events: true,
+        ..Editor::default()
+    };
+    let mut stage = Stage::of(Application::new("Editor", own_events).on_start(Order::Start));
+    stage.open();
+    assert_eq!(stage.received(), [Order::Start]);
+}
+
+/// Records the sizes of the window and the messages, in one list.
+struct Arrivals {
+    /// What `on_platform_event` answers.
+    answer: EventFlow,
+    seen: Vec<&'static str>,
+}
+
+impl Ui for Arrivals {
+    type Msg = &'static str;
+
+    fn update(&mut self, msg: &'static str) {
+        self.seen.push(msg);
+    }
+
+    fn view(&self) -> Element<&'static str> {
+        Element::label("")
+    }
+
+    fn on_platform_event(&mut self, event: &PlatformEvent, _: &mut UiCx<'_>) -> EventFlow {
+        if matches!(event, PlatformEvent::Resized { .. }) {
+            self.seen.push("size");
+        }
+        self.answer
+    }
+}
+
+#[test]
+fn the_application_sees_the_first_size_before_the_start_message() {
+    for answer in [EventFlow::Continue, EventFlow::Handled] {
+        let seen = Vec::new();
+        let application = Application::new("Arrivals", Arrivals { answer, seen });
+        let mut stage = Stage::of(application.on_start("start"));
+        stage.deliver(resized(WINDOW));
+        assert_eq!(stage.state().seen, ["size", "start"], "{answer:?}");
+    }
+}
+
+#[test]
+fn the_start_message_can_end_the_application() {
+    let mut stage = Stage::of(editor().on_start(Order::Quit));
+    stage.open();
+    assert!(stage.window.host.exited());
+    assert_eq!(stage.driver.ui.view_count(), 0);
+}
+
+#[test]
+fn the_close_message_is_sent_instead_of_closing_the_window() {
+    let mut stage = Stage::of(
+        editor()
+            .on_close(Order::Close)
+            .shortcut("Ctrl+Q", Order::Quit),
+    );
+    stage.open().send(PlatformEvent::CloseRequested);
+    assert!(!stage.window.host.exited());
+    assert!(stage.painted().contains("Quit?"), "no frame after closing");
+    assert_eq!(stage.state().received, [Order::Close]);
+
+    // Again at each request, until the application exits.
+    stage.send(PlatformEvent::CloseRequested);
+    assert_eq!(stage.received(), [Order::Close, Order::Close]);
+    assert!(!stage.window.host.exited());
+    stage.chord(character("q"), CTRL);
+    assert!(stage.window.host.exited());
+}
+
+#[test]
+fn the_close_message_can_end_the_application() {
+    let mut stage = Stage::of(editor().on_close(Order::Quit));
+    stage.open().send(PlatformEvent::CloseRequested);
+    assert_eq!(stage.received(), [Order::Quit]);
+    assert!(stage.window.host.exited());
+}
+
+#[test]
+fn a_close_request_that_the_application_handled_sends_no_message() {
+    let mut stage = Stage::of(editor().on_close(Order::Close));
+    stage.open().state().own_events = true;
+    stage.send(PlatformEvent::CloseRequested);
+    assert_eq!(stage.received(), []);
+    assert!(!stage.window.host.exited());
+}
+
+/// A message that counts its copies.
+struct Counted(Rc<Cell<usize>>);
+
+impl Clone for Counted {
+    fn clone(&self) -> Self {
+        self.0.set(self.0.get() + 1);
+        Self(Rc::clone(&self.0))
+    }
+}
+
+/// Counts the messages that it received.
+#[derive(Default)]
+struct Receiver {
+    received: usize,
+}
+
+impl Ui for Receiver {
+    type Msg = Counted;
+
+    fn update(&mut self, _: Counted) {
+        self.received += 1;
+    }
+
+    fn view(&self) -> Element<Counted> {
+        Element::label("")
+    }
+}
+
+#[test]
+fn a_message_is_copied_only_when_it_is_sent_and_can_come_again() {
+    let copies = Rc::new(Cell::new(0));
+    let msg = || Counted(Rc::clone(&copies));
+    let mut stage = Stage::of(
+        Application::new("Receiver", Receiver::default())
+            .on_start(msg())
+            .on_close(msg())
+            .shortcut("Ctrl+S", msg()),
+    );
+    let mut counts = |event: PlatformEvent| {
+        stage.send(event);
+        (stage.state().received, copies.get())
+    };
+    let key = |text, state| PlatformEvent::key(character(text), state, false, CTRL);
+
+    assert_eq!(counts(resized(WINDOW)), (1, 0), "the start message");
+    for event in [
+        resized(Size::new(500.0, 300.0)),
+        PlatformEvent::Woken,
+        key("x", ButtonState::Pressed),
+        key("x", ButtonState::Released),
+    ] {
+        assert_eq!(counts(event.clone()), (1, 0), "{event:?}");
+    }
+    assert_eq!(counts(PlatformEvent::CloseRequested), (2, 1));
+    assert_eq!(counts(PlatformEvent::CloseRequested), (3, 2));
+    assert_eq!(counts(key("s", ButtonState::Pressed)), (4, 3));
 }
 
 // --- Failures -----------------------------------------------------------------------------------------------------
@@ -973,13 +1539,11 @@ fn a_standard_error_that_cannot_be_written_is_ignored() {
 fn the_runner_runs_on_the_event_loop_of_the_engine() {
     let titles = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&titles);
-    let (_, mut runner) = form()
-        .title(move |form| {
-            let title = name_in_title(form);
-            log.borrow_mut().push(title.clone());
-            title
-        })
-        .into_parts();
+    let (_, mut runner) = parts(form().title(move |form| {
+        let title = name_in_title(form);
+        log.borrow_mut().push(title.clone());
+        title
+    }));
     runner.ui = runner.ui.with_draw(false);
 
     let at = Duration::from_millis;
@@ -1009,4 +1573,51 @@ fn the_runner_runs_on_the_event_loop_of_the_engine() {
     let titles = titles.borrow();
     assert_eq!(titles.first().map(String::as_str), Some("Form: "));
     assert_eq!(titles.last().map(String::as_str), Some("Form: Ada"));
+}
+
+/// Start, typing, a shortcut, the close request and the exit, on the event loop of the engine. Skipped like the test
+/// above.
+#[test]
+fn messages_of_the_facade_arrive_on_the_event_loop_of_the_engine() {
+    let received = Rc::new(RefCell::new(Vec::new()));
+    let log = Rc::clone(&received);
+    let application = editor()
+        .shortcut("Ctrl+S", Order::Save)
+        .shortcut("Ctrl+Q", Order::Quit)
+        .on_start(Order::Start)
+        .on_close(Order::Close)
+        .title(move |editor| {
+            log.borrow_mut().clone_from(&editor.received);
+            String::new()
+        });
+    let (_, mut runner) = parts(application);
+    runner.ui = runner.ui.with_draw(false);
+
+    let at = Duration::from_millis;
+    let ctrl = |text| PlatformEvent::key(character(text), ButtonState::Pressed, false, CTRL);
+    let script = [
+        (100, PlatformEvent::TextInput("Ada".to_owned())),
+        (200, ctrl("s")),
+        (300, PlatformEvent::CloseRequested),
+        (400, ctrl("q")),
+    ]
+    .into_iter()
+    .try_fold(InputScript::new(), |script, (time, event)| {
+        script.with(at(time), event)
+    })
+    .expect("a valid script");
+    let config = HeadlessConfig::new(WINDOW)
+        .with_time(TimeMode::Virtual)
+        .with_max_events(1000);
+    let ended = HeadlessRunner::new(config)
+        .with_script(script)
+        .run(runner, |_| {});
+    if let Err(engine::Error::Font(reason)) = &ended {
+        println!("SKIPPED: no system fonts ({reason})");
+        return;
+    }
+    assert_eq!(ended, Ok(()));
+    let text = Order::Text("Ada".to_owned());
+    let expected = [Order::Start, text, Order::Save, Order::Close];
+    assert_eq!(*received.borrow(), expected);
 }

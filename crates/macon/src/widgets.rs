@@ -11,3 +11,13 @@ pub use macon_ui::widgets::text_input::TextInput;
 // The argument of `Element::text_area`.
 #[doc(inline)]
 pub use macon_ui::widgets::text_area::TextArea;
+
+// The argument of `Element::modal`.
+#[doc(inline)]
+pub use macon_ui::widgets::modal::Modal;
+
+// The argument of `Element::tab_bar`, and what it is made of.
+#[doc(inline)]
+pub use macon_ui::widgets::tabs::Tab;
+#[doc(inline)]
+pub use macon_ui::widgets::tabs::TabBar;

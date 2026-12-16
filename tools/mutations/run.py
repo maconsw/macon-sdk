@@ -90,6 +90,28 @@ REPORT_LOOP = (LIB, "app::tests::a_focus_loop_is_reported_once")
 REPORT_GPU = (LIB, "app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running")
 REPORT_GPU_OUTCOMES = (LIB, "app::tests::only_a_good_frame_ends_a_gpu_error")
 REPORT_SURFACE = (LIB, "app::tests::an_unusable_surface_is_reported_once")
+SAME_UNPRESSED = (LIB, "app::tests::shortcuts_that_are_not_pressed_change_nothing")
+CHORD = (LIB, "app::tests::a_shortcut_sends_its_message_for_its_chord_alone")
+CHORD_SCRIPT = (LIB, "app::tests::a_shortcut_with_a_letter_of_another_script_works")
+CHORD_FIELD = (LIB, "app::tests::a_shortcut_works_in_a_text_field_and_types_nothing")
+CHORD_ALT_GR = (LIB, "app::tests::a_character_typed_with_alt_gr_is_no_shortcut_unless_it_is_bound")
+CHORD_HELD = (LIB, "app::tests::a_held_shortcut_fires_once")
+CHORD_ORDER = (LIB, "app::tests::the_application_sees_a_key_before_the_shortcuts")
+CHORD_MODAL = (LIB, "app::tests::shortcuts_fire_while_a_modal_is_open_and_can_take_its_escape")
+CHORD_CONTEXT = (LIB, "app::tests::the_message_of_a_shortcut_can_use_the_context")
+CHORD_UNREAD = (LIB, "app::tests::a_chord_that_cannot_be_read_is_an_error")
+CHORD_TWICE = (LIB, "app::tests::a_chord_that_is_bound_twice_is_an_error")
+CHORD_PLAIN = (LIB, "app::tests::a_shortcut_of_one_plain_character_is_an_error")
+CHORD_FIRST = (LIB, "app::tests::run_returns_the_first_mistake_in_a_shortcut")
+START_ONCE = (LIB, "app::tests::the_start_message_is_sent_once_and_before_the_first_view")
+START_FOCUS = (LIB, "app::tests::the_start_message_can_give_the_focus")
+START_HANDLED = (LIB, "app::tests::the_start_message_is_sent_when_the_application_handles_the_event")
+START_ORDER = (LIB, "app::tests::the_application_sees_the_first_size_before_the_start_message")
+START_EXIT = (LIB, "app::tests::the_start_message_can_end_the_application")
+CLOSE = (LIB, "app::tests::the_close_message_is_sent_instead_of_closing_the_window")
+CLOSE_EXIT = (LIB, "app::tests::the_close_message_can_end_the_application")
+CLOSE_HANDLED = (LIB, "app::tests::a_close_request_that_the_application_handled_sends_no_message")
+COPIES = (LIB, "app::tests::a_message_is_copied_only_when_it_is_sent_and_can_come_again")
 STDERR = (LIB, "app::tests::failures_go_to_standard_error_by_default")
 STDERR_LINE = (LIB, "app::tests::a_default_report_is_one_line")
 STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_ignored")
@@ -118,6 +140,12 @@ def forget(signature, body):
     return (APPLICATION, f"    fn {signature} {{\n        {body}\n    }}\n", "")
 
 
+ON_KEY = "        let flow = self.state.on_key(key, cx);\n"
+ON_EVENT = "        let flow = self.state.on_platform_event(event, cx);\n"
+SHORTCUT_SENT = "        self.state.on_message(msg, cx);\n        EventFlow::Handled\n"
+START_SENT = ("                if let Some(msg) = self.start.take() {\n"
+              "                    self.state.on_message(msg, cx);\n                }\n")
+CLOSE_SENT = "                cx.request_redraw();\n                EventFlow::Handled\n"
 GOOD_FRAME = "self.frame_failed = *outcome != FrameOutcome::Success { presented: true }"
 
 # (id, what is wrong, patches as (file, old, new), predicted oracles)
@@ -216,17 +244,15 @@ MUTANTS = [
      [(PRELUDE, "// The constructors that `Ui::view` builds the tree with.\n", "")], [REASONS]),
     ("E1", "the increment button of the counter counts down",
      [(COUNTER, "button(\"+\", Msg::Increment)", "button(\"+\", Msg::Decrement)")], [COUNTS]),
-    ("A1", "the shell does not forward `theme`", [forget("theme(&self) -> Theme", "self.0.theme()")], [FORWARDS]),
+    ("A1", "the shell does not forward `theme`", [forget("theme(&self) -> Theme", "self.state.theme()")], [FORWARDS]),
     ("A2", "the shell does not forward `on_key`",
-     [forget("on_key(&mut self, key: &KeyPress, cx: &mut UiCx<'_>) -> EventFlow", "self.0.on_key(key, cx)")],
-     [FORWARDS]),
+     [(APPLICATION, ON_KEY, "        let flow = EventFlow::Continue;\n")], [FORWARDS, CHORD_ORDER]),
     ("A3", "the shell does not forward `on_message`",
-     [forget("on_message(&mut self, msg: A::Msg, cx: &mut UiCx<'_>)", "self.0.on_message(msg, cx);")], [FORWARDS]),
+     [forget("on_message(&mut self, msg: A::Msg, cx: &mut UiCx<'_>)", "self.state.on_message(msg, cx);")], [FORWARDS]),
     ("A4", "the shell does not forward `on_platform_event`",
-     [forget("on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow",
-             "self.0.on_platform_event(event, cx)")], [FORWARDS]),
+     [(APPLICATION, ON_EVENT, "        let flow = EventFlow::Continue;\n")], [FORWARDS, CLOSE_HANDLED]),
     ("A5", "the shell puts the view into another element",
-     [(APPLICATION, "        self.0.view()", "        Element::stack(vec![self.0.view()])")], [SAME_AS_UI]),
+     [(APPLICATION, "        self.state.view()", "        Element::stack(vec![self.state.view()])")], [SAME_AS_UI]),
     ("A6", "the runner asks for a rebuild after every event",
      [(APPLICATION, "        self.update_title(window);",
        "        self.ui.app_mut();\n        self.update_title(window);")],
@@ -289,11 +315,90 @@ MUTANTS = [
      [(APPLICATION, "    a == b || matches!((a, b), (Surface(_), Surface(_)))",
        "    a == b || matches!((a, b), (Surface(_), _))")], [REPORT_SURFACE]),
     ("A27", "the shell calls `theme` and answers with a theme of macon-ui",
-     [(APPLICATION, "        self.0.theme()", "        let _ = self.0.theme();\n        Theme::dark()")], [FORWARDS]),
+     [(APPLICATION, "        self.state.theme()", "        let _ = self.state.theme();\n        Theme::dark()")],
+     [FORWARDS]),
     ("A28", "the default report does not escape a line feed",
      [(APPLICATION, r""".replace('\n', "\\n")""", "")], [STDERR_LINE]),
     ("A29", "the default report does not escape a carriage return",
      [(APPLICATION, r""".replace('\r', "\\r")""", "")], [STDERR_LINE]),
+    ("A30", "the shortcuts are asked before the `on_key` of the application",
+     [(APPLICATION, ON_KEY,
+       "        if !key.repeat && let Some(msg) = message_of(&self.shortcuts, key) {\n"
+       "            self.state.on_message(msg, cx);\n            return EventFlow::Handled;\n        }\n" + ON_KEY)],
+     [CHORD_ORDER]),
+    ("A31", "a shortcut that is held down repeats",
+     [(APPLICATION, "if flow != EventFlow::Continue || key.repeat {", "if flow != EventFlow::Continue {")],
+     [CHORD_HELD]),
+    ("A32", "a shortcut of one plain character is accepted",
+     [(APPLICATION, ".is_ok_and(|chord| is_plain(&chord))", ".is_ok_and(|chord| is_plain(&chord) && false)")],
+     [CHORD_PLAIN, CHORD_FIRST]),
+    ("A33", "a shortcut of Shift and a character is accepted",
+     [(APPLICATION, "!(chord.ctrl() || chord.alt()", "!(chord.ctrl() || chord.shift() || chord.alt()")],
+     [CHORD_PLAIN]),
+    ("A34", "a function key alone is rejected like a character",
+     [(APPLICATION, "matches!(chord.key(), ChordKey::Char(_)) && ", "")], [CHORD_PLAIN]),
+    ("A35", "a chord that is bound already is ignored",
+     [(APPLICATION, "    shortcuts\n        .bind(&chord, msg)\n",
+       "    let is_bound = |new: KeyChord| shortcuts.iter().any(|(bound, _)| *bound == new);\n"
+       "    if KeyChord::parse(&chord).is_ok_and(is_bound) {\n        return Ok(shortcuts);\n    }\n"
+       "    shortcuts\n        .bind(&chord, msg)\n")], [CHORD_TWICE]),
+    ("A36", "a mistake in a shortcut is dropped with all the shortcuts",
+     [(APPLICATION, "shortcuts: self.shortcuts?,", "shortcuts: self.shortcuts.unwrap_or_default(),")],
+     [CHORD_UNREAD, CHORD_TWICE, CHORD_PLAIN]),
+    ("A37", "`run` returns the last mistake in a shortcut",
+     [(APPLICATION,
+       "self\n            .shortcuts\n            .and_then(|shortcuts| bind(shortcuts, chord.into(), msg));",
+       "match self.shortcuts {\n            Ok(shortcuts) => bind(shortcuts, chord.into(), msg),\n"
+       "            Err(first) => bind(Shortcuts::new(), chord.into(), msg).and(Err(first)),\n        };")],
+     [CHORD_FIRST]),
+    ("A38", "the key of a shortcut also goes to the widget with the focus",
+     [(APPLICATION, SHORTCUT_SENT, "        self.state.on_message(msg, cx);\n        flow\n")],
+     [CHORD_FIELD, CHORD_ALT_GR, CHORD_MODAL]),
+    ("A39", "the message of a shortcut goes to `update` alone",
+     [(APPLICATION, SHORTCUT_SENT, "        self.state.update(msg);\n        EventFlow::Handled\n")], [CHORD_CONTEXT]),
+    ("A40", "a shortcut depends on upper and lower case",
+     [(APPLICATION, "!bound.eq_ignore_ascii_case(pressed)", "bound != pressed")], [CHORD]),
+    ("A41", "upper and lower case are the same only in ASCII",
+     [(APPLICATION, "bound.is_ascii() && pressed.is_ascii() && ", "")], [CHORD_SCRIPT]),
+    ("A42", "a key that is no shortcut asks for a frame",
+     [(APPLICATION, "        let Some(msg) = message_of(&self.shortcuts, key) else {\n",
+       "        let Some(msg) = message_of(&self.shortcuts, key) else {\n            cx.request_redraw();\n")],
+     [SAME_AS_UI, SAME_UNPRESSED]),
+    ("A43", "the start message is sent at each resize",
+     [(APPLICATION, "self.start.take()", "self.start.clone()")], [START_ONCE]),
+    ("A44", "the start message is sent after the first view",
+     [(APPLICATION, START_SENT, ""),
+      (APPLICATION, "        self.ui.handle(event, window.host());\n",
+       "        self.ui.handle(event, window.host());\n"
+       "        if self.ui.view_count() == 1 && let Some(msg) = self.ui.app_mut().start.take() {\n"
+       "            self.ui.post([msg], window.host());\n        }\n")], [START_ONCE, START_EXIT]),
+    ("A45", "the start message is not sent when the application handles the event",
+     [(APPLICATION, "if let Some(msg) = self.start.take() {",
+       "if flow == EventFlow::Continue && let Some(msg) = self.start.take() {")], [START_HANDLED]),
+    ("A46", "the start message goes to `update` alone",
+     [(APPLICATION, START_SENT, START_SENT.replace("on_message(msg, cx)", "update(msg)"))], [START_FOCUS, START_EXIT]),
+    ("A47", "the window closes although the close message was sent",
+     [(APPLICATION, CLOSE_SENT, "                cx.request_redraw();\n                flow\n")], [CLOSE]),
+    ("A48", "the close message is sent although the application handled the event",
+     [(APPLICATION, "PlatformEvent::CloseRequested if flow == EventFlow::Continue => {",
+       "PlatformEvent::CloseRequested => {")], [CLOSE_HANDLED]),
+    ("A49", "the close message asks for no frame",
+     [(APPLICATION, CLOSE_SENT, "                EventFlow::Handled\n")], [CLOSE]),
+    ("A50", "the close message is sent once, and then the window closes",
+     [(APPLICATION, "self.close.clone()", "self.close.take()")], [CLOSE]),
+    ("A51", "the window stays open, but no close message is sent",
+     [(APPLICATION, "let Some(msg) = self.close.clone() else {\n                    return flow;\n                };\n"
+                    "                self.state.on_message(msg, cx);\n",
+       "if self.close.is_none() {\n                    return flow;\n                }\n")], [CLOSE, CLOSE_EXIT]),
+    ("A52", "the start message is sent before the application sees the event",
+     [(APPLICATION, START_SENT, ""),
+      (APPLICATION, ON_EVENT,
+       "        if matches!(event, PlatformEvent::Resized { .. })\n"
+       "            && let Some(msg) = self.start.take()\n        {\n"
+       "            self.state.on_message(msg, cx);\n        }\n" + ON_EVENT)], [START_ORDER]),
+    ("A53", "the close message is copied at every event",
+     [(APPLICATION, ON_EVENT, ON_EVENT + "        let close = self.close.clone();\n"),
+      (APPLICATION, "let Some(msg) = self.close.clone() else {", "let Some(msg) = close else {")], [COPIES]),
     ("T1", "a child process that ran no test counts as a success",
      [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),

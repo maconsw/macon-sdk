@@ -80,20 +80,45 @@ change.
 1. **The contract stays.** `Ui` is the trait of macon-ui, and `run(WindowConfig, app)` keeps working. `Application` is a
    second way to run the same state, not another kind of application.
 2. **Nothing unasked.** An `Application` without options behaves like the `UiApp` of macon-ui, except that failures are
-   reported. `src/app/tests.rs` sends the same events to both and compares layout, painting, state and focus after each.
+   reported. Shortcuts that are not pressed change nothing either. `src/app/tests.rs` sends the same events to both and
+   compares layout, painting, state and focus after each.
 3. **Every method of `Ui` is forwarded**, with its answer. A test covers each method, and a clippy lint rejects a method
    that is missing.
 4. **Public API only.** The facade uses public items of macon-ui and, through it, of macon-engine. When it would have to
    repeat a rule of macon-ui, the change belongs there.
-5. **One option, one method** that takes and returns the `Application`. The last call wins. A new option is a compatible
-   change and changes nothing for applications that do not use it.
+5. **One option, one method** that takes and returns the `Application`. The last call wins, except that each call of
+   `shortcut` adds one. A new option is a compatible change and changes nothing for applications that do not use it.
 6. **`Error` is the only error type of the SDK.** It is `non_exhaustive`, so a new variant is compatible. Its variants
    hold upstream errors, so an incompatible change of those is one of the SDK. The texts are not API.
-7. **Failures are not silent.** What does not end the application is reported once, when it starts. The SDK does not
-   panic because of a mistake of the application and does not catch panics.
-8. **Free when unused.** An event without a new failure costs no allocation more than in macon-ui alone; an option costs
-   what its closure allocates. A failure that starts costs one copy of the error, which is kept to recognise it when it
-   comes again, and what the report allocates. `tools/allocations` counts all of this except the default report.
+7. **Failures are not silent.** What does not end the application is reported once, when it starts. A mistake in a
+   shortcut is an error of `run`, before the window opens. The SDK does not panic because of a mistake of the application
+   and does not catch panics.
+8. **Free when unused.** An event that starts no failure and sends no message of the facade costs no allocation more than
+   in macon-ui alone, with the two exceptions that follow. The title costs what its closure allocates. And a character
+   outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that a shortcut binds with the
+   same modifiers; other keys that are no shortcut cost nothing. **A message costs one `clone`** each time a shortcut or
+   `on_close` sends it: what `Clone` of the message type allocates, so nothing for a message without owned data and
+   one allocation for a `String` with text. `on_start` sends its message without a copy. A failure that starts costs one
+   copy of the error, which is kept to recognise it when it comes again, and what the report allocates.
+   `tools/allocations` counts all of this except the start message, whose copies a test in `src/app/tests.rs` counts, and
+   the default report.
+
+### Messages of the facade
+
+`shortcut`, `on_start` and `on_close` take a message and send it to `Ui::on_message`, like a widget. The method of the
+application comes first every time. These rules are part of the API:
+
+| Subject | Commitment |
+|---|---|
+| Text of a chord | What `KeyChord::parse` of macon-ui reads: modifiers and one key with `+` between them, in any case. A chord that is accepted today stays accepted and keeps its meaning |
+| Match | The same key, whatever its case, with exactly the same modifiers. Once for each press, not for repeats |
+| Order | `Ui::on_key` of the application, the shortcuts, then the widgets. So shortcuts work in a text field, which gets no text, and over a modal |
+| Errors | A chord that cannot be read or is bound twice, and a character without Ctrl, Alt or the logo key. Accepting such a character later would be compatible |
+| `on_start` | Once, at the first size of the window and before the first `view`, whatever `Ui::on_platform_event` answers to that size |
+| `on_close` | Each time the user asks, unless `Ui::on_platform_event` handled the request. The window closes only by `UiCx::exit`. Without `on_close` it closes when `Ui::on_platform_event` answers `Continue`, and stays open when that handled the request |
+
+Not promised: which character a keyboard layout reports. Some systems report AltGr as Ctrl and Alt, and a digit or a sign
+with Shift can arrive as another character.
 
 ## Upstream pins
 
@@ -112,7 +137,9 @@ To move the pin, in a pull request of its own:
    inherent one silently wins. Look also for **new methods of `Ui` with a default body**: `Application` has to forward
    them, or the method of the application never runs. The code compiles without that. The lint
    `clippy::missing_trait_methods` on the shell in `src/app/application.rs` stops CI; add the method there, and to
-   `every_method_of_ui_is_forwarded` in `src/app/tests.rs`.
+   `every_method_of_ui_is_forwarded` in `src/app/tests.rs`. Two smaller checks for `src/app/`: a new variant of
+   `ChordParseError` needs an English text in `error.rs`; and `message_of` in `application.rs` takes for granted that
+   `KeyChord::matches` never takes one ASCII character for another, except for its case.
 3. Change `rev` in `Cargo.toml` and in `tools/allocations/Cargo.toml`, then run `cargo update -p macon-ui`. Nothing
    else in `Cargo.lock` should move except what macon-ui itself moved.
 4. Update the table below and the changelog. `tests/policy.rs` fails when the table misses a locked commit.

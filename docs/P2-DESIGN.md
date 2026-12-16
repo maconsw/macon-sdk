@@ -1,9 +1,9 @@
 # P2 design: the Application SDK
 
 Plan for the P2 milestone of [ROADMAP.md](../ROADMAP.md): application facade, window API, theme, lifecycle, shortcuts,
-clipboard and errors. **Step P2-a1 is implemented**, and [section 11](#11-what-p2-a1-changed) says where it differs
-from this plan. The rest is a proposal. The recommendations of section 8 were accepted for the work on P2; the project
-owner can still change each of them while the API is experimental.
+clipboard and errors. **Steps P2-a1 and P2-a2 are implemented**, and [section 11](#11-what-the-implementation-changed)
+says where they differ from this plan. The rest is a proposal. The recommendations of section 8 were accepted for the
+work on P2; the project owner can still change each of them while the API is experimental.
 
 Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
 and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
@@ -237,7 +237,7 @@ Two private types, and no second widget tree:
 |---|---|---|
 | Messages | The facade sends them through `Ui::on_message`, whose default calls `update` | One path for every message, and it has a `UiCx` |
 | `on_start` | Once, at the first `Resized`, before the first `view` | The first frame is already right |
-| `on_close` | Sent when the application's own `on_platform_event` returned `Continue`. The window stays open until `cx.exit()` | Without `on_close`, closing exits, as today |
+| `on_close` | Sent when the application's own `on_platform_event` returned `Continue`. The window stays open until `cx.exit()` | Without `on_close`, `Continue` exits, as today |
 | Shortcut order | The application's own `on_key` first, then the table | Existing applications keep their behaviour |
 | Repeats | A held chord fires once | Saving again and again is never meant |
 | Bad chord, duplicate | Error from `run`, before the window opens | The builder stays a chain without `?` |
@@ -387,7 +387,7 @@ Each step is a pull request with the checks of CI and its mutants.
 | Step | Content | Waits for |
 |---|---|---|
 | **P2-a1** (done) | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
-| **P2-a2** | `shortcut`, `on_start`, `on_close`; the exports of section 3 | P2-a1, question 3 |
+| **P2-a2** (done) | `shortcut`, `on_start`, `on_close`; the exports of section 3 | P2-a1, question 3 |
 | **P2-a3** | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
 | **P2-b1** | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
 | **P2-b2** | New macon-ui pin; clipboard in `form`; own English texts removed if M3 is in | P2-b1 |
@@ -438,33 +438,43 @@ has to be added there.
 
 - No allocation added to pointer moves, plain keys, text, resize and frames without changes. A test with a counting
   allocator compares both sides and fails on a difference.
-- With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: one per bound Ctrl+letter on an
-  unbound Ctrl+letter, until M4.
+- With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: nothing for an unbound Ctrl+letter in
+  ASCII. Outside ASCII, one for each character that is bound with the same modifiers, until M4.
+- A message of a shortcut or of `on_close`: one `clone` each time it is sent. `Ui::on_message` takes the message by value
+  and the next press needs it again, so the copy cannot be avoided. `on_start` gives its message away.
 - A failure that starts: one copy of the error, plus what the function given to `on_error` allocates. The same failure
   again: nothing.
 - A counting allocator needs `unsafe`, and no code of this repository may contain it. The counter takes the allocator from
   `stats_alloc` (MIT, no dependencies, exact version), in a crate of its own outside the workspace, so that it is not a
   dependency of the SDK.
 
-Measured for P2-a1 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
-not counted, and each round of the facade has to be exactly on the budget of the same round of the bare `UiApp`.
+Measured for P2-a2 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
+not counted, and each round of the facade has to be exactly on the budget of the same round of the bare `UiApp`. The last
+two columns have `on_start`, `on_close` and four shortcuts, two of them Ctrl with a letter. The messages of `on_close` and
+of the shortcuts hold no data in the first of the two, and a `String` with text in the second.
 
-| Event | Bare | Facade | With `.title(..)` |
-|---|---|---|---|
-| Pointer move | 2 | 2 | 2 |
-| Plain key | 15 | 15 | 15 |
-| Text | 19 or 20 | 19 or 20 | 19 or 20 |
-| Frame with rebuild | 146 | 146 | 147 |
-| Frame without changes | 28 | 28 | 28 |
-| Frame with a newly rejected view | 46 | 47 | 48 |
-| Frame with a view that was already rejected | 46 | 46 | 47 |
-| New GPU error | 2 | 3 | 3 |
-| GPU error that was already reported | 2 | 2 | 2 |
-| Resize | 2 | 2 | 2 |
+| Event | Bare | Facade | With `.title(..)` | With shortcuts, start and close | The same, text in the messages |
+|---|---|---|---|---|---|
+| Pointer move | 2 | 2 | 2 | 2 | 2 |
+| Plain key | 15 | 15 | 15 | 15 | 15 |
+| Text | 19 or 20 | 19 or 20 | 19 or 20 | 19 or 20 | 19 or 20 |
+| Ctrl with an unbound letter | 16 | 16 | 16 | 16 | 16 |
+| Ctrl with an unbound letter outside ASCII | 17 | 17 | 17 | 19 | 19 |
+| Pressed shortcut | 16 | 16 | 16 | 4 | 5 |
+| Frame with rebuild | 146 | 146 | 147 | 146 | 146 |
+| Frame without changes | 28 | 28 | 28 | 28 | 28 |
+| Frame with a newly rejected view | 46 | 47 | 48 | 47 | 47 |
+| Frame with a view that was already rejected | 46 | 46 | 47 | 46 | 46 |
+| New GPU error | 2 | 3 | 3 | 3 | 3 |
+| GPU error that was already reported | 2 | 2 | 2 | 2 | 2 |
+| Resize | 2 | 2 | 2 | 2 | 2 |
+| Close request | 2 | 2 | 2 | 2 | 3 |
 
 The one allocation more with `.title(..)` is the `String` of the title function. The one of a new failure is the copy of
 the error: the key of a duplicate key, the text of a GPU error. The function given to `on_error` allocates nothing here,
-and the default report was not measured. The numbers differ from section 6 because the form is another one.
+and the default report was not measured. The one for text in the messages is the `clone` of the message that is sent. A
+pressed shortcut costs less than the same key without one, because no widget sees it; the counter checks only that it does
+not cost more, plus the `clone`. The numbers differ from section 6 because the form is another one.
 
 ## 8. Questions for the project owner
 
@@ -510,12 +520,14 @@ and the default report was not measured. The numbers differ from section 6 becau
 | A panic in `update` inside the event loop of the system | Not run |
 | A lost GPU device | Read in the source, not provoked |
 | Time per event | Only allocations were counted |
-| `Ctrl+Shift+1` on real keyboard layouts; AltGr, which some systems report as Ctrl+Alt | Not run |
-| `cx.focus` from `on_start` | The documentation of `focus` (app.rs:280) says a missing widget is remembered until the next frame; not run |
+| `Ctrl+Shift+1` on real keyboard layouts; AltGr, which some systems report as Ctrl+Alt | Not run with a keyboard. P2-a2 tests AltGr with invented events |
+| `cx.focus` from `on_start` | Works: a test of P2-a2 gives a text field the focus before the first view |
 | Equal display lists of facade and bare `UiApp` | Planned test; only rectangles, focus and state were compared |
 | M1 to M4 and E1 to E3 | Read, not written or compiled |
 
-## 11. What P2-a1 changed
+## 11. What the implementation changed
+
+### P2-a1
 
 | Subject | Plan | Now, and why |
 |---|---|---|
@@ -532,3 +544,19 @@ and the default report was not measured. The numbers differ from section 6 becau
 
 Still not checked: everything in section 10 that needs a real window. The runner ran on the headless loop of the engine,
 which accepts a title and shows none.
+
+### P2-a2
+
+The signatures and the rules of section 3 are implemented as written.
+
+| Subject | Plan | Now, and why |
+|---|---|---|
+| Cost of an unbound Ctrl+letter | One allocation for each bound Ctrl+letter, until M4 | None in ASCII. The shell does not ask `KeyChord::matches` (shortcuts.rs:285) about a chord with another ASCII character, so it uses `Shortcuts::iter` and not `lookup`. macon-ui still decides what matches |
+| Cost of a message | Not mentioned | One `clone` each time a shortcut or `on_close` sends it, see [Budget](#budget) |
+| Frame after the close message | Not mentioned | The shell asks for one. macon-ui does it after the message of a widget (app.rs:1354) and after a handled key (app.rs:1276), but not after `CloseRequested` (app.rs:1205), so a question about unsaved work would not have appeared |
+| More than one mistake in the shortcuts | Not mentioned | `run` returns the first |
+| `on_start` and the application's own `on_platform_event` | Not mentioned | The application sees the `Resized` first; its answer does not stop the message |
+| `"Space"` alone | "Function and named keys are allowed" | Accepted, and documented: text fields get no spaces then. macon-ui has it as a named key, although it types a character like `"N"` does |
+| Names that the exports lead to | `Key`, `NamedKey`, `Modifiers`, `TimerId` | Those are exported. `ChordKey`, `Placement`, `StatusBadge`, `TabKey` and what the other variants of `PlatformEvent` hold are not, until an application needs one; adding a name is compatible |
+
+Not checked: real keyboards and their layouts, and the close button of a real window.
