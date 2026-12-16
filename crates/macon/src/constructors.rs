@@ -64,7 +64,8 @@ pub fn panel<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
 
 /// A piece of text.
 ///
-/// The same as [`Element::label`].
+/// The same as [`Element::label`]. [`ElementExt`](crate::fluent::ElementExt) has the text roles, such as
+/// [`title`](crate::fluent::ElementExt::title).
 ///
 /// ```
 /// use macon::prelude::*;

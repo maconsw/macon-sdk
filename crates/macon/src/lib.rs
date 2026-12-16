@@ -49,6 +49,7 @@
 
 pub mod app;
 pub mod constructors;
+pub mod fluent;
 pub mod layout;
 pub mod prelude;
 pub mod theme;

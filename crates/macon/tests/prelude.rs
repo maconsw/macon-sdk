@@ -102,6 +102,14 @@ fn every_prelude_name_is_the_item_it_stands_for() {
     let _: Field = prelude::textarea;
     checked.push("textarea");
 
+    // Accepts only implementors of the SDK trait.
+    fn sdk_trait<E: macon::fluent::ElementExt>() {}
+    fn prelude_trait<E: prelude::ElementExt>() {
+        sdk_trait::<E>();
+    }
+    prelude_trait::<Tree>();
+    checked.push("ElementExt");
+
     checked.sort_unstable();
     assert_eq!(
         checked,
