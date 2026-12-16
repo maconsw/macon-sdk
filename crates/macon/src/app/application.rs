@@ -130,7 +130,7 @@ where
 
     pub(super) fn into_parts(self) -> (WindowConfig, Runner<A>) {
         let runner = Runner {
-            ui: UiApp::new(Shell(self.state)),
+            ui: UiApp::new(Shell { state: self.state }),
             title: self.title,
             shown_title: self.window.title.clone(),
             titled_views: 0,
@@ -152,7 +152,9 @@ fn report_on_standard_error(error: &Error) {
 }
 
 /// The state of the application, as macon-ui sees it. It forwards every method of [`Ui`].
-pub(super) struct Shell<A>(pub(super) A);
+pub(super) struct Shell<A> {
+    pub(super) state: A,
+}
 
 // A method with a default body that is missing here would compile, and the one of the application would never run.
 // The lint makes it an error in CI when a new macon-ui adds one.
@@ -161,27 +163,27 @@ impl<A: Ui> Ui for Shell<A> {
     type Msg = A::Msg;
 
     fn update(&mut self, msg: A::Msg) {
-        self.0.update(msg);
+        self.state.update(msg);
     }
 
     fn view(&self) -> Element<A::Msg> {
-        self.0.view()
+        self.state.view()
     }
 
     fn theme(&self) -> Theme {
-        self.0.theme()
+        self.state.theme()
     }
 
     fn on_message(&mut self, msg: A::Msg, cx: &mut UiCx<'_>) {
-        self.0.on_message(msg, cx);
+        self.state.on_message(msg, cx);
     }
 
     fn on_key(&mut self, key: &KeyPress, cx: &mut UiCx<'_>) -> EventFlow {
-        self.0.on_key(key, cx)
+        self.state.on_key(key, cx)
     }
 
     fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
-        self.0.on_platform_event(event, cx)
+        self.state.on_platform_event(event, cx)
     }
 }
 
@@ -239,7 +241,7 @@ where
             return;
         }
         self.titled_views = views;
-        let title = title(&self.ui.app().0);
+        let title = title(&self.ui.app().state);
         if title != self.shown_title {
             window.set_title(&title);
             self.shown_title = title;

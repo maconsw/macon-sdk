@@ -112,7 +112,7 @@ impl Side {
     fn state(&mut self) -> &mut Form {
         match self {
             Self::Bare(ui) => ui.app_mut(),
-            Self::Facade(runner) => &mut runner.ui.app_mut().0,
+            Self::Facade(runner) => &mut runner.ui.app_mut().state,
         }
     }
 }

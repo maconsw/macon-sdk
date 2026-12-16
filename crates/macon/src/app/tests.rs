@@ -142,7 +142,7 @@ where
 
     /// The state of the application. Mutable access makes macon-ui build the view again at the next frame.
     fn state(&mut self) -> &mut A {
-        &mut self.driver.ui.app_mut().0
+        &mut self.driver.ui.app_mut().state
     }
 
     /// A frame that builds the view again.
@@ -304,7 +304,7 @@ fn every_method_of_ui_is_forwarded() {
     let mut stage = Stage::of(Application::new("Recorder", Recorder::default()));
     let mut calls_of = |event: PlatformEvent| {
         stage.deliver(event);
-        let calls = stage.driver.ui.app().0.calls.take();
+        let calls = stage.driver.ui.app().state.calls.take();
         (
             calls,
             stage.window.host.take_redraw_request(),
@@ -428,7 +428,7 @@ fn a_plain_application_behaves_like_the_ui_alone() {
     let check = |what: &str, bare: &Stage<UiApp<Form>>, facade: &Stage<Runner<Form>>| {
         let old = seen(&bare.driver, bare.driver.app(), bare);
         let ui = &facade.driver.ui;
-        let new = seen(ui, &ui.app().0, facade);
+        let new = seen(ui, &ui.app().state, facade);
         let dump = |seen: &Seen| seen.painted.as_ref().map(dump_display_list);
         assert!(
             old == new,
