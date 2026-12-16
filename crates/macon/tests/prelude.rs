@@ -1,4 +1,5 @@
-//! Every name of the prelude resolves, and is the upstream item itself rather than a copy of it.
+//! Every name of the prelude resolves and has a reason to be there. The names of upstream items are those items
+//! themselves, not copies; the constructors have the signatures of the upstream constructors.
 
 use macon::prelude;
 use macon_ui::engine;
@@ -35,7 +36,19 @@ fn exported_names() -> Vec<&'static str> {
 }
 
 #[test]
-fn every_prelude_name_is_the_upstream_item() {
+fn every_group_of_the_prelude_states_its_reason() {
+    let mut above = "";
+    for line in include_str!("../src/prelude.rs").lines() {
+        if line.starts_with("pub use ") {
+            let explained = above.starts_with("// ") || above.starts_with("pub use ");
+            assert!(explained, "no reason above `{line}`");
+        }
+        above = line;
+    }
+}
+
+#[test]
+fn every_prelude_name_is_the_item_it_stands_for() {
     let mut checked = Vec::new();
 
     // `|x| x` only type-checks when both sides are the same type.
@@ -66,6 +79,28 @@ fn every_prelude_name_is_the_upstream_item() {
     let _: fn(engine::platform::WindowConfig, Probe) -> Result<(), engine::Error> =
         prelude::run::<Probe>;
     checked.push("run");
+
+    // Both sides coerce to the same function pointer type, so the signatures agree.
+    type Tree = prelude::Element<u8>;
+    macro_rules! same_signature {
+        ($name:ident, $ty:ty) => {{
+            let _: [$ty; 2] = [prelude::$name, macon_ui::components::Element::$name];
+            checked.push(stringify!($name));
+        }};
+    }
+    same_signature!(column, fn(Vec<Tree>) -> Tree);
+    same_signature!(row, fn(Vec<Tree>) -> Tree);
+    same_signature!(stack, fn(Vec<Tree>) -> Tree);
+    same_signature!(panel, fn(Vec<Tree>) -> Tree);
+    same_signature!(label, fn(String) -> Tree);
+    same_signature!(button, fn(String, u8) -> Tree);
+
+    // These two also wrap the description of the widget, so they take the arguments of its constructor.
+    type Field = fn(&'static str, fn(String) -> u8) -> Tree;
+    let _: Field = prelude::input;
+    checked.push("input");
+    let _: Field = prelude::textarea;
+    checked.push("textarea");
 
     checked.sort_unstable();
     assert_eq!(

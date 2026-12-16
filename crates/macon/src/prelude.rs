@@ -12,6 +12,16 @@ pub use crate::app::WindowConfig;
 pub use crate::app::run;
 pub use crate::widgets::Element;
 
+// The constructors that `Ui::view` builds the tree with.
+pub use crate::constructors::button;
+pub use crate::constructors::column;
+pub use crate::constructors::input;
+pub use crate::constructors::label;
+pub use crate::constructors::panel;
+pub use crate::constructors::row;
+pub use crate::constructors::stack;
+pub use crate::constructors::textarea;
+
 // Arguments of the layout builders; `Size` also sizes the window.
 pub use crate::layout::Align;
 pub use crate::layout::Insets;
