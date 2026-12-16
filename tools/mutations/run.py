@@ -91,8 +91,11 @@ REPORT_GPU = (LIB, "app::tests::a_gpu_error_is_reported_once_and_the_application
 REPORT_GPU_OUTCOMES = (LIB, "app::tests::only_a_good_frame_ends_a_gpu_error")
 REPORT_SURFACE = (LIB, "app::tests::an_unusable_surface_is_reported_once")
 STDERR = (LIB, "app::tests::failures_go_to_standard_error_by_default")
+STDERR_LINE = (LIB, "app::tests::a_default_report_is_one_line")
 STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_ignored")
 CHILD = (LIB, "app::tests::a_child_that_does_not_finish_its_work_is_an_error")
+CHILD_ENDED = (LIB, "app::tests::a_child_that_ended_is_in_time_however_late_it_is_seen")
+CHILD_OUTPUT = (LIB, "app::tests::a_child_that_fills_its_pipes_finishes")
 
 
 def children(container, wrong):
@@ -285,12 +288,25 @@ MUTANTS = [
     ("A26", "only the first GPU error is reported until a good frame",
      [(APPLICATION, "    a == b || matches!((a, b), (Surface(_), Surface(_)))",
        "    a == b || matches!((a, b), (Surface(_), _))")], [REPORT_SURFACE]),
+    ("A27", "the shell calls `theme` and answers with a theme of macon-ui",
+     [(APPLICATION, "        self.0.theme()", "        let _ = self.0.theme();\n        Theme::dark()")], [FORWARDS]),
+    ("A28", "the default report does not escape a line feed",
+     [(APPLICATION, r""".replace('\n', "\\n")""", "")], [STDERR_LINE]),
+    ("A29", "the default report does not escape a carriage return",
+     [(APPLICATION, r""".replace('\r', "\\r")""", "")], [STDERR_LINE]),
     ("T1", "a child process that ran no test counts as a success",
      [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),
     ("T2", "a child process may run for ever",
      [(APP_TESTS, "let late = Instant::now() >= deadline;", "let late = Instant::now() >= deadline && false;")],
      [CHILD]),
+    ("T3", "a child process that is late is reported, but not stopped",
+     [(APP_TESTS, '                self.child.kill().expect("the child can be stopped");\n', "")], [CHILD]),
+    ("T4", "a child process that ended is late when it is seen after the limit",
+     [(APP_TESTS, "if state.is_some() {", "if state.is_some() && !late {")], [CHILD_ENDED]),
+    ("T5", "the output of a child process is not read while it runs",
+     [(APP_TESTS, "        let mut bytes = Vec::new();",
+       "        thread::sleep(CHILD_LIMIT * 2);\n        let mut bytes = Vec::new();")], [CHILD_OUTPUT]),
 ]
 
 VERDICTS = ["PASS", "KILLED", "SURVIVED", "BUILD_ERROR", "TIMEOUT", "INFRA_ERROR"]
