@@ -3,6 +3,25 @@
 Each release lists the macon-ui and macon-engine commits it was built against; the full table is in
 [API-POLICY.md](API-POLICY.md#compatibility).
 
+## Unreleased (0.1.0-alpha.3, Application SDK)
+
+Upstream: the same commits as 0.1.0-alpha.1.
+
+### Added
+
+- `macon::app::Application`, also in the prelude: opens the window of an application and runs it. `new(title, state)`,
+  `size(width, height)` (default 800 x 600), `title(|state| ..)` for a title that follows the state, `on_error(..)` and
+  `run()`.
+- `Application` reports failures that were silent before, such as a view with a duplicate key: one line on standard
+  error for each, also in release builds, with line breaks in the text escaped. `on_error` replaces that.
+
+### Changed (incompatible)
+
+- `macon::Error` is an enum of the SDK, with the variants `Platform` and `View`. It was the error type of macon-engine,
+  which is now inside `Error::Platform`. `fn main() -> Result<(), macon::Error>` stays as it is. Code that matches the
+  variants of the engine matches `Error::Platform(error)` first. The methods of `UiCx` still return the engine error.
+- `macon::app::run` is a function of the SDK. It takes the same arguments and returns the new `Error`.
+
 ## Unreleased (0.1.0-alpha.2, Fluent API Core)
 
 Upstream: the same commits as 0.1.0-alpha.1.

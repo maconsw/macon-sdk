@@ -1,7 +1,8 @@
 //! Macon SDK: the entry point for building native applications with Macon.
 //!
 //! An application implements [`Ui`](app::Ui) (state, `Msg`, `update`, `view`) and hands it to
-//! [`run`](app::run). Everything the quick start needs is in the [`prelude`]:
+//! [`run`](app::run), or to [`Application`](app::Application), which adds a title that follows the state and reports
+//! failures. Everything the quick start needs is in the [`prelude`]:
 //!
 //! ```no_run
 //! use macon::prelude::*;
@@ -47,8 +48,9 @@
 //! [`constructors`] and [`fluent`] are short ways to write the [`Element`](widgets::Element) of `macon-ui`. They
 //! build the same tree as its own constructors and builders, and both can be mixed.
 //!
-//! The SDK re-exports items of `macon-ui` one by one; it does not wrap or copy them, so every type here is
-//! the same type as upstream. The rules are in `API-POLICY.md` at the root of the repository.
+//! The SDK re-exports items of `macon-ui` one by one; it does not wrap or copy them, so each of them is the same
+//! type as upstream. The SDK has two types of its own: [`Application`](app::Application) and [`Error`].
+//! The rules are in `API-POLICY.md` at the root of the repository.
 
 pub mod app;
 pub mod constructors;

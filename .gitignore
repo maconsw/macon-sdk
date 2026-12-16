@@ -1,1 +1,3 @@
 /target
+/tools/allocations/Cargo.lock
+/tools/allocations/target

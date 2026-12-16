@@ -1,9 +1,12 @@
 """Checks of the mutation kit that need no cargo: `python3 -B -m unittest discover -s tools/mutations`."""
 
+import contextlib
+import io
 import os
 import sys
 import time
 import unittest
+from unittest import mock
 
 import run
 
@@ -72,10 +75,34 @@ class KitTest(unittest.TestCase):
     def test_every_oracle_is_a_test(self):
         for binary, name in run.oracles():
             module, _, function = name.rpartition("::")
-            path = f"{run.TESTS}/{binary}/{module}.rs" if module else f"{run.TESTS}/{binary}.rs"
+            if binary == run.LIB:
+                path = f"{run.SRC}/{module.replace('::', '/')}.rs"
+            else:
+                path = f"{run.TESTS}/{binary}/{module}.rs" if module else f"{run.TESTS}/{binary}.rs"
             self.assertIn(path, run.TEST_FILES)
             source = run.read(path).replace("\r\n", "\n")
             self.assertIn(f"#[test]\nfn {function}() {{", source)
+
+    def test_a_patch_that_does_not_match_fails_every_predicted_run(self):
+        oracles = [("examples", "one"), ("examples", "two"), (run.LIB, "three")]
+        mutants = [
+            ("M1", "a mutant without patches", [], oracles[:1]),
+            ("M2", "a patch that is out of date", [(run.FLUENT, "not in the file", "")], oracles),
+        ]
+        out = io.StringIO()
+        with (
+            mock.patch.object(run, "MUTANTS", mutants),
+            mock.patch.object(run, "run", return_value="KILLED") as ran,
+            contextlib.redirect_stdout(out),
+        ):
+            code = run.run_mutants()
+        self.assertEqual(code, 1)
+        ran.assert_called_once_with("M1", oracles[0], mutated=True)
+        lines = out.getvalue().splitlines()
+        self.assertIn("RESULT 2 mutants, 1 of 4 predicted runs KILLED", lines[-1])
+        self.assertIn("'INFRA_ERROR': 3", lines[-1])
+        for line, (binary, name) in zip(lines, oracles, strict=False):
+            self.assertTrue(line.startswith(f"RUN M2 | {binary}::{name} | INFRA_ERROR | 0 matches in "), line)
 
     def test_the_report_lists_every_mutant(self):
         text = run.read("docs/MUTATIONS.md")

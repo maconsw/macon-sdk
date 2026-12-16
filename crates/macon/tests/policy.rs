@@ -7,15 +7,21 @@ fn read(path: &Path) -> String {
     fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()))
 }
 
-/// The `.rs` files directly in `dir` of this crate (at least one).
+/// The `.rs` files in `dir` of this crate and in the directories below it (at least one).
 fn sources(dir: &str) -> Vec<PathBuf> {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join(dir);
-    let files: Vec<_> = fs::read_dir(&dir)
-        .unwrap_or_else(|e| panic!("{}: {e}", dir.display()))
-        .map(|entry| entry.unwrap().path())
-        .filter(|path| path.extension().is_some_and(|ext| ext == "rs"))
-        .collect();
-    assert!(!files.is_empty(), "no sources in {}", dir.display());
+    let mut files = Vec::new();
+    let mut directories = vec![Path::new(env!("CARGO_MANIFEST_DIR")).join(dir)];
+    while let Some(dir) = directories.pop() {
+        let entries = fs::read_dir(&dir).unwrap_or_else(|e| panic!("{}: {e}", dir.display()));
+        for path in entries.map(|entry| entry.unwrap().path()) {
+            if path.is_dir() {
+                directories.push(path);
+            } else if path.extension().is_some_and(|ext| ext == "rs") {
+                files.push(path);
+            }
+        }
+    }
+    assert!(!files.is_empty(), "no sources in {dir}");
     files
 }
 
@@ -44,6 +50,33 @@ fn upstream_items_are_re_exported_by_name() {
                 file.display()
             );
         }
+    }
+}
+
+/// A package outside the workspace cannot inherit the pin, so it repeats the line.
+#[test]
+fn the_allocation_counter_uses_the_pin_of_the_workspace() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let pin = |manifest: &str| {
+        let manifest = read(&root.join(manifest));
+        let line = manifest.lines().find(|line| line.starts_with("macon-ui ="));
+        line.map(str::to_owned)
+    };
+    let workspace = pin("Cargo.toml");
+    assert!(workspace.is_some(), "no pin of macon-ui in Cargo.toml");
+    assert_eq!(pin("tools/allocations/Cargo.toml"), workspace);
+}
+
+/// The lints of the workspace do not reach a package outside it, so it repeats this one.
+#[test]
+fn no_package_may_contain_unsafe_code() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    for manifest in ["Cargo.toml", "tools/allocations/Cargo.toml"] {
+        let text = read(&root.join(manifest));
+        assert!(
+            text.lines().any(|line| line == "unsafe_code = \"forbid\""),
+            "{manifest} does not forbid `unsafe`"
+        );
     }
 }
 

@@ -1,8 +1,17 @@
-//! The application contract and the way to run it.
+//! The application contract and the ways to run it.
 //!
-//! This is the contract of `macon-ui`, unchanged: an application is a [`Ui`] with a message type, an
-//! `update` that changes the state and a `view` that describes the interface. The Application SDK milestone
-//! (P2 in `ROADMAP.md`) adds to this module; it does not replace the contract.
+//! The contract is the one of `macon-ui`, unchanged: an application is a [`Ui`] with a message type, an `update` that
+//! changes the state and a `view` that describes the interface. [`Application`] opens its window, keeps the title up to
+//! date and reports failures. [`run`] opens a window and does nothing else.
+
+mod application;
+mod error;
+#[cfg(test)]
+mod tests;
+
+// The facade, and the one error type of the SDK. Both are defined here, not upstream.
+pub use application::Application;
+pub use error::Error;
 
 // The contract every application implements.
 #[doc(inline)]
@@ -12,14 +21,21 @@ pub use macon_ui::runtime::Ui;
 #[doc(inline)]
 pub use macon_ui::app::UiCx;
 
-// Opens the window and runs the application until it exits.
-#[doc(inline)]
-pub use macon_ui::app::run;
-
 // The first argument of `run`. Defined by the engine, reached through macon-ui.
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowConfig;
 
-// The error type of `run`, so that `main` can return it. Defined by the engine, reached through macon-ui.
-#[doc(inline)]
-pub use macon_ui::engine::Error;
+/// Opens a window and runs `app` until it exits.
+///
+/// It has none of the additions of [`Application`]. In particular, nothing is reported when a view is rejected, for
+/// example because two children have the same key: the window keeps the last good frame.
+///
+/// # Errors
+///
+/// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font.
+pub fn run<A: Ui + 'static>(config: WindowConfig, app: A) -> Result<(), Error>
+where
+    A::Msg: Clone + 'static,
+{
+    macon_ui::app::run(config, app).map_err(Error::Platform)
+}

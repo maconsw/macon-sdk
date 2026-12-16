@@ -1,0 +1,328 @@
+//! [`Application`], and the two private types behind it: [`Shell`] on the side of `Ui`, [`Runner`] on the side of the
+//! engine.
+
+use std::io::{self, Write};
+
+use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
+use macon_ui::components::Element;
+use macon_ui::engine::geometry::Size;
+use macon_ui::engine::platform::{self, Context, PlatformEvent, WindowConfig};
+use macon_ui::engine::{self, FrameOutcome};
+use macon_ui::layouts::LayoutError;
+use macon_ui::runtime::{EventFlow, KeyPress, Ui};
+use macon_ui::themes::Theme;
+
+use super::Error;
+
+/// The size of a window when [`Application::size`] is not called.
+const DEFAULT_SIZE: Size = Size::new(800.0, 600.0);
+
+type Title<A> = Box<dyn Fn(&A) -> String>;
+type Report = Box<dyn FnMut(&Error)>;
+
+/// An application and its window: a state that implements [`Ui`], and what surrounds it.
+///
+/// ```no_run
+/// use macon::prelude::*;
+///
+/// struct Editor {
+///     file: String,
+///     saved: bool,
+/// }
+///
+/// #[derive(Clone)]
+/// enum Msg {
+///     Save,
+/// }
+///
+/// impl Ui for Editor {
+///     type Msg = Msg;
+///
+///     fn update(&mut self, msg: Msg) {
+///         match msg {
+///             Msg::Save => self.saved = true,
+///         }
+///     }
+///
+///     fn view(&self) -> Element<Msg> {
+///         column([label(&self.file), button("Save", Msg::Save)])
+///     }
+/// }
+///
+/// fn main() -> Result<(), macon::Error> {
+///     let editor = Editor { file: "notes.txt".into(), saved: false };
+///     Application::new("Editor", editor)
+///         .size(480.0, 320.0)
+///         .title(|editor| format!("{}{}", editor.file, if editor.saved { "" } else { " *" }))
+///         .run()
+/// }
+/// ```
+///
+/// It adds nothing to the contract of [`Ui`]: every method of the state runs as it does with [`run`](super::run).
+/// The difference without any option is that failures are reported, see [`on_error`](Self::on_error).
+///
+/// When an option is set twice, the last call wins.
+#[must_use = "an application does nothing until `run` is called"]
+pub struct Application<A: Ui> {
+    window: WindowConfig,
+    state: A,
+    title: Option<Title<A>>,
+    report: Report,
+}
+
+impl<A: Ui> Application<A>
+where
+    A::Msg: Clone + 'static,
+{
+    /// An application with the given state, in a window with the given title and of 800 by 600.
+    pub fn new(title: impl Into<String>, state: A) -> Self {
+        Self {
+            window: WindowConfig::new(title, DEFAULT_SIZE),
+            state,
+            title: None,
+            report: Box::new(report_on_standard_error),
+        }
+    }
+
+    /// The size of the content of the window when it opens, in logical pixels.
+    pub fn size(mut self, width: f32, height: f32) -> Self {
+        self.window.size = Size::new(width, height);
+        self
+    }
+
+    /// Computes the title of the window from the state.
+    ///
+    /// The window opens with the title given to [`new`](Self::new). From the first frame on, `title` is called after
+    /// each [`view`](Ui::view), and the window changes when the text did.
+    pub fn title(mut self, title: impl Fn(&A) -> String + 'static) -> Self {
+        self.title = Some(Box::new(title));
+        self
+    }
+
+    /// Receives the failures that do not end the application, instead of standard error.
+    ///
+    /// By default each failure is one line on standard error, also in a release build:
+    ///
+    /// ```text
+    /// macon: two children of / have the key `k`; the window keeps the last good frame
+    /// ```
+    ///
+    /// A line break in the text of the error, for example from a key, is written as `\n` or `\r`. The error that
+    /// `report` receives is unchanged.
+    ///
+    /// A failure is reported when it starts, not again at every frame, and again when it comes back after a good
+    /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture.
+    /// `on_error(|_| {})` turns the reports off.
+    pub fn on_error(mut self, report: impl FnMut(&Error) + 'static) -> Self {
+        self.report = Box::new(report);
+        self
+    }
+
+    /// Opens the window and runs the application until it exits.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font.
+    pub fn run(self) -> Result<(), Error> {
+        let (window, runner) = self.into_parts();
+        platform::run(window, runner).map_err(Error::Platform)
+    }
+
+    pub(super) fn into_parts(self) -> (WindowConfig, Runner<A>) {
+        let runner = Runner {
+            ui: UiApp::new(Shell(self.state)),
+            title: self.title,
+            shown_title: self.window.title.clone(),
+            titled_views: 0,
+            report: self.report,
+            frame_error: None,
+            settle_error: None,
+            gpu_error: None,
+            frame_failed: false,
+        };
+        (self.window, runner)
+    }
+}
+
+/// One line, so line breaks in the text are escaped. A windowed program may have no standard error, so a failure to
+/// write is ignored.
+fn report_on_standard_error(error: &Error) {
+    let error = error.to_string().replace('\r', "\\r").replace('\n', "\\n");
+    let _ = writeln!(io::stderr(), "macon: {error}");
+}
+
+/// The state of the application, as macon-ui sees it. It forwards every method of [`Ui`].
+pub(super) struct Shell<A>(pub(super) A);
+
+// A method with a default body that is missing here would compile, and the one of the application would never run.
+// The lint makes it an error in CI when a new macon-ui adds one.
+#[warn(clippy::missing_trait_methods)]
+impl<A: Ui> Ui for Shell<A> {
+    type Msg = A::Msg;
+
+    fn update(&mut self, msg: A::Msg) {
+        self.0.update(msg);
+    }
+
+    fn view(&self) -> Element<A::Msg> {
+        self.0.view()
+    }
+
+    fn theme(&self) -> Theme {
+        self.0.theme()
+    }
+
+    fn on_message(&mut self, msg: A::Msg, cx: &mut UiCx<'_>) {
+        self.0.on_message(msg, cx);
+    }
+
+    fn on_key(&mut self, key: &KeyPress, cx: &mut UiCx<'_>) -> EventFlow {
+        self.0.on_key(key, cx)
+    }
+
+    fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
+        self.0.on_platform_event(event, cx)
+    }
+}
+
+/// What the runner needs from the window. The `Context` of the engine cannot be built outside the engine, so the
+/// tests use a window of their own.
+pub(super) trait Window {
+    fn set_title(&mut self, title: &str);
+    fn host(&mut self) -> &mut dyn UiHost;
+}
+
+impl Window for Context<'_> {
+    fn set_title(&mut self, title: &str) {
+        Context::set_title(self, title);
+    }
+
+    fn host(&mut self) -> &mut dyn UiHost {
+        self
+    }
+}
+
+/// Gives the events of the engine to macon-ui, then looks at what changed.
+pub(super) struct Runner<A: Ui> {
+    pub(super) ui: UiApp<Shell<A>>,
+    title: Option<Title<A>>,
+    /// The title of the window.
+    shown_title: String,
+    /// How many views were built when the title was computed last.
+    titled_views: usize,
+    report: Report,
+    /// The failures that started and are not over.
+    frame_error: Option<Error>,
+    settle_error: Option<Error>,
+    gpu_error: Option<Error>,
+    /// The engine said that the current frame is not a good one.
+    frame_failed: bool,
+}
+
+impl<A: Ui> Runner<A>
+where
+    A::Msg: Clone + 'static,
+{
+    pub(super) fn handle(&mut self, event: PlatformEvent, window: &mut impl Window) {
+        let gpu_failed = self.keep_gpu_error(&event);
+        self.ui.handle(event, window.host());
+        self.update_title(window);
+        self.report_failures(gpu_failed);
+    }
+
+    fn update_title(&mut self, window: &mut impl Window) {
+        let Some(title) = &self.title else {
+            return;
+        };
+        let views = self.ui.view_count();
+        if views == self.titled_views {
+            return;
+        }
+        self.titled_views = views;
+        let title = title(&self.ui.app().0);
+        if title != self.shown_title {
+            window.set_title(&title);
+            self.shown_title = title;
+        }
+    }
+
+    fn report_failures(&mut self, gpu_failed: bool) {
+        let frame_failed = keep_view_error(&mut self.frame_error, self.ui.last_error());
+        let settle_failed = keep_view_error(&mut self.settle_error, self.ui.settle_error());
+        for (started, error) in [
+            (gpu_failed, &self.gpu_error),
+            (frame_failed, &self.frame_error),
+            (settle_failed, &self.settle_error),
+        ] {
+            if started && let Some(error) = error {
+                (self.report)(error);
+            }
+        }
+    }
+
+    /// Keeps the GPU error in `event`. True when it starts, and not when no frame was good since the same one.
+    ///
+    /// The engine sends the outcome of a frame right after it, and sends nothing when the frame is drawn and shown. So a
+    /// frame was good when the next one starts and no outcome came in between. The others do not end an error: a frame
+    /// that has to be drawn again, or with parts missing, or not shown because the window is hidden.
+    fn keep_gpu_error(&mut self, event: &PlatformEvent) -> bool {
+        match event {
+            PlatformEvent::RedrawRequested => {
+                if !self.frame_failed {
+                    self.gpu_error = None;
+                }
+                self.frame_failed = false;
+                false
+            }
+            PlatformEvent::Frame(FrameOutcome::GpuError(error)) => {
+                self.frame_failed = true;
+                if let Some(Error::Platform(current)) = &self.gpu_error
+                    && is_same_gpu_error(current, error)
+                {
+                    return false;
+                }
+                self.gpu_error = Some(Error::Platform(error.clone()));
+                true
+            }
+            PlatformEvent::Frame(outcome) => {
+                self.frame_failed = *outcome != FrameOutcome::Success { presented: true };
+                false
+            }
+            _ => false,
+        }
+    }
+}
+
+impl<A: Ui> platform::App for Runner<A>
+where
+    A::Msg: Clone + 'static,
+{
+    fn event(&mut self, event: PlatformEvent, ctx: &mut Context<'_>) {
+        self.handle(event, ctx);
+    }
+}
+
+/// Keeps `now` as the current failure. True when it starts, and not when it was the current one already.
+fn keep_view_error(current: &mut Option<Error>, now: Option<&UiError>) -> bool {
+    match (&*current, now) {
+        (None, None) => false,
+        (Some(Error::View(current)), Some(now)) if is_same_view_error(current, now) => false,
+        _ => {
+            *current = now.cloned().map(Error::View);
+            current.is_some()
+        }
+    }
+}
+
+/// A surface that cannot be used is one failure: the text of the engine counts the failed frames.
+fn is_same_gpu_error(a: &engine::Error, b: &engine::Error) -> bool {
+    use engine::Error::Surface;
+    a == b || matches!((a, b), (Surface(_), Surface(_)))
+}
+
+/// An invalid window size is one failure whatever the size: a size of NaN is not even equal to itself.
+fn is_same_view_error(a: &UiError, b: &UiError) -> bool {
+    let invalid_size =
+        |error: &UiError| matches!(error, UiError::Layout(LayoutError::InvalidViewport(_)));
+    a == b || (invalid_size(a) && invalid_size(b))
+}

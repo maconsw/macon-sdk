@@ -1,8 +1,9 @@
 # P2 design: the Application SDK
 
 Plan for the P2 milestone of [ROADMAP.md](../ROADMAP.md): application facade, window API, theme, lifecycle, shortcuts,
-clipboard and errors. **Nothing here is implemented or decided.** Every name is a proposal; section 8 lists what the
-project owner has to choose.
+clipboard and errors. **Step P2-a1 is implemented**, and [section 11](#11-what-p2-a1-changed) says where it differs
+from this plan. The rest is a proposal. The recommendations of section 8 were accepted for the work on P2; the project
+owner can still change each of them while the API is experimental.
 
 Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
 and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
@@ -284,6 +285,7 @@ macon: two children of / have the key `k`; the window keeps the last good frame
 ```
 
 - Each failure is reported once, not once per frame, and again if it comes back after a good frame (prototype).
+- A line break in the text, from a key or from the platform, is written as `\n` or `\r`, so a failure stays one line.
 - `on_error` replaces the default, for a log or a dialog.
 - Equality alone is not enough for the comparison: a window size of NaN is never equal to itself (inferred). Compare
   the kind as well.
@@ -384,7 +386,7 @@ Each step is a pull request with the checks of CI and its mutants.
 
 | Step | Content | Waits for |
 |---|---|---|
-| **P2-a1** | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
+| **P2-a1** (done) | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
 | **P2-a2** | `shortcut`, `on_start`, `on_close`; the exports of section 3 | P2-a1, question 3 |
 | **P2-a3** | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
 | **P2-b1** | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
@@ -438,8 +440,31 @@ has to be added there.
   allocator compares both sides and fails on a difference.
 - With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: one per bound Ctrl+letter on an
   unbound Ctrl+letter, until M4.
-- The counter needs `unsafe impl GlobalAlloc`, and the workspace forbids `unsafe`. The test needs a crate of its own
-  with another lint level, outside the published package.
+- A failure that starts: one copy of the error, plus what the function given to `on_error` allocates. The same failure
+  again: nothing.
+- A counting allocator needs `unsafe`, and no code of this repository may contain it. The counter takes the allocator from
+  `stats_alloc` (MIT, no dependencies, exact version), in a crate of its own outside the workspace, so that it is not a
+  dependency of the SDK.
+
+Measured for P2-a1 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
+not counted, and each round of the facade has to be exactly on the budget of the same round of the bare `UiApp`.
+
+| Event | Bare | Facade | With `.title(..)` |
+|---|---|---|---|
+| Pointer move | 2 | 2 | 2 |
+| Plain key | 15 | 15 | 15 |
+| Text | 19 or 20 | 19 or 20 | 19 or 20 |
+| Frame with rebuild | 146 | 146 | 147 |
+| Frame without changes | 28 | 28 | 28 |
+| Frame with a newly rejected view | 46 | 47 | 48 |
+| Frame with a view that was already rejected | 46 | 46 | 47 |
+| New GPU error | 2 | 3 | 3 |
+| GPU error that was already reported | 2 | 2 | 2 |
+| Resize | 2 | 2 | 2 |
+
+The one allocation more with `.title(..)` is the `String` of the title function. The one of a new failure is the copy of
+the error: the key of a duplicate key, the text of a GPU error. The function given to `on_error` allocates nothing here,
+and the default report was not measured. The numbers differ from section 6 because the form is another one.
 
 ## 8. Questions for the project owner
 
@@ -489,3 +514,21 @@ has to be added there.
 | `cx.focus` from `on_start` | The documentation of `focus` (app.rs:280) says a missing widget is remembered until the next frame; not run |
 | Equal display lists of facade and bare `UiApp` | Planned test; only rectangles, focus and state were compared |
 | M1 to M4 and E1 to E3 | Read, not written or compiled |
+
+## 11. What P2-a1 changed
+
+| Subject | Plan | Now, and why |
+|---|---|---|
+| Text of a view error | "the window keeps the last good frame" for every rejected view | Only for a view or a window size that was rejected. After a paint error macon-ui shows an **empty** frame (`list_or_empty`, app.rs:1729), so the sentence would be wrong |
+| English texts | "for the common cases" | Duplicate key and invalid window size. The other view errors (clip groups, canvas) need widgets that the SDK does not export; they keep the Vietnamese text of macon-ui until M3 |
+| Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
+| GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24) |
+| Cost of a failure | Not mentioned | One copy of the error, see [Budget](#budget) |
+| First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first frame |
+| `Error::source` | Not mentioned | Returns nothing, because the text already contains the error of the layer below |
+| Shell | Adds shortcuts and messages | Only forwards, until P2-a2 |
+| Allocation counter | `unsafe impl GlobalAlloc` in a crate with another lint level | The allocator of `stats_alloc`. The crate forbids `unsafe` like the workspace; `tests/policy.rs` checks that it does |
+| A new method of `Ui` (section 9) | A line in API-POLICY.md | Also the lint `clippy::missing_trait_methods` on the shell, so that CI fails |
+
+Still not checked: everything in section 10 that needs a real window. The runner ran on the headless loop of the engine,
+which accepts a title and shows none.

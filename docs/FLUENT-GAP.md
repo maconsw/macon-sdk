@@ -14,12 +14,12 @@ and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d
 | Layout | 13 | 2 | 7 | 1 | 0 | 3 | 0 |
 | Typography | 5 | 0 | 5 | 0 | 0 | 0 | 0 |
 | Button tones | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
-| Application API | 9 | 5 | 0 | 0 | 3 | 0 | 1 |
-| **Total** | **39** | **7** | **24** | **1** | **3** | **3** | **1** |
+| Application API | 9 | 5 | 2 | 0 | 1 | 0 | 1 |
+| **Total** | **39** | **7** | **26** | **1** | **1** | **3** | **1** |
 
 - **Exists**: macon-ui has the target form, and the SDK re-exports it.
 - **Done**: SDK code that calls public macon-ui API and nothing else. `crates/macon/tests/equivalence/` compares each
-  target with the calls in its row.
+  target with the calls in its row, and `crates/macon/src/app/tests.rs` covers the application API.
 - **Waits for a decision**: `.center()`. The SDK could provide it, but its meaning is open
   ([Q2](#q2-what-does-center-centre)), so it does not exist yet.
 - **SDK only, in P2**: needs SDK code and nothing else; the Application SDK milestone adds it.
@@ -162,17 +162,18 @@ The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
 | Target | Status | Today, or what is missing |
 |---|---|---|
 | `Ui` | Exists | runtime.rs:345 |
-| `Msg` | Exists | `Ui::Msg`; `run` asks for `Clone + 'static` (app.rs:1960) |
+| `Msg` | Exists | `Ui::Msg`; `run` and `Application` ask for `Clone + 'static` (app.rs:1960) |
 | `update()` | Exists | `Ui::update` |
 | `view()` | Exists | `Ui::view` |
-| Simpler start-up | SDK only, in P2 | A facade over `app::run` (app.rs:1960), or over `UiApp::new` (app.rs:834) with `engine::platform::run` (engine:platform/mod.rs:128) |
+| Simpler start-up | Done | `Application::new(title, state).size(w, h).run()`: `UiApp::new` (app.rs:834) with `engine::platform::run` (engine:platform/mod.rs:128) |
 | Window options | **Needs engine** | `WindowConfig` has a title and a size (engine:runtime/event.rs:45). Minimum size, resizability, icon, position and maximised start do not exist. |
 | Theme | Exists | `Ui::theme`, asked again on every rebuild. Following the light or dark setting of the system needs an engine event that does not exist. |
-| Runtime behaviour | SDK only, in P2 | An SDK type that implements `engine::platform::App` and forwards to `UiApp::handle` (app.rs:1017) can use the engine `Context` around it, for example to load fonts |
-| Errors | SDK only, in P2 | `run` returns only engine errors. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1003) and `run` neither reports nor logs it. The same forwarding type can read it after each event. |
+| Runtime behaviour | SDK only, in P2 | Done: a title that follows the state, `Application::title`. Missing: start and close messages and shortcuts (P2-a2) |
+| Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1003), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |
 
-The forwarding type was compiled against the pinned macon-ui, with `Context::set_title` and `last_error` in it. It has
-not been run in a window.
+Behind `Application` is a private type that implements `engine::platform::App` and forwards to `UiApp::handle`
+(app.rs:1017), so it sees the engine `Context`. It runs in the tests on the event loop of the engine without a window. It
+has not been run in a window.
 
 Two P2 items are better served by macon-ui than by that type:
 

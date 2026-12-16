@@ -36,6 +36,31 @@ Two rules follow:
 `Element` is defined in macon-ui, so Rust does not allow inherent methods on it here. The fluent API is therefore an
 extension trait. [FLUENT-GAP.md](FLUENT-GAP.md) shows how far that reaches.
 
+## The application facade
+
+`Application` wraps the state of an application twice, once for each neighbour:
+
+```text
+macon-engine    events, Context
+     |
+Runner          an `App` of the engine: sets the title, reports failures
+     |
+UiApp           macon-ui: view, layout, painting, input
+     |
+Shell           a `Ui` that forwards every method
+     |
+state           the `Ui` of the application
+```
+
+- The runner is the only part that sees the `Context` of the engine. After each event it compares what `UiApp` shows
+  with what it saw before: the number of built views for the title, `last_error` and `settle_error` for the reports.
+- The shell adds nothing yet. It is the place for shortcuts and for the start and close messages
+  ([P2-DESIGN.md](P2-DESIGN.md#how-it-works-inside)).
+- Both are private. The tests drive the runner with a window of their own, because nobody outside the engine can build
+  a `Context`.
+
+`run(WindowConfig, app)` does not use the facade. It calls `run` of macon-ui and converts the error.
+
 ## Names
 
 The crates.io name `macon` belongs to an unrelated crate (a builder macro generator), so the package is
@@ -47,7 +72,10 @@ solves it.
 
 | Path | Content |
 |---|---|
-| `crates/macon/src/app.rs` | The `Ui` contract, its context, `run`, window configuration, error |
+| `crates/macon/src/app.rs` | The `Ui` contract, its context, `run`, window configuration |
+| `crates/macon/src/app/application.rs` | `Application`, with the shell and the runner behind it |
+| `crates/macon/src/app/error.rs` | `Error` |
+| `crates/macon/src/app/tests.rs` | Unit tests of the facade, whose parts are private |
 | `crates/macon/src/constructors.rs` | `column`, `row`, `label` and the other free constructors |
 | `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
@@ -57,6 +85,7 @@ solves it.
 | `crates/macon/examples/` | Applications that use only `macon` |
 | `crates/macon/tests/` | Type identity, the `Ui` contract, the equivalence of the fluent API with macon-ui, and the policy rules the compiler cannot check |
 | `tools/mutations/` | Deliberate mistakes that the tests have to catch ([MUTATIONS.md](MUTATIONS.md)) |
+| `tools/allocations/` | Counts the heap allocations of the facade. Outside the workspace, so that the counting allocator (`stats_alloc`) is not a dependency of the SDK ([results](P2-DESIGN.md#budget)) |
 
 ## Engine types in the public API
 
@@ -64,9 +93,10 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 | Engine type | Exposed as | Why |
 |---|---|---|
-| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run` |
+| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title and a size instead |
 | `geometry::Size` | `macon::layout::Size` | Window size, `min_size` and `max_size` of an element |
-| `Error` | `macon::Error`, `macon::app::Error` | Error of `run` |
+| `Error` | The content of `macon::Error::Platform`, without a name in the SDK | The cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields
-of `Theme`, timer ids and the wake-up proxy in `UiCx`, platform events in `Ui::on_platform_event`.
+of `Theme`, timer ids, the wake-up proxy and the errors of timers in `UiCx`, platform events in
+`Ui::on_platform_event`.
