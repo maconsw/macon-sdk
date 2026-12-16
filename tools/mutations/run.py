@@ -106,10 +106,12 @@ CHORD_FIRST = (LIB, "app::tests::run_returns_the_first_mistake_in_a_shortcut")
 START_ONCE = (LIB, "app::tests::the_start_message_is_sent_once_and_before_the_first_view")
 START_FOCUS = (LIB, "app::tests::the_start_message_can_give_the_focus")
 START_HANDLED = (LIB, "app::tests::the_start_message_is_sent_when_the_application_handles_the_event")
+START_ORDER = (LIB, "app::tests::the_application_sees_the_first_size_before_the_start_message")
 START_EXIT = (LIB, "app::tests::the_start_message_can_end_the_application")
 CLOSE = (LIB, "app::tests::the_close_message_is_sent_instead_of_closing_the_window")
 CLOSE_EXIT = (LIB, "app::tests::the_close_message_can_end_the_application")
 CLOSE_HANDLED = (LIB, "app::tests::a_close_request_that_the_application_handled_sends_no_message")
+COPIES = (LIB, "app::tests::a_message_is_copied_only_when_it_is_sent_and_can_come_again")
 STDERR = (LIB, "app::tests::failures_go_to_standard_error_by_default")
 STDERR_LINE = (LIB, "app::tests::a_default_report_is_one_line")
 STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_ignored")
@@ -388,6 +390,15 @@ MUTANTS = [
      [(APPLICATION, "let Some(msg) = self.close.clone() else {\n                    return flow;\n                };\n"
                     "                self.state.on_message(msg, cx);\n",
        "if self.close.is_none() {\n                    return flow;\n                }\n")], [CLOSE, CLOSE_EXIT]),
+    ("A52", "the start message is sent before the application sees the event",
+     [(APPLICATION, START_SENT, ""),
+      (APPLICATION, ON_EVENT,
+       "        if matches!(event, PlatformEvent::Resized { .. })\n"
+       "            && let Some(msg) = self.start.take()\n        {\n"
+       "            self.state.on_message(msg, cx);\n        }\n" + ON_EVENT)], [START_ORDER]),
+    ("A53", "the close message is copied at every event",
+     [(APPLICATION, ON_EVENT, ON_EVENT + "        let close = self.close.clone();\n"),
+      (APPLICATION, "let Some(msg) = self.close.clone() else {", "let Some(msg) = close else {")], [COPIES]),
     ("T1", "a child process that ran no test counts as a success",
      [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),
