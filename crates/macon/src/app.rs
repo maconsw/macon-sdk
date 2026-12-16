@@ -6,7 +6,8 @@
 //! and does nothing else.
 //!
 //! The other names are for an application that handles keys and events itself, in [`Ui::on_key`] and
-//! [`Ui::on_platform_event`]. [`Key`] is a key of the keyboard, not the key of an element.
+//! [`Ui::on_platform_event`]. [`Key`] is a key of the keyboard, not the key of an element. [`WidgetId`] is the path to
+//! a widget, for an application that moves the focus with [`UiCx::focus`].
 
 mod application;
 mod error;
@@ -24,6 +25,10 @@ pub use macon_ui::runtime::Ui;
 // The argument of `Ui::on_message`: an override (timers, waking from a thread, exit) must be able to name it.
 #[doc(inline)]
 pub use macon_ui::app::UiCx;
+
+// The argument of `UiCx::focus` and `UiCx::scroll_into_view`.
+#[doc(inline)]
+pub use macon_ui::id::WidgetId;
 
 // What `Ui::on_key` takes and, with `Ui::on_platform_event`, returns.
 #[doc(inline)]

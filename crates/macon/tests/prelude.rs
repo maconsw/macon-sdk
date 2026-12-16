@@ -151,6 +151,7 @@ fn names_outside_the_prelude_are_the_upstream_items() {
     let _: fn(macon::app::Key) -> engine::input::Key = |x| x;
     let _: fn(macon::app::NamedKey) -> engine::input::NamedKey = |x| x;
     let _: fn(macon::app::Modifiers) -> engine::input::Modifiers = |x| x;
+    let _: fn(macon::app::WidgetId) -> macon_ui::id::WidgetId = |x| x;
     let _: fn(macon::app::TimerId) -> engine::scheduler::TimerId = |x| x;
 }
 
