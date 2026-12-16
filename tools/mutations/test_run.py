@@ -72,7 +72,10 @@ class KitTest(unittest.TestCase):
     def test_every_oracle_is_a_test(self):
         for binary, name in run.oracles():
             module, _, function = name.rpartition("::")
-            path = f"{run.TESTS}/{binary}/{module}.rs" if module else f"{run.TESTS}/{binary}.rs"
+            if binary == run.LIB:
+                path = f"{run.SRC}/{module.replace('::', '/')}.rs"
+            else:
+                path = f"{run.TESTS}/{binary}/{module}.rs" if module else f"{run.TESTS}/{binary}.rs"
             self.assertIn(path, run.TEST_FILES)
             source = run.read(path).replace("\r\n", "\n")
             self.assertIn(f"#[test]\nfn {function}() {{", source)

@@ -34,10 +34,12 @@ TESTS = "crates/macon/tests"
 CONSTRUCTORS = f"{SRC}/constructors.rs"
 FLUENT = f"{SRC}/fluent.rs"
 PRELUDE = f"{SRC}/prelude.rs"
+APPLICATION = f"{SRC}/app/application.rs"
 COUNTER = "crates/macon/examples/counter.rs"
 
 # A failure counts only when it comes from an assertion in one of these files.
 TEST_FILES = {
+    f"{SRC}/app/tests.rs",
     f"{TESTS}/equivalence/arguments.rs",
     f"{TESTS}/equivalence/builders.rs",
     f"{TESTS}/equivalence/constructors.rs",
@@ -49,6 +51,8 @@ TEST_FILES = {
 
 TIMEOUT = 900  # seconds per oracle run, including the rebuild
 DRAIN_TIMEOUT = 5  # seconds to read the rest of the output after a timeout
+
+LIB = "lib"  # the unit tests of the library, which are not in a test binary of their own
 
 # Oracles: (test binary, test name).
 CHILDREN = ("equivalence", "arguments::children_in_any_form_match_upstream")
@@ -70,6 +74,20 @@ RANDOM = ("equivalence", "random::random_trees_match_upstream")
 COUNTS = ("examples", "the_counter_counts")
 NAMES = ("prelude", "every_prelude_name_is_the_item_it_stands_for")
 REASONS = ("prelude", "every_group_of_the_prelude_states_its_reason")
+WINDOW_SIZE = (LIB, "app::tests::size_sets_the_size_of_the_window")
+FORWARDS = (LIB, "app::tests::every_method_of_ui_is_forwarded")
+SAME_AS_UI = (LIB, "app::tests::a_plain_application_behaves_like_the_ui_alone")
+TITLE_FOLLOWS = (LIB, "app::tests::the_title_follows_the_state")
+TITLE_UNCHANGED = (LIB, "app::tests::an_unchanged_title_is_not_set_again")
+TITLE_COMPUTED = (LIB, "app::tests::the_title_is_computed_once_per_rebuild")
+REPORT_ONCE = (LIB, "app::tests::a_rejected_view_is_reported_once")
+REPORT_AGAIN = (LIB, "app::tests::a_failure_after_a_good_frame_is_reported_again")
+REPORT_OTHER = (LIB, "app::tests::a_different_failure_is_reported_without_a_good_frame_between")
+REPORT_NAN = (LIB, "app::tests::an_invalid_window_size_is_reported_once")
+REPORT_LOOP = (LIB, "app::tests::a_focus_loop_is_reported_once")
+REPORT_GPU = (LIB, "app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running")
+STDERR = (LIB, "app::tests::failures_go_to_standard_error_by_default")
+STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_ignored")
 
 
 def children(container, wrong):
@@ -85,6 +103,11 @@ def role(name, wrong):
 def tone(name, wrong):
     """A patch that makes the tone method `name` set the tone `wrong`."""
     return (FLUENT, f"self.tone(Tone::{name})", f"self.tone(Tone::{wrong})")
+
+
+def forget(signature, body):
+    """A patch that removes a method of the shell, so that the default body of `Ui` runs instead."""
+    return (APPLICATION, f"    fn {signature} {{\n        {body}\n    }}\n", "")
 
 
 # (id, what is wrong, patches as (file, old, new), predicted oracles)
@@ -183,6 +206,58 @@ MUTANTS = [
      [(PRELUDE, "// The constructors that `Ui::view` builds the tree with.\n", "")], [REASONS]),
     ("E1", "the increment button of the counter counts down",
      [(COUNTER, "button(\"+\", Msg::Increment)", "button(\"+\", Msg::Decrement)")], [COUNTS]),
+    ("A1", "the shell does not forward `theme`", [forget("theme(&self) -> Theme", "self.0.theme()")], [FORWARDS]),
+    ("A2", "the shell does not forward `on_key`",
+     [forget("on_key(&mut self, key: &KeyPress, cx: &mut UiCx<'_>) -> EventFlow", "self.0.on_key(key, cx)")],
+     [FORWARDS]),
+    ("A3", "the shell does not forward `on_message`",
+     [forget("on_message(&mut self, msg: A::Msg, cx: &mut UiCx<'_>)", "self.0.on_message(msg, cx);")], [FORWARDS]),
+    ("A4", "the shell does not forward `on_platform_event`",
+     [forget("on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow",
+             "self.0.on_platform_event(event, cx)")], [FORWARDS]),
+    ("A5", "the shell puts the view into another element",
+     [(APPLICATION, "        self.0.view()", "        Element::stack(vec![self.0.view()])")], [SAME_AS_UI]),
+    ("A6", "the runner asks for a rebuild after every event",
+     [(APPLICATION, "        self.update_title(window);",
+       "        self.ui.app_mut();\n        self.update_title(window);")],
+     [SAME_AS_UI, TITLE_COMPUTED]),
+    ("A7", "a view error is reported at every event",
+     [(APPLICATION, "        (Some(current), Some(now)) if is_same_failure(current, now) => None,\n", "")],
+     [REPORT_ONCE, REPORT_NAN, REPORT_LOOP, STDERR]),
+    ("A8", "a view error is never reported", [(APPLICATION, "frame_error.map(Error::View)", "None")],
+     [REPORT_ONCE, REPORT_AGAIN, REPORT_OTHER, REPORT_NAN, STDERR]),
+    ("A9", "a view error after a good frame is not reported again",
+     [(APPLICATION, "        (None, None) => None,", "        (_, None) => None,")], [REPORT_AGAIN, STDERR]),
+    ("A10", "only the first view error is reported until a good frame",
+     [(APPLICATION, "if is_same_failure(current, now) => None", "if current == now || now != current => None")],
+     [REPORT_OTHER]),
+    ("A11", "view errors are compared with `==` alone",
+     [(APPLICATION, "    a == b || (invalid_size(a) && invalid_size(b))", "    a == b")], [REPORT_NAN]),
+    ("A12", "a focus loop is not reported", [(APPLICATION, "settle_error.map(Error::View)", "None")], [REPORT_LOOP]),
+    ("A13", "a GPU error is reported at every frame",
+     [(APPLICATION, "if self.gpu_error.as_ref() == Some(error)", "if false")], [REPORT_GPU]),
+    ("A14", "a GPU error after a good frame is not reported again",
+     [(APPLICATION, "if !self.gpu_failed {", "if false {")], [REPORT_GPU]),
+    ("A15", "a GPU error ends the application",
+     [(APPLICATION, "        let gpu_error = self.new_gpu_error(&event);\n",
+       "        let gpu_error = self.new_gpu_error(&event);\n"
+       "        if gpu_error.is_some() {\n            window.host().exit();\n        }\n")], [REPORT_GPU]),
+    ("A16", "`on_error` does not replace the default report",
+     [(APPLICATION, "        self.report = Box::new(report);", "        let _ = report;")],
+     [REPORT_ONCE, REPORT_GPU]),
+    ("A17", "the default report panics when standard error cannot be written",
+     [(APPLICATION, 'let _ = writeln!(io::stderr(), "macon: {error}");', 'eprintln!("macon: {error}");')],
+     [STDERR_FULL]),
+    ("A18", "the title is set when it did not change",
+     [(APPLICATION, "if title != self.shown_title {", "if true {")], [TITLE_UNCHANGED]),
+    ("A19", "the title is set only once",
+     [(APPLICATION, "if views == self.titled_views {", "if self.titled_views > 0 {")],
+     [TITLE_FOLLOWS, TITLE_COMPUTED]),
+    ("A20", "the title is computed at every event",
+     [(APPLICATION, "if views == self.titled_views {", "if false {")], [TITLE_COMPUTED]),
+    ("A21", "`size` exchanges width and height",
+     [(APPLICATION, "self.window.size = Size::new(width, height);", "self.window.size = Size::new(height, width);")],
+     [WINDOW_SIZE]),
 ]
 
 VERDICTS = ["PASS", "KILLED", "SURVIVED", "BUILD_ERROR", "TIMEOUT", "INFRA_ERROR"]
@@ -279,7 +354,8 @@ def kill_group(proc):
 
 def run(label, oracle, mutated):
     binary, name = oracle
-    cmd = ["cargo", "test", "-p", "macon-sdk", "--locked", "--test", binary, "--", "--exact", name, "--nocapture"]
+    target = ["--lib"] if binary == LIB else ["--test", binary]
+    cmd = ["cargo", "test", "-p", "macon-sdk", "--locked", *target, "--", "--exact", name, "--nocapture"]
     out, code, timed_out = run_command(cmd, TIMEOUT)
     verdict, reason = classify(out, code, timed_out, name, mutated)
     print(f"RUN {label} | {binary}::{name} | {verdict} | {reason}", flush=True)

@@ -11,13 +11,14 @@ not count. The kit runs on Linux, in a copy of the repository without `.git`:
 python3 tools/mutations/run.py > mutations.log; rc=$?; cat mutations.log; exit $rc
 ```
 
-CI does not run it. Run it again after a change of the constructors, of `ElementExt` or of `tests/equivalence/`, and
-replace the table with the output of `python3 tools/mutations/run.py --report mutations.log`.
+CI does not run it. Run it again after a change of the constructors, of `ElementExt`, of `src/app/` or of
+`tests/equivalence/`, and replace the table with the output of `python3 tools/mutations/run.py --report mutations.log`.
 
 ## Results
 
-39 mutants, 88 of 88 predicted runs KILLED, against macon-ui `1124a11`. The last column is the assertion that failed,
-under `crates/macon/tests/`.
+60 mutants, 120 of 120 predicted runs KILLED, against macon-ui `1124a11`. The last column is the assertion that failed,
+under `crates/macon/tests/` unless the path starts with `crates/`. A test that starts with `lib::` is a unit test of the
+library.
 
 | Mutant | What is wrong | Test | Verdict | Where |
 |---|---|---|---|---|
@@ -106,9 +107,41 @@ under `crates/macon/tests/`.
 | F19 | `ghost` sets the secondary tone | `equivalence::builders::methods_match_upstream` | KILLED | equivalence/support.rs:178 |
 | F19 | `ghost` sets the secondary tone | `equivalence::builders::methods_show_exactly_where_the_documentation_says` | KILLED | equivalence/builders.rs:230 |
 | F20 | a method without an equivalence case | `equivalence::builders::every_method_has_a_case` | KILLED | equivalence/builders.rs:199 |
-| P1 | the prelude exports a name nobody reviewed | `prelude::every_prelude_name_is_the_item_it_stands_for` | KILLED | prelude.rs:122 |
-| P2 | a group of the prelude has no reason | `prelude::every_group_of_the_prelude_states_its_reason` | KILLED | prelude.rs:44 |
+| P1 | the prelude exports a name nobody reviewed | `prelude::every_prelude_name_is_the_item_it_stands_for` | KILLED | prelude.rs:128 |
+| P2 | a group of the prelude has no reason | `prelude::every_group_of_the_prelude_states_its_reason` | KILLED | prelude.rs:45 |
 | E1 | the increment button of the counter counts down | `examples::the_counter_counts` | KILLED | examples.rs:27 |
+| A1 | the shell does not forward `theme` | `lib::app::tests::every_method_of_ui_is_forwarded` | KILLED | crates/macon/src/app/tests.rs:309 |
+| A2 | the shell does not forward `on_key` | `lib::app::tests::every_method_of_ui_is_forwarded` | KILLED | crates/macon/src/app/tests.rs:319 |
+| A3 | the shell does not forward `on_message` | `lib::app::tests::every_method_of_ui_is_forwarded` | KILLED | crates/macon/src/app/tests.rs:330 |
+| A4 | the shell does not forward `on_platform_event` | `lib::app::tests::every_method_of_ui_is_forwarded` | KILLED | crates/macon/src/app/tests.rs:307 |
+| A5 | the shell puts the view into another element | `lib::app::tests::a_plain_application_behaves_like_the_ui_alone` | KILLED | crates/macon/src/app/tests.rs:422 |
+| A6 | the runner asks for a rebuild after every event | `lib::app::tests::a_plain_application_behaves_like_the_ui_alone` | KILLED | crates/macon/src/app/tests.rs:422 |
+| A6 | the runner asks for a rebuild after every event | `lib::app::tests::the_title_is_computed_once_per_rebuild` | KILLED | crates/macon/src/app/tests.rs:517 |
+| A7 | a view error is reported at every event | `lib::app::tests::a_rejected_view_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:551 |
+| A7 | a view error is reported at every event | `lib::app::tests::an_invalid_window_size_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:584 |
+| A7 | a view error is reported at every event | `lib::app::tests::a_focus_loop_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:635 |
+| A7 | a view error is reported at every event | `lib::app::tests::failures_go_to_standard_error_by_default` | KILLED | crates/macon/src/app/tests.rs:720 |
+| A8 | a view error is never reported | `lib::app::tests::a_rejected_view_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:539 |
+| A8 | a view error is never reported | `lib::app::tests::a_failure_after_a_good_frame_is_reported_again` | KILLED | crates/macon/src/app/tests.rs:563 |
+| A8 | a view error is never reported | `lib::app::tests::a_different_failure_is_reported_without_a_good_frame_between` | KILLED | crates/macon/src/app/tests.rs:575 |
+| A8 | a view error is never reported | `lib::app::tests::an_invalid_window_size_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:584 |
+| A8 | a view error is never reported | `lib::app::tests::failures_go_to_standard_error_by_default` | KILLED | crates/macon/src/app/tests.rs:720 |
+| A9 | a view error after a good frame is not reported again | `lib::app::tests::a_failure_after_a_good_frame_is_reported_again` | KILLED | crates/macon/src/app/tests.rs:563 |
+| A9 | a view error after a good frame is not reported again | `lib::app::tests::failures_go_to_standard_error_by_default` | KILLED | crates/macon/src/app/tests.rs:720 |
+| A10 | only the first view error is reported until a good frame | `lib::app::tests::a_different_failure_is_reported_without_a_good_frame_between` | KILLED | crates/macon/src/app/tests.rs:575 |
+| A11 | view errors are compared with `==` alone | `lib::app::tests::an_invalid_window_size_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:584 |
+| A12 | a focus loop is not reported | `lib::app::tests::a_focus_loop_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:635 |
+| A13 | a GPU error is reported at every frame | `lib::app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running` | KILLED | crates/macon/src/app/tests.rs:658 |
+| A14 | a GPU error after a good frame is not reported again | `lib::app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running` | KILLED | crates/macon/src/app/tests.rs:663 |
+| A15 | a GPU error ends the application | `lib::app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running` | KILLED | crates/macon/src/app/tests.rs:659 |
+| A16 | `on_error` does not replace the default report | `lib::app::tests::a_rejected_view_is_reported_once` | KILLED | crates/macon/src/app/tests.rs:539 |
+| A16 | `on_error` does not replace the default report | `lib::app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running` | KILLED | crates/macon/src/app/tests.rs:655 |
+| A17 | the default report panics when standard error cannot be written | `lib::app::tests::a_standard_error_that_cannot_be_written_is_ignored` | KILLED | crates/macon/src/app/tests.rs:738 |
+| A18 | the title is set when it did not change | `lib::app::tests::an_unchanged_title_is_not_set_again` | KILLED | crates/macon/src/app/tests.rs:493 |
+| A19 | the title is set only once | `lib::app::tests::the_title_follows_the_state` | KILLED | crates/macon/src/app/tests.rs:480 |
+| A19 | the title is set only once | `lib::app::tests::the_title_is_computed_once_per_rebuild` | KILLED | crates/macon/src/app/tests.rs:511 |
+| A20 | the title is computed at every event | `lib::app::tests::the_title_is_computed_once_per_rebuild` | KILLED | crates/macon/src/app/tests.rs:511 |
+| A21 | `size` exchanges width and height | `lib::app::tests::size_sets_the_size_of_the_window` | KILLED | crates/macon/src/app/tests.rs:243 |
 
 ## What the first run found
 
