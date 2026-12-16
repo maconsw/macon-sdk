@@ -2,9 +2,10 @@
 //! GPU and no fonts, except in the test that says so.
 
 use std::cell::{Cell, RefCell};
+use std::io::Read;
 use std::process::{Command, Stdio};
 use std::rc::Rc;
-use std::thread;
+use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
@@ -739,6 +740,15 @@ fn the_text_of_a_platform_error_is_the_text_of_the_engine() {
 /// What a child process may need on a busy machine.
 const CHILD_LIMIT: Duration = Duration::from_secs(60);
 
+/// Reads `pipe` to its end while the process at the other end runs: one that fills a pipe waits for a reader.
+fn read(mut pipe: impl Read + Send + 'static) -> JoinHandle<String> {
+    thread::spawn(move || {
+        let mut bytes = Vec::new();
+        pipe.read_to_end(&mut bytes).expect("a readable pipe");
+        String::from_utf8_lossy(&bytes).into_owned()
+    })
+}
+
 /// Runs the test `name` of this binary in a process of its own, where [`in_child`] does the work, and returns what it
 /// wrote to standard error. An error when it is still running after `limit`, or when not exactly that test ran, did its
 /// work and passed.
@@ -752,6 +762,8 @@ fn run_child(name: &str, stderr: Stdio, limit: Duration) -> Result<String, Strin
         .stderr(stderr)
         .spawn()
         .expect("the test binary starts");
+    let stdout = child.stdout.take().map(read);
+    let stderr = child.stderr.take().map(read);
     let deadline = Instant::now() + limit;
     let mut late = false;
     while child.try_wait().expect("the state of the child").is_none() {
@@ -763,17 +775,17 @@ fn run_child(name: &str, stderr: Stdio, limit: Duration) -> Result<String, Strin
         thread::sleep(Duration::from_millis(5));
     }
 
-    let output = child.wait_with_output().expect("the output of the child");
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+    let status = child.wait().expect("the end of the child");
+    let [stdout, stderr] = [stdout, stderr]
+        .map(|reader| reader.map_or_else(String::new, |reader| reader.join().expect("the output")));
     let one_test_worked = stdout.lines().any(|line| line == "running 1 test")
         && stdout.contains("test result: ok. 1 passed; 0 failed;")
         && stdout.contains(&marker);
-    if !late && output.status.success() && one_test_worked {
+    if !late && status.success() && one_test_worked {
         return Ok(stderr);
     }
     let end = if late { "stopped" } else { "ended" };
-    Err(format!("{end}, {}\n{stdout}\n{stderr}", output.status))
+    Err(format!("{end}, {status}\n{stdout}\n{stderr}"))
 }
 
 /// With the id of the parent, the argument that tells a process that it is a child. Not an environment variable: one
@@ -807,6 +819,24 @@ fn a_child_that_does_not_finish_its_work_is_an_error() {
         missing.as_ref().is_err_and(|e| e.starts_with("ended")),
         "{missing:?}"
     );
+}
+
+/// More than a pipe holds. Without privileges that is at most 1 MiB on Linux, and less on Windows.
+const MUCH: usize = 2 << 20;
+
+#[test]
+fn a_child_that_fills_its_pipes_finishes() {
+    let much = || {
+        println!("{}", "x".repeat(MUCH));
+        eprint!("{}", "x".repeat(MUCH));
+    };
+    if in_child(much) {
+        return;
+    }
+    let name = "a_child_that_fills_its_pipes_finishes";
+    let stderr = run_child(name, Stdio::piped(), CHILD_LIMIT);
+    let start = |error: String| error.chars().take(100).collect::<String>();
+    assert_eq!(stderr.map(|text| text.len()).map_err(start), Ok(MUCH));
 }
 
 /// Two failures of an application that does not call `on_error`.

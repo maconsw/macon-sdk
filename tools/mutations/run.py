@@ -286,7 +286,7 @@ MUTANTS = [
      [(APPLICATION, "    a == b || matches!((a, b), (Surface(_), Surface(_)))",
        "    a == b || matches!((a, b), (Surface(_), _))")], [REPORT_SURFACE]),
     ("T1", "a child process that ran no test counts as a success",
-     [(APP_TESTS, "output.status.success() && one_test_worked", "output.status.success()")],
+     [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),
     ("T2", "a child process may run for ever",
      [(APP_TESTS, "        late = Instant::now() >= deadline;", "        late = Instant::now() >= deadline && false;")],
