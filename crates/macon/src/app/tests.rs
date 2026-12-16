@@ -14,7 +14,7 @@ use macon_ui::engine::display_list::DisplayList;
 use macon_ui::engine::geometry::{Point, Size};
 use macon_ui::engine::headless::{HeadlessConfig, HeadlessRunner, InputScript, TimeMode};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButton, ScrollDelta};
-use macon_ui::engine::platform::{PlatformEvent, WindowConfig};
+use macon_ui::engine::platform::{App, Context, PlatformEvent, WindowConfig};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::id::WidgetId;
 use macon_ui::layouts::LayoutError;
@@ -1670,38 +1670,81 @@ fn messages_of_the_facade_arrive_on_the_event_loop_of_the_engine() {
     assert_eq!(*received.borrow(), expected);
 }
 
-/// Runs `application` on the event loop of the engine, with an event each 100 ms. None without system fonts.
-fn run_on_the_engine<A: Ui + 'static>(
+/// A runner that shows the state of its application after each event of a script. The frames and timers that the engine
+/// adds are left out.
+struct Watched<A: Ui, F>
+where
+    A::Msg: Clone,
+{
+    runner: Runner<A>,
+    look: F,
+}
+
+impl<A: Ui, F: FnMut(&A)> App for Watched<A, F>
+where
+    A::Msg: Clone + 'static,
+{
+    fn event(&mut self, event: PlatformEvent, cx: &mut Context<'_>) {
+        use PlatformEvent::{CloseRequested, FocusChanged, Key, TextInput};
+        let scripted = matches!(
+            event,
+            Key { .. } | TextInput(_) | CloseRequested | FocusChanged(_)
+        );
+        self.runner.event(event, cx);
+        if scripted {
+            (self.look)(&self.runner.ui.app().state);
+        }
+    }
+}
+
+/// Runs `application` on the event loop of the engine, with an event each 100 ms. Returns what `look` sees after each
+/// event, up to the one that ends the application. An application that does not end gets one more event, so the list is
+/// longer than `events`. None without system fonts.
+fn run_on_the_engine<A: Ui + 'static, S>(
     application: Application<A>,
+    look: impl Fn(&A) -> S,
     events: impl IntoIterator<Item = PlatformEvent>,
-) -> Option<Result<(), engine::Error>>
+) -> Option<Vec<S>>
 where
     A::Msg: Clone + 'static,
 {
     let (_, mut runner) = parts(application);
     runner.ui = runner.ui.with_draw(false);
+    let mut seen = Vec::new();
+    let watched = Watched {
+        runner,
+        look: |state: &A| seen.push(look(state)),
+    };
     let script = (1..)
-        .zip(events)
+        .zip(
+            events
+                .into_iter()
+                .chain([PlatformEvent::FocusChanged(true)]),
+        )
         .try_fold(InputScript::new(), |script, (i, event)| {
             script.with(Duration::from_millis(100) * i, event)
         })
         .expect("a valid script");
     let config = HeadlessConfig::new(WINDOW)
         .with_time(TimeMode::Virtual)
+        .with_duration(Some(Duration::from_secs(10)))
         .with_max_events(1000);
     let ended = HeadlessRunner::new(config)
         .with_script(script)
-        .run(runner, |_| {});
+        .run(watched, |_| {});
     if let Err(engine::Error::Font(reason)) = &ended {
         println!("SKIPPED: no system fonts ({reason})");
         return None;
     }
-    Some(ended)
+    assert_eq!(ended, Ok(()));
+    Some(seen)
 }
 
-/// Only the exit of the application ends the loop, so the form has to be saved when the window closes.
+/// The first close request of the form opens its question, Ctrl+S saves, and the second one closes the window.
 #[test]
 fn the_examples_run_on_the_event_loop_of_the_engine() {
+    use screens_example::Screen::{Home, Settings};
+
     let press = |key, modifiers| PlatformEvent::key(key, ButtonState::Pressed, false, modifiers);
     let reports = Reports::default();
     let log = || {
@@ -1710,6 +1753,7 @@ fn the_examples_run_on_the_event_loop_of_the_engine() {
     };
     let form = run_on_the_engine(
         form_example::application().on_error(log()),
+        |form| (form.name.clone(), form.unsaved, form.asking),
         [
             press(Key::Named(NamedKey::Tab), NONE),
             PlatformEvent::TextInput("Ada".to_owned()),
@@ -1720,6 +1764,7 @@ fn the_examples_run_on_the_event_loop_of_the_engine() {
     );
     let screens = run_on_the_engine(
         screens_example::application().on_error(log()),
+        |screens| (screens.screen, screens.theme() == Theme::dark()),
         [
             press(character("2"), CTRL),
             press(Key::Named(NamedKey::F2), NONE),
@@ -1727,8 +1772,26 @@ fn the_examples_run_on_the_event_loop_of_the_engine() {
             PlatformEvent::CloseRequested,
         ],
     );
-    for (example, ended) in [("form", form), ("screens", screens)] {
-        assert!(matches!(ended, None | Some(Ok(()))), "{example}: {ended:?}");
-    }
+    let (Some(form), Some(screens)) = (form, screens) else {
+        return;
+    };
+    let expected = [
+        ("", false, false),
+        ("Ada", true, false),
+        ("Ada", true, true),
+        ("Ada", false, false),
+        ("Ada", false, false),
+    ];
+    assert_eq!(
+        form,
+        expected.map(|(name, unsaved, asking)| (name.to_owned(), unsaved, asking))
+    );
+    let expected = [
+        (Settings, false),
+        (Settings, true),
+        (Home, true),
+        (Home, true),
+    ];
+    assert_eq!(screens, expected);
     assert_eq!(*reports.borrow(), []);
 }
