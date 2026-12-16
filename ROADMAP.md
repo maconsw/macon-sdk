@@ -7,7 +7,7 @@ playground, and closing the engine source.
 |---|---|---|
 | P0 SDK Foundation | 0.1.0-alpha.1 | Merged, not released |
 | P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
-| P2 Application SDK | 0.1.0-alpha.3 | Started: `Application` with window, title, shortcuts, start and close messages and error reports ([plan](docs/P2-DESIGN.md)) |
+| P2 Application SDK | 0.1.0-alpha.3 | The part that needs only the SDK is done: `Application`, `screen`, and the examples. Clipboard and window options wait for macon-ui and macon-engine ([plan](docs/P2-DESIGN.md)) |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Not started |
 | P4 Advanced API | | Not started |
 | P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
@@ -40,15 +40,19 @@ Done when the old and the new API build equivalent element trees.
 Application facade, window API, themes, lifecycle, shortcuts, clipboard, errors. The `Ui` contract (`Msg`,
 `update`, `view`) stays. The vocabulary of `Ui::on_key` and `Ui::on_platform_event` is exported here.
 
-Done when Counter, Form and an application with several screens run.
+Done when Counter, Form and an application with several screens run. **Reached with P2-a3**: they are the examples
+`counter`, `form` and `screens`. Tests run all three on the test harness of macon-ui, and `form` and `screens` also on
+the event loop of the engine without a window. Nobody has used them in a real window yet. P2 stays open for the
+clipboard.
 
 - [x] Design: [docs/P2-DESIGN.md](docs/P2-DESIGN.md)
-- [ ] P2-a: SDK only.
+- [x] P2-a: SDK only.
   - [x] P2-a1: facade, errors, title.
   - [x] P2-a2: start and close messages, shortcuts.
-  - [ ] P2-a3: screens, and the examples on the facade.
-- [ ] P2-b: clipboard. Needs macon-ui, after the refactoring that is running there.
-- [ ] P2-c: window options and the theme of the system. Needs macon-engine.
+  - [x] P2-a3: screens, and the examples on the facade.
+- [ ] P2-b: clipboard. Waits for macon-ui, where it can start after the third pull request of the running refactoring
+  (U-ARCH-HARDEN).
+- [ ] P2-c: window options and the theme of the system. Waits for macon-engine.
 
 ## P3 Gallery Integration
 
@@ -81,7 +85,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [ ] CI on Windows and Linux (workflow written; first run pending)
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World and Counter examples
+- [x] Hello World, Counter, Form and Screens examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [ ] Native gallery on the SDK (P3)
 - [ ] First SDK alpha release

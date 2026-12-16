@@ -52,7 +52,8 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 These rules are for the constructors and `ElementExt`. The application facade has [its own](#application-facade).
 
 1. **Short forms only.** A constructor or a method of `ElementExt` calls public macon-ui API and nothing else. A
-   constructor takes at least what the macon-ui function behind it takes.
+   constructor takes at least what the macon-ui function behind it takes. `screen` is the one constructor that has no
+   single function behind it; [its rules](#screens) are below.
 2. **Equivalence.** `tests/equivalence` compares every one with its macon-ui form, and fails when a new one has no case.
 3. **`ElementExt` is sealed.** Only `Element` implements it, so a new method is a compatible change for implementors.
    It can still collide with a method of the same name in another trait that an application uses on `Element`; the
@@ -72,6 +73,20 @@ change.
 
 `tests/equivalence/arguments.rs` compares each form with the tree of macon-ui. Forms that do not compile today (a bare
 `.collect()` or `.into()`, a list without children where nothing names the message type) are not part of the commitment.
+
+### Screens
+
+`screen(key, content)` returns a stack without a key that fills its container, with `content` as its only child, filled
+and with the key `key`. This is a commitment, because applications write paths to widgets:
+
+| Subject | Commitment |
+|---|---|
+| Path | The returned element, then `key`, then the content. At the root: `WidgetId::from_keys([key, ..])` |
+| Identity | Two screens with different keys at the same place share no state. A screen that leaves the view is forgotten |
+| Size | The content has the rectangle of the container. Its own width and height are replaced, its limits are not |
+| Key of the content | Replaced by `key` |
+
+`tests/screen.rs` checks this with the behaviour of macon-ui, and shows that the two obvious forms without `screen` fail.
 
 ### Application facade
 
@@ -100,6 +115,8 @@ change.
    `on_close` sends it: what `Clone` of the message type allocates, so nothing for a message without owned data and
    one allocation for a `String` with text. `on_start` sends its message without a copy. A failure that starts costs one
    copy of the error, which is kept to recognise it when it comes again, and what the report allocates.
+   `screen` costs what one more key in the path of a widget costs in macon-ui, which copies these paths at almost every
+   event: [the numbers](docs/P2-DESIGN.md#budget). An application without it pays nothing.
    `tools/allocations` counts all of this except the start message, whose copies a test in `src/app/tests.rs` counts, and
    the default report.
 

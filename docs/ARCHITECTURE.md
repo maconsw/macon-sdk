@@ -65,6 +65,15 @@ state           the `Ui` of the application
 
 `run(WindowConfig, app)` does not use the facade. It calls `run` of macon-ui and converts the error.
 
+## Screens
+
+macon-ui keeps the state of a widget (focus, caret, scroll position) under the path to it, made of keys and positions.
+The root has the empty path, and its key is ignored. So two roots of one shape are the same widgets to macon-ui, also
+when their keys differ.
+
+`screen(key, content)` is an unkeyed stack with the keyed content in it. The key is then always below the root, and
+macon-ui itself drops the state of the old screen. The SDK keeps no list of screens and remembers nothing about them.
+
 ## Names
 
 The crates.io name `macon` belongs to an unrelated crate (a builder macro generator), so the package is
@@ -80,16 +89,16 @@ solves it.
 | `crates/macon/src/app/application.rs` | `Application`, with the shell and the runner behind it |
 | `crates/macon/src/app/error.rs` | `Error` |
 | `crates/macon/src/app/tests.rs` | Unit tests of the facade, whose parts are private |
-| `crates/macon/src/constructors.rs` | `column`, `row`, `label` and the other free constructors |
+| `crates/macon/src/constructors.rs` | `column`, `row`, `label` and the other free constructors, and `screen` |
 | `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
 | `crates/macon/src/theme.rs` | `Theme`, text roles, button tones |
 | `crates/macon/src/widgets.rs` | `Element` and widget descriptions |
 | `crates/macon/src/prelude.rs` | The subset almost every application needs |
 | `crates/macon/examples/` | Applications that use only `macon` |
-| `crates/macon/tests/` | Type identity, the `Ui` contract, the equivalence of the fluent API with macon-ui, and the policy rules the compiler cannot check |
+| `crates/macon/tests/` | Type identity, the `Ui` contract, the equivalence of the fluent API with macon-ui, the identity of screens, the examples, and the policy rules the compiler cannot check |
 | `tools/mutations/` | Deliberate mistakes that the tests have to catch ([MUTATIONS.md](MUTATIONS.md)) |
-| `tools/allocations/` | Counts the heap allocations of the facade. Outside the workspace, so that the counting allocator (`stats_alloc`) is not a dependency of the SDK ([results](P2-DESIGN.md#budget)) |
+| `tools/allocations/` | Counts the heap allocations of the facade and of `screen`. Outside the workspace, so that the counting allocator (`stats_alloc`) is not a dependency of the SDK ([results](P2-DESIGN.md#budget)) |
 
 ## Engine types in the public API
 
