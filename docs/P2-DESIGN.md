@@ -593,10 +593,10 @@ Not checked: real keyboards and their layouts, and the close button of a real wi
 
 | Subject | Plan | Now, and why |
 |---|---|---|
-| What the next screen inherits | Focus tested, caret and scroll position inferred | The scroll position is tested too. The caret was not looked at by itself |
+| What the next screen inherits | Focus tested, caret and scroll position inferred | All three are tested, with and without `screen`. The caret moves to the next screen without it, and starts at the end of the text with it |
 | "The same rectangles" as the content as root | Without a limit | Except for `min_size` and `max_size` on the content: the root ignores its own (layouts.rs, rules of `layout`), the content of a screen is not the root. Documented and tested |
 | Key of the content | Not mentioned | `screen` replaces it, as it replaces the size |
-| Leaving a screen | Not mentioned | The state of its widgets is dropped. A screen that comes back starts without a focus and at the top |
+| Leaving a screen | Not mentioned | The state of its widgets is dropped. A screen that comes back starts without a focus, at the top, and with each caret at the end of its text |
 | `cx.focus` "needs the path with the key" | No name to write the path with | `WidgetId` is exported in `macon::app`. An application could not name the argument of `UiCx::focus` before. Not in the prelude |
 | Cost | Not mentioned | With the form of the counter, 1 to 6 allocations more for each input event, 5 for a frame without changes and 48 for one with a rebuild, see [Budget](#budget) |
 | State of `form` | `saved`, false at the start | `unsaved`, false at the start. With `saved`, closing a form that nobody touched would ask about its changes |

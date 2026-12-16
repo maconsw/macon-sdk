@@ -130,6 +130,41 @@ fn screen_keeps_the_focus_and_the_scroll_position_apart() {
     assert_eq!(ui.app().one, "a");
 }
 
+/// Puts the caret of the first screen inside its text, and types a digit. Then it goes to the second screen and back,
+/// gives the field there the focus without a click, which would move the caret, and types another digit each time. The
+/// texts of both screens at the end.
+fn type_on_both_screens(wrap: Wrap) -> [String; 2] {
+    let mut ui = Pages::start(wrap);
+    ui.app_mut().two = "xyz".to_owned();
+    let field = find(&ui, "field");
+    ui.click(&field).type_text("abc");
+    ui.press("Home").press("Right").type_text("1");
+    assert_eq!(ui.app().one, "a1bc", "the caret is not inside the text");
+    for (screen, digit) in [("two", "2"), ("one", "3")] {
+        ui.post([Msg::Go(screen)]);
+        let field = find(&ui, "field");
+        ui.post([Msg::GoAndFocus(screen, field)]).type_text(digit);
+    }
+    [ui.app().one.clone(), ui.app().two.clone()]
+}
+
+#[test]
+fn without_screen_the_next_screen_inherits_the_caret() {
+    let forms: [(&str, Wrap); 2] = [
+        ("no key", |_, content| content),
+        ("a key on the root", |key, content| content.with_key(key)),
+    ];
+    for (what, wrap) in forms {
+        assert_eq!(type_on_both_screens(wrap), ["a1b3c", "xy2z"], "{what}");
+    }
+}
+
+/// The caret of a screen that comes back is at the end of the text, like the one of a new screen.
+#[test]
+fn screen_keeps_the_caret_apart() {
+    assert_eq!(type_on_both_screens(screen), ["a1bc3", "xyz2"]);
+}
+
 /// The same screen in the next view is the same one.
 #[test]
 fn a_screen_that_stays_keeps_its_focus() {

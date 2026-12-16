@@ -279,8 +279,9 @@ pub fn textarea<Msg>(
 ///
 /// # Leaving a screen
 ///
-/// A screen that is not in the view any more is forgotten. When it comes back, nothing in it has the focus and its
-/// lists are at the top. Texts and choices stay, because they are in the state of the application.
+/// A screen that is not in the view any more is forgotten. When it comes back, nothing in it has the focus, its lists
+/// are at the top and the caret of a field is at the end of the text. Texts and choices stay, because they are in the
+/// state of the application.
 pub fn screen<Msg>(key: impl Into<Key>, content: Element<Msg>) -> Element<Msg> {
     // On the outer element the key would be lost whenever that is the root.
     Element::stack(vec![content.fill().with_key(key)]).fill()
