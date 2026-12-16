@@ -963,6 +963,43 @@ fn the_start_message_is_sent_when_the_application_handles_the_event() {
     assert_eq!(stage.received(), [Order::Start]);
 }
 
+/// Records the sizes of the window and the messages, in one list.
+struct Arrivals {
+    /// What `on_platform_event` answers.
+    answer: EventFlow,
+    seen: Vec<&'static str>,
+}
+
+impl Ui for Arrivals {
+    type Msg = &'static str;
+
+    fn update(&mut self, msg: &'static str) {
+        self.seen.push(msg);
+    }
+
+    fn view(&self) -> Element<&'static str> {
+        Element::label("")
+    }
+
+    fn on_platform_event(&mut self, event: &PlatformEvent, _: &mut UiCx<'_>) -> EventFlow {
+        if matches!(event, PlatformEvent::Resized { .. }) {
+            self.seen.push("size");
+        }
+        self.answer
+    }
+}
+
+#[test]
+fn the_application_sees_the_first_size_before_the_start_message() {
+    for answer in [EventFlow::Continue, EventFlow::Handled] {
+        let seen = Vec::new();
+        let application = Application::new("Arrivals", Arrivals { answer, seen });
+        let mut stage = Stage::of(application.on_start("start"));
+        stage.deliver(resized(WINDOW));
+        assert_eq!(stage.state().seen, ["size", "start"], "{answer:?}");
+    }
+}
+
 #[test]
 fn the_start_message_can_end_the_application() {
     let mut stage = Stage::of(editor().on_start(Order::Quit));
