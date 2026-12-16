@@ -206,10 +206,10 @@ pub(super) struct Runner<A: Ui> {
     /// How many views were built when the title was computed last.
     titled_views: usize,
     report: Report,
-    /// The failures that were reported and are not over.
-    frame_error: Option<UiError>,
-    settle_error: Option<UiError>,
-    gpu_error: Option<engine::Error>,
+    /// The failures that started and are not over.
+    frame_error: Option<Error>,
+    settle_error: Option<Error>,
+    gpu_error: Option<Error>,
     /// The engine said that the current frame is not a good one.
     frame_failed: bool,
 }
@@ -219,10 +219,10 @@ where
     A::Msg: Clone + 'static,
 {
     pub(super) fn handle(&mut self, event: PlatformEvent, window: &mut impl Window) {
-        let gpu_error = self.new_gpu_error(&event);
+        let gpu_failed = self.keep_gpu_error(&event);
         self.ui.handle(event, window.host());
         self.update_title(window);
-        self.report_failures(gpu_error);
+        self.report_failures(gpu_failed);
     }
 
     fn update_title(&mut self, window: &mut impl Window) {
@@ -241,47 +241,49 @@ where
         }
     }
 
-    fn report_failures(&mut self, gpu_error: Option<engine::Error>) {
-        let frame_error = new_failure(&mut self.frame_error, self.ui.last_error());
-        let settle_error = new_failure(&mut self.settle_error, self.ui.settle_error());
-        let failures = [
-            gpu_error.map(Error::Platform),
-            frame_error.map(Error::View),
-            settle_error.map(Error::View),
-        ];
-        for failure in failures.into_iter().flatten() {
-            (self.report)(&failure);
+    fn report_failures(&mut self, gpu_failed: bool) {
+        let frame_failed = keep_view_error(&mut self.frame_error, self.ui.last_error());
+        let settle_failed = keep_view_error(&mut self.settle_error, self.ui.settle_error());
+        for (started, error) in [
+            (gpu_failed, &self.gpu_error),
+            (frame_failed, &self.frame_error),
+            (settle_failed, &self.settle_error),
+        ] {
+            if started && let Some(error) = error {
+                (self.report)(error);
+            }
         }
     }
 
-    /// The GPU error in `event`, unless it was reported and no frame was good since.
+    /// Keeps the GPU error in `event`. True when it starts, and not when no frame was good since the same one.
     ///
     /// The engine sends the outcome of a frame right after it, and sends nothing when the frame is drawn and shown. So a
     /// frame was good when the next one starts and no outcome came in between. The others do not end an error: a frame
     /// that has to be drawn again, or with parts missing, or not shown because the window is hidden.
-    fn new_gpu_error(&mut self, event: &PlatformEvent) -> Option<engine::Error> {
+    fn keep_gpu_error(&mut self, event: &PlatformEvent) -> bool {
         match event {
             PlatformEvent::RedrawRequested => {
                 if !self.frame_failed {
                     self.gpu_error = None;
                 }
                 self.frame_failed = false;
-                None
+                false
             }
             PlatformEvent::Frame(FrameOutcome::GpuError(error)) => {
                 self.frame_failed = true;
-                let current = self.gpu_error.as_ref();
-                if current.is_some_and(|current| is_same_gpu_error(current, error)) {
-                    return None;
+                if let Some(Error::Platform(current)) = &self.gpu_error
+                    && is_same_gpu_error(current, error)
+                {
+                    return false;
                 }
-                self.gpu_error = Some(error.clone());
-                self.gpu_error.clone()
+                self.gpu_error = Some(Error::Platform(error.clone()));
+                true
             }
             PlatformEvent::Frame(outcome) => {
                 self.frame_failed = *outcome != FrameOutcome::Success { presented: true };
-                None
+                false
             }
-            _ => None,
+            _ => false,
         }
     }
 }
@@ -295,14 +297,14 @@ where
     }
 }
 
-/// Keeps `now` as the current failure. Returns it when it was not the current one already.
-fn new_failure(current: &mut Option<UiError>, now: Option<&UiError>) -> Option<UiError> {
+/// Keeps `now` as the current failure. True when it starts, and not when it was the current one already.
+fn keep_view_error(current: &mut Option<Error>, now: Option<&UiError>) -> bool {
     match (&*current, now) {
-        (None, None) => None,
-        (Some(current), Some(now)) if is_same_failure(current, now) => None,
+        (None, None) => false,
+        (Some(Error::View(current)), Some(now)) if is_same_view_error(current, now) => false,
         _ => {
-            *current = now.cloned();
-            now.cloned()
+            *current = now.cloned().map(Error::View);
+            current.is_some()
         }
     }
 }
@@ -314,7 +316,7 @@ fn is_same_gpu_error(a: &engine::Error, b: &engine::Error) -> bool {
 }
 
 /// An invalid window size is one failure whatever the size: a size of NaN is not even equal to itself.
-fn is_same_failure(a: &UiError, b: &UiError) -> bool {
+fn is_same_view_error(a: &UiError, b: &UiError) -> bool {
     let invalid_size =
         |error: &UiError| matches!(error, UiError::Layout(LayoutError::InvalidViewport(_)));
     a == b || (invalid_size(a) && invalid_size(b))

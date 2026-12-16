@@ -439,25 +439,31 @@ has to be added there.
   allocator compares both sides and fails on a difference.
 - With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: one per bound Ctrl+letter on an
   unbound Ctrl+letter, until M4.
+- A failure that starts: one copy of the error, plus what the function given to `on_error` allocates. The same failure
+  again: nothing.
 - A counting allocator needs `unsafe`, and no code of this repository may contain it. The counter takes the allocator from
   `stats_alloc` (MIT, no dependencies, exact version), in a crate of its own outside the workspace, so that it is not a
   dependency of the SDK.
 
 Measured for P2-a1 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
-not counted, and each round of the facade has to be within the budget of the same round of the bare `UiApp`.
+not counted, and each round of the facade has to be exactly on the budget of the same round of the bare `UiApp`.
 
 | Event | Bare | Facade | With `.title(..)` |
 |---|---|---|---|
 | Pointer move | 2 | 2 | 2 |
-| Plain key | 16 | 16 | 16 |
-| Text | 20 or 21 | 20 or 21 | 20 or 21 |
+| Plain key | 15 | 15 | 15 |
+| Text | 19 or 20 | 19 or 20 | 19 or 20 |
 | Frame with rebuild | 146 | 146 | 147 |
 | Frame without changes | 28 | 28 | 28 |
+| Frame with a newly rejected view | 46 | 47 | 48 |
 | Frame with a view that was already rejected | 46 | 46 | 47 |
+| New GPU error | 2 | 3 | 3 |
+| GPU error that was already reported | 2 | 2 | 2 |
 | Resize | 2 | 2 | 2 |
 
-The one allocation more is the `String` of the title function. The numbers differ from section 6 because the form is
-another one.
+The one allocation more with `.title(..)` is the `String` of the title function. The one of a new failure is the copy of
+the error: the key of a duplicate key, the text of a GPU error. The function given to `on_error` allocates nothing here,
+and the default report was not measured. The numbers differ from section 6 because the form is another one.
 
 ## 8. Questions for the project owner
 
@@ -515,7 +521,8 @@ another one.
 | Text of a view error | "the window keeps the last good frame" for every rejected view | Only for a view or a window size that was rejected. After a paint error macon-ui shows an **empty** frame (`list_or_empty`, app.rs:1729), so the sentence would be wrong |
 | English texts | "for the common cases" | Duplicate key and invalid window size. The other view errors (clip groups, canvas) need widgets that the SDK does not export; they keep the Vietnamese text of macon-ui until M3 |
 | Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
-| GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an error in between |
+| GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24) |
+| Cost of a failure | Not mentioned | One copy of the error, see [Budget](#budget) |
 | First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first frame |
 | `Error::source` | Not mentioned | Returns nothing, because the text already contains the error of the layer below |
 | Shell | Adds shortcuts and messages | Only forwards, until P2-a2 |

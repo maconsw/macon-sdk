@@ -1,16 +1,20 @@
 //! Heap allocations per event: the `UiApp` of macon-ui alone against the runner of `Application` around it.
 //!
-//! Prints the table of docs/P2-DESIGN.md, and fails when the facade allocates more than its budget: nothing, or, with
-//! `Application::title`, what the title function allocates. How to run it: `Cargo.toml`.
+//! Prints the table of docs/P2-DESIGN.md, and fails when the facade is not exactly on its budget: nothing, except one
+//! copy of an error when a failure starts and, with `Application::title`, what the title function allocates. The
+//! function given to `on_error` allocates nothing here. How to run it: `Cargo.toml`.
 
 use std::alloc::System;
+use std::cell::Cell;
 use std::process::ExitCode;
+use std::rc::Rc;
 
-use macon_ui::app::{UiApp, UiHost};
+use macon_ui::app::{UiApp, UiError, UiHost};
 use macon_ui::components::Element;
 use macon_ui::engine::geometry::{Point, Size};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey};
 use macon_ui::engine::platform::PlatformEvent;
+use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::runtime::Ui;
 use macon_ui::testing::FakeHost;
 use macon_ui::widgets::text_input::TextInput;
@@ -113,16 +117,49 @@ impl Side {
     }
 }
 
+const REBUILD: &str = "Frame with rebuild";
+const NEWLY_REJECTED: &str = "Frame with a newly rejected view";
+const STILL_REJECTED: &str = "Frame with a view that was already rejected";
+const NEW_GPU_ERROR: &str = "New GPU error";
+
 /// The measured events, in the order of a round.
-const EVENTS: [&str; 7] = [
+const EVENTS: [&str; 10] = [
     "Pointer move",
     "Plain key",
     "Text",
-    "Frame with rebuild",
+    REBUILD,
     "Frame without changes",
-    "Frame with a view that was already rejected",
+    NEWLY_REJECTED,
+    STILL_REJECTED,
+    NEW_GPU_ERROR,
+    "GPU error that was already reported",
     "Resize",
 ];
+
+/// The failures that start in a round: a rejected view and a GPU error.
+const FAILURES: usize = 2;
+
+fn gpu_error() -> engine::Error {
+    engine::Error::Device("GPU device lost: Unknown: the driver was updated".to_owned())
+}
+
+fn view_error() -> UiError {
+    let mut ui = UiApp::new(Form {
+        rejected: true,
+        ..Form::default()
+    });
+    let mut host = FakeHost::default();
+    let size = Size::new(400.0, 300.0);
+    ui.handle(
+        PlatformEvent::Resized {
+            size,
+            scale_factor: 1.0,
+        },
+        &mut host,
+    );
+    ui.handle(PlatformEvent::RedrawRequested, &mut host);
+    ui.last_error().expect("the view is rejected").clone()
+}
 
 /// Rounds before the counts: buffers that are kept between events have their size by then.
 const WARM_UP: usize = 8;
@@ -140,7 +177,9 @@ fn measure(mut side: Side) -> Vec<[usize; EVENTS.len()]> {
     };
 
     let mut deliver = |side: &mut Side, event: PlatformEvent| {
-        let (allocations, ()) = count(|| side.handle(event.clone(), &mut window));
+        // The engine gives the event away, so the copy for the fake window is not part of the cost.
+        let delivered = event.clone();
+        let (allocations, ()) = count(|| side.handle(delivered, &mut window));
         window.0.end_event(&event);
         allocations
     };
@@ -168,38 +207,64 @@ fn measure(mut side: Side) -> Vec<[usize; EVENTS.len()]> {
         let unchanged = deliver(&mut side, PlatformEvent::RedrawRequested);
 
         side.state().rejected = true;
-        deliver(&mut side, PlatformEvent::RedrawRequested);
+        let newly_rejected = deliver(&mut side, PlatformEvent::RedrawRequested);
         side.state();
-        let rejected = deliver(&mut side, PlatformEvent::RedrawRequested);
+        let still_rejected = deliver(&mut side, PlatformEvent::RedrawRequested);
         side.state().rejected = false;
+
+        // Two frames that the GPU fails, then a good one.
+        let mut gpu_errors = [0; 2];
+        for allocations in &mut gpu_errors {
+            deliver(&mut side, PlatformEvent::RedrawRequested);
+            let failed = PlatformEvent::Frame(FrameOutcome::GpuError(gpu_error()));
+            *allocations = deliver(&mut side, failed);
+        }
+        let [new_gpu_error, same_gpu_error] = gpu_errors;
         deliver(&mut side, PlatformEvent::RedrawRequested);
 
         let resize = deliver(&mut side, size(400.0 + shift));
         rounds.push([
-            pointer, plain_key, text, rebuild, unchanged, rejected, resize,
+            pointer,
+            plain_key,
+            text,
+            rebuild,
+            unchanged,
+            newly_rejected,
+            still_rejected,
+            new_gpu_error,
+            same_gpu_error,
+            resize,
         ]);
     }
     rounds.split_off(WARM_UP)
 }
 
-fn facade(titled: bool) -> Side {
-    let mut application = Application::new("Form", Form::default()).on_error(|_: &Error| {});
+fn measure_facade(titled: bool) -> Vec<[usize; EVENTS.len()]> {
+    let reports = Rc::new(Cell::new(0));
+    let counter = Rc::clone(&reports);
+    let mut application = Application::new("Form", Form::default())
+        .on_error(move |_: &Error| counter.set(counter.get() + 1));
     if titled {
         application = application.title(title);
     }
-    Side::Facade(Box::new(application.into_parts().1))
+    let rounds = measure(Side::Facade(Box::new(application.into_parts().1)));
+    assert_eq!(reports.get(), FAILURES * (WARM_UP + ROUNDS), "reports");
+    rounds
 }
 
 fn main() -> ExitCode {
     let bare = measure(Side::Bare(Box::new(UiApp::new(Form::default()))));
-    let plain = measure(facade(false));
-    let titled = measure(facade(true));
+    let plain = measure_facade(false);
+    let titled = measure_facade(true);
     let form = Form {
         name: "a".to_owned(),
         saved: 1,
         ..Form::default()
     };
     let (title_cost, _) = count(|| title(&form));
+    let (view_error, gpu_error) = (view_error(), gpu_error());
+    let (view_error_cost, _) = count(|| view_error.clone());
+    let (gpu_error_cost, _) = count(|| gpu_error.clone());
 
     println!("| Event | Bare | Facade | With `.title(..)` |\n|---|---|---|---|");
     let mut over = false;
@@ -218,24 +283,28 @@ fn main() -> ExitCode {
             shown(&titled)
         );
 
+        // A failure that starts is kept, to recognise it when it comes again.
+        let kept = match *name {
+            NEWLY_REJECTED => view_error_cost,
+            NEW_GPU_ERROR => gpu_error_cost,
+            _ => 0,
+        };
         // A view was built, so the title is computed.
-        let builds = matches!(
-            *name,
-            "Frame with rebuild" | "Frame with a view that was already rejected"
-        );
-        let allowed = if builds { title_cost } else { 0 };
+        let builds = matches!(*name, REBUILD | NEWLY_REJECTED | STILL_REJECTED);
+        let with_title = kept + if builds { title_cost } else { 0 };
         over |= bare
             .iter()
             .zip(&plain)
-            .any(|(bare, plain)| plain[event] != bare[event]);
+            .any(|(bare, plain)| plain[event] != bare[event] + kept);
         over |= bare
             .iter()
             .zip(&titled)
-            .any(|(bare, titled)| titled[event] != bare[event] + allowed);
+            .any(|(bare, titled)| titled[event] != bare[event] + with_title);
     }
     println!("\nOne call of the title function: {title_cost}");
+    println!("One copy of the view error: {view_error_cost}, of the GPU error: {gpu_error_cost}");
     if over {
-        eprintln!("the facade is over its budget");
+        eprintln!("the facade is not on its budget");
         return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS

@@ -91,8 +91,9 @@ change.
    hold upstream errors, so an incompatible change of those is one of the SDK. The texts are not API.
 7. **Failures are not silent.** What does not end the application is reported once, when it starts. The SDK does not
    panic because of a mistake of the application and does not catch panics.
-8. **Free when unused.** An event costs no allocation more than in macon-ui alone; an option costs what its closure
-   allocates. `tools/allocations` counts it.
+8. **Free when unused.** An event without a new failure costs no allocation more than in macon-ui alone; an option costs
+   what its closure allocates. A failure that starts costs one copy of the error, which is kept to recognise it when it
+   comes again, and what the report allocates. `tools/allocations` counts all of this except the default report.
 
 ## Upstream pins
 
