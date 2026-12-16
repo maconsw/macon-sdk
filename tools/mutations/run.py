@@ -289,7 +289,7 @@ MUTANTS = [
      [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),
     ("T2", "a child process may run for ever",
-     [(APP_TESTS, "        late = Instant::now() >= deadline;", "        late = Instant::now() >= deadline && false;")],
+     [(APP_TESTS, "let late = Instant::now() >= deadline;", "let late = Instant::now() >= deadline && false;")],
      [CHILD]),
 ]
 
