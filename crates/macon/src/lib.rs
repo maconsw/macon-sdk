@@ -1,0 +1,63 @@
+//! Macon SDK: the entry point for building native applications with Macon.
+//!
+//! An application implements [`Ui`](app::Ui) (state, `Msg`, `update`, `view`) and hands it to
+//! [`run`](app::run). Everything the quick start needs is in the [`prelude`]:
+//!
+//! ```no_run
+//! use macon::prelude::*;
+//!
+//! #[derive(Clone)]
+//! enum Msg {
+//!     Increment,
+//! }
+//!
+//! struct Counter {
+//!     count: u32,
+//! }
+//!
+//! impl Ui for Counter {
+//!     type Msg = Msg;
+//!
+//!     fn update(&mut self, msg: Msg) {
+//!         match msg {
+//!             Msg::Increment => self.count += 1,
+//!         }
+//!     }
+//!
+//!     fn view(&self) -> Element<Msg> {
+//!         Element::column(vec![
+//!             Element::label(format!("Count: {}", self.count)).text_role(TextRole::Title),
+//!             Element::button("Increment", Msg::Increment)
+//!                 .tone(Tone::Primary)
+//!                 .with_key("increment"),
+//!         ])
+//!         .padding(Insets::all(16.0))
+//!         .gap(8.0)
+//!     }
+//! }
+//!
+//! fn main() -> Result<(), macon::Error> {
+//!     run(
+//!         WindowConfig::new("Counter", Size::new(480.0, 320.0)),
+//!         Counter { count: 0 },
+//!     )
+//! }
+//! ```
+//!
+//! The SDK re-exports items of `macon-ui` one by one; it does not wrap or copy them, so every type here is
+//! the same type as upstream. The rules are in `API-POLICY.md` at the root of the repository.
+
+pub mod app;
+pub mod layout;
+pub mod prelude;
+pub mod theme;
+pub mod widgets;
+
+// At the root because `main` almost always names it, and kept out of the prelude because a glob import of
+// something called `Error` is easy to confuse with the application's own error type.
+pub use app::Error;
+
+// Compiles the Rust blocks of README.md as doc tests, so the published quick start cannot drift from the API.
+#[cfg(doctest)]
+#[doc = include_str!("../../../README.md")]
+struct ReadmeDoctests;
