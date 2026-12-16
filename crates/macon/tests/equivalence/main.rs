@@ -4,6 +4,7 @@
 //! builders. Both run in the macon-ui test harness (no GPU, no fonts) and must give the same layout, the same
 //! display list and the same reachable widgets. `docs/FLUENT-GAP.md` explains the choice of what to compare.
 
+mod arguments;
 mod builders;
 mod constructors;
 mod random;

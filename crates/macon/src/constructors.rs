@@ -1,7 +1,42 @@
-//! Free functions that build an [`Element`]: `column(vec![label("Name"), ..])`.
+//! Free functions that build an [`Element`]: `column([label("Name"), ..])`.
 //!
 //! Each one is a constructor of macon-ui under a shorter name and returns the same element. They are all in the
 //! [`prelude`](crate::prelude).
+//!
+//! # Children
+//!
+//! [`column()`], [`row`], [`stack`] and [`panel`] take their children as an array, a `Vec` or any other
+//! [`IntoIterator`] of elements, and keep their order:
+//!
+//! ```
+//! use macon::prelude::*;
+//!
+//! let names = [String::from("Ada"), String::from("Grace")];
+//!
+//! let array: Element<()> = column([label("Ada"), label("Grace")]);
+//! let vector: Element<()> = column(vec![label("Ada"), label("Grace")]);
+//! let iterator: Element<()> = column(names.iter().map(label));
+//! assert_eq!(array, vector);
+//! assert_eq!(array, iterator);
+//! ```
+//!
+//! An iterator goes in as it is. With `.collect()` at its end, the compiler cannot tell what to collect into:
+//!
+//! ```compile_fail,E0283
+//! use macon::prelude::*;
+//!
+//! let names: Element<()> = column(["Ada", "Grace"].into_iter().map(label).collect());
+//! ```
+//!
+//! A list without children says nothing about the message type, so that has to come from the context, as it does in
+//! `view`:
+//!
+//! ```
+//! use macon::prelude::*;
+//!
+//! let nothing: Element<()> = row([]);
+//! assert!(nothing.children().is_empty());
+//! ```
 
 use crate::widgets::{Element, TextArea, TextInput};
 
@@ -12,12 +47,12 @@ use crate::widgets::{Element, TextArea, TextInput};
 /// ```
 /// use macon::prelude::*;
 ///
-/// let form: Element<()> = column(vec![label("Name"), label("Email")]).gap(8.0);
+/// let form: Element<()> = column([label("Name"), label("Email")]).gap(8.0);
 /// assert_eq!(form.children().len(), 2);
 /// assert_eq!(form, Element::column(vec![Element::label("Name"), Element::label("Email")]).gap(8.0));
 /// ```
-pub fn column<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
-    Element::column(children)
+pub fn column<Msg>(children: impl IntoIterator<Item = Element<Msg>>) -> Element<Msg> {
+    Element::column(children.into_iter().collect())
 }
 
 /// Children from left to right.
@@ -27,11 +62,11 @@ pub fn column<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
 /// ```
 /// use macon::prelude::*;
 ///
-/// let toolbar: Element<()> = row(vec![label("File"), label("Edit")]);
+/// let toolbar: Element<()> = row([label("File"), label("Edit")]);
 /// assert_eq!(toolbar, Element::row(vec![Element::label("File"), Element::label("Edit")]));
 /// ```
-pub fn row<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
-    Element::row(children)
+pub fn row<Msg>(children: impl IntoIterator<Item = Element<Msg>>) -> Element<Msg> {
+    Element::row(children.into_iter().collect())
 }
 
 /// Children on top of each other, the last one in front.
@@ -41,11 +76,11 @@ pub fn row<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
 /// ```
 /// use macon::prelude::*;
 ///
-/// let badge: Element<()> = stack(vec![label("Inbox"), label("3")]);
+/// let badge: Element<()> = stack([label("Inbox"), label("3")]);
 /// assert_eq!(badge, Element::stack(vec![Element::label("Inbox"), Element::label("3")]));
 /// ```
-pub fn stack<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
-    Element::stack(children)
+pub fn stack<Msg>(children: impl IntoIterator<Item = Element<Msg>>) -> Element<Msg> {
+    Element::stack(children.into_iter().collect())
 }
 
 /// Children from top to bottom on a surface of the theme, with a default padding.
@@ -55,11 +90,11 @@ pub fn stack<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
 /// ```
 /// use macon::prelude::*;
 ///
-/// let card: Element<()> = panel(vec![label("Total"), label("42")]);
+/// let card: Element<()> = panel([label("Total"), label("42")]);
 /// assert_eq!(card, Element::panel(vec![Element::label("Total"), Element::label("42")]));
 /// ```
-pub fn panel<Msg>(children: Vec<Element<Msg>>) -> Element<Msg> {
-    Element::panel(children)
+pub fn panel<Msg>(children: impl IntoIterator<Item = Element<Msg>>) -> Element<Msg> {
+    Element::panel(children.into_iter().collect())
 }
 
 /// A piece of text.

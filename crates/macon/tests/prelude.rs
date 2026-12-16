@@ -1,5 +1,5 @@
 //! Every name of the prelude resolves and has a reason to be there. The names of upstream items are those items
-//! themselves, not copies; the constructors have the signatures of the upstream constructors.
+//! themselves, not copies; the constructors can stand in for the upstream constructors.
 
 use macon::prelude;
 use macon_ui::engine;
@@ -80,20 +80,28 @@ fn every_prelude_name_is_the_item_it_stands_for() {
         prelude::run::<Probe>;
     checked.push("run");
 
-    // Both sides coerce to the same function pointer type, so the signatures agree.
+    // Both sides coerce to the same function pointer type, so the SDK accepts what upstream accepts.
     type Tree = prelude::Element<u8>;
-    macro_rules! same_signature {
+    macro_rules! accepts_the_same {
         ($name:ident, $ty:ty) => {{
             let _: [$ty; 2] = [prelude::$name, macon_ui::components::Element::$name];
             checked.push(stringify!($name));
         }};
     }
-    same_signature!(column, fn(Vec<Tree>) -> Tree);
-    same_signature!(row, fn(Vec<Tree>) -> Tree);
-    same_signature!(stack, fn(Vec<Tree>) -> Tree);
-    same_signature!(panel, fn(Vec<Tree>) -> Tree);
-    same_signature!(label, fn(String) -> Tree);
-    same_signature!(button, fn(String, u8) -> Tree);
+    accepts_the_same!(column, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(row, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(stack, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(panel, fn(Vec<Tree>) -> Tree);
+    accepts_the_same!(label, fn(String) -> Tree);
+    accepts_the_same!(button, fn(String, u8) -> Tree);
+
+    // Containers accept more than upstream: an array, or anything else with elements in it.
+    let _: [fn([Tree; 2]) -> Tree; 4] = [
+        prelude::column,
+        prelude::row,
+        prelude::stack,
+        prelude::panel,
+    ];
 
     // These two also wrap the description of the widget, so they take the arguments of its constructor.
     type Field = fn(&'static str, fn(String) -> u8) -> Tree;

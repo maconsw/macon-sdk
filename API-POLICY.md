@@ -49,7 +49,7 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 ## Additions of the SDK
 
 1. **Short forms only.** A constructor or a method of `ElementExt` calls public macon-ui API and nothing else. A
-   constructor takes what the macon-ui function behind it takes.
+   constructor takes at least what the macon-ui function behind it takes.
 2. **Equivalence.** `tests/equivalence` compares every one with its macon-ui form, and fails when a new one has no case.
 3. **`ElementExt` is sealed.** Only `Element` implements it, so a new method is a compatible change for implementors.
    It can still collide with a method of the same name in another trait that an application uses on `Element`; the
@@ -59,6 +59,16 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 
 Examples use only `macon`. The compiler would not object to more, because examples share the dependencies of the
 package, so `tests/policy.rs` checks it.
+
+### Children
+
+`column`, `row`, `stack` and `panel` take `impl IntoIterator<Item = Element<Msg>>`, where macon-ui takes a `Vec`. That
+is a commitment: an array, a `Vec` and an iterator of elements stay accepted, in their order, and a constructor added
+later that takes a list of children takes it in the same way. Going back to one collection type is an incompatible
+change.
+
+`tests/equivalence/arguments.rs` compares each form with the tree of macon-ui. Forms that do not compile today (a bare
+`.collect()` or `.into()`, a list without children where nothing names the message type) are not part of the commitment.
 
 ## Upstream pins
 

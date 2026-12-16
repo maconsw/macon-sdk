@@ -10,6 +10,7 @@ Upstream: the same commits as 0.1.0-alpha.1.
 ### Added
 
 - `macon::constructors`: `column`, `row`, `stack`, `panel`, `label`, `button`, `input` and `textarea`.
+  Those with children take an array, a `Vec` or any other `IntoIterator` of elements: `column([label("a"), row([])])`.
 - `macon::fluent::ElementExt`: methods of `Element` for text roles (`headline`, `title`, `body`, `caption`, `mono`),
   button tones (`primary`, `secondary`, `danger`, `ghost`) and layout (`size`, `fill_width`, `fill_height`,
   `padding_xy`, `align_center`, `justify_center`, `justify_between`).

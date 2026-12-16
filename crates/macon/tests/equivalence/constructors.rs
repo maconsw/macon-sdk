@@ -55,7 +55,12 @@ impl Kind {
     }
 
     /// Containers take `children`, the other kinds take `text`.
-    pub fn build(self, api: Api, text: &str, children: Vec<Element<Msg>>) -> Element<Msg> {
+    pub fn build(
+        self,
+        api: Api,
+        text: &str,
+        children: impl IntoIterator<Item = Element<Msg>>,
+    ) -> Element<Msg> {
         match (api, self) {
             (Api::Sdk, Self::Column) => macon::constructors::column(children),
             (Api::Sdk, Self::Row) => macon::constructors::row(children),
@@ -65,10 +70,10 @@ impl Kind {
             (Api::Sdk, Self::Button) => macon::constructors::button(text, Msg::Press),
             (Api::Sdk, Self::Input) => macon::constructors::input(text, Msg::Text),
             (Api::Sdk, Self::Textarea) => macon::constructors::textarea(text, Msg::Notes),
-            (Api::Upstream, Self::Column) => Element::column(children),
-            (Api::Upstream, Self::Row) => Element::row(children),
-            (Api::Upstream, Self::Stack) => Element::stack(children),
-            (Api::Upstream, Self::Panel) => Element::panel(children),
+            (Api::Upstream, Self::Column) => Element::column(children.into_iter().collect()),
+            (Api::Upstream, Self::Row) => Element::row(children.into_iter().collect()),
+            (Api::Upstream, Self::Stack) => Element::stack(children.into_iter().collect()),
+            (Api::Upstream, Self::Panel) => Element::panel(children.into_iter().collect()),
             (Api::Upstream, Self::Label) => Element::label(text),
             (Api::Upstream, Self::Button) => Element::button(text, Msg::Press),
             (Api::Upstream, Self::Input) => Element::text_input(TextInput::new(text, Msg::Text)),
@@ -76,15 +81,19 @@ impl Kind {
         }
     }
 
-    /// The kind with some content. The children have different sizes, so their arrangement shows.
+    /// The kind with some content.
     pub fn sample(self, api: Api) -> Element<Msg> {
-        let children = vec![
-            Element::label("one"),
-            Element::button("second", Msg::Press),
-            Element::label("the third"),
-        ];
-        self.build(api, "some text", children)
+        self.build(api, "some text", children())
     }
+}
+
+/// Children of different sizes, so that their arrangement shows.
+pub fn children() -> [Element<Msg>; 3] {
+    [
+        Element::label("one"),
+        Element::button("second", Msg::Press),
+        Element::label("the third"),
+    ]
 }
 
 #[test]
@@ -110,8 +119,8 @@ fn constructors_match_upstream() {
 fn empty_constructors_match_upstream() {
     for kind in Kind::ALL {
         // Not as the root: the root fills the window, which hides the height of the element.
-        let [sdk, upstream] = [Api::Sdk, Api::Upstream]
-            .map(|api| placed(Element::column, kind.build(api, "", vec![])));
+        let [sdk, upstream] =
+            [Api::Sdk, Api::Upstream].map(|api| placed(Element::column, kind.build(api, "", [])));
         assert_same(kind.name(), &screens(), &sdk, &upstream);
     }
 }
@@ -130,12 +139,10 @@ fn the_samples_tell_the_constructors_apart() {
 /// A form with one widget of each interactive kind.
 fn form(api: Api, state: &State) -> Element<Msg> {
     Element::column(vec![
-        Kind::Button.build(api, "Press", vec![]).with_key("button"),
-        Kind::Input
-            .build(api, &state.text, vec![])
-            .with_key("input"),
+        Kind::Button.build(api, "Press", []).with_key("button"),
+        Kind::Input.build(api, &state.text, []).with_key("input"),
         Kind::Textarea
-            .build(api, &state.notes, vec![])
+            .build(api, &state.notes, [])
             .with_key("textarea"),
     ])
 }

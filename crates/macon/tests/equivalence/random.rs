@@ -149,7 +149,7 @@ impl Node {
     }
 
     fn build(&self, api: Api) -> Element<Msg> {
-        let children = self.children.iter().map(|child| child.build(api)).collect();
+        let children = self.children.iter().map(|child| child.build(api));
         let element = self.kind.build(api, self.text, children);
         self.calls.iter().fold(element, |e, call| match *call {
             Call::Sdk(op) => op.apply(api, e),
