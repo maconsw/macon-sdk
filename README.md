@@ -7,8 +7,8 @@ The SDK is the single entry point for application developers. It sits on top of
 [macon-engine](https://github.com/maconsw/macon-engine) (GPU rendering, platform, runtime).
 
 **Status: pre-release.** The API is experimental and nothing is published on crates.io yet. The SDK offers a curated
-prelude and the first part of the fluent API: constructors, text roles, button tones and layout helpers. See
-[ROADMAP.md](ROADMAP.md).
+prelude, the first part of the fluent API (constructors, text roles, button tones and layout helpers) and the first part
+of the application facade (window, title, error reports). See [ROADMAP.md](ROADMAP.md).
 
 ## Quick start
 
@@ -73,6 +73,20 @@ fn main() -> Result<(), macon::Error> {
 
 Run an example of this repository with `cargo run -p macon-sdk --example counter`; the other one is `hello`.
 
+## Application
+
+`Application` runs the same `Ui` as `run`, and takes care of what surrounds it. In the quick start it would be:
+
+```rust,ignore
+Application::new("Counter", Counter { count: 0 })
+    .size(480.0, 320.0)
+    .title(|counter| format!("Counter: {}", counter.count))
+    .run()
+```
+
+It reports a view that cannot be shown, for example because two children have the same key, on standard error.
+`.on_error(..)` sends the reports somewhere else. With `run` they are lost.
+
 ## Fluent API
 
 | Group | Short forms |
@@ -97,7 +111,7 @@ CI builds and tests on Windows and Linux. macOS and Android are a direction, not
 - [API-POLICY.md](API-POLICY.md): stability, deprecation, re-exports, upstream pins and the compatibility table.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and what belongs in each.
 - [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md): what the fluent API needs from each layer, and the state of each method.
-- [docs/P2-DESIGN.md](docs/P2-DESIGN.md): the plan for the application facade, not implemented yet.
+- [docs/P2-DESIGN.md](docs/P2-DESIGN.md): the plan for the application facade, and what is done.
 - [docs/MUTATIONS.md](docs/MUTATIONS.md): deliberate mistakes in the SDK and the tests that catch them.
 - [CHANGELOG.md](CHANGELOG.md)
 

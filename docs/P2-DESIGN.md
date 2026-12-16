@@ -1,8 +1,9 @@
 # P2 design: the Application SDK
 
 Plan for the P2 milestone of [ROADMAP.md](../ROADMAP.md): application facade, window API, theme, lifecycle, shortcuts,
-clipboard and errors. **Nothing here is implemented or decided.** Every name is a proposal; section 8 lists what the
-project owner has to choose.
+clipboard and errors. **Step P2-a1 is implemented**, and [section 11](#11-what-p2-a1-changed) says where it differs
+from this plan. The rest is a proposal. The recommendations of section 8 were accepted for the work on P2; the project
+owner can still change each of them while the API is experimental.
 
 Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
 and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
@@ -384,7 +385,7 @@ Each step is a pull request with the checks of CI and its mutants.
 
 | Step | Content | Waits for |
 |---|---|---|
-| **P2-a1** | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
+| **P2-a1** (done) | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
 | **P2-a2** | `shortcut`, `on_start`, `on_close`; the exports of section 3 | P2-a1, question 3 |
 | **P2-a3** | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
 | **P2-b1** | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
@@ -441,6 +442,22 @@ has to be added there.
 - The counter needs `unsafe impl GlobalAlloc`, and the workspace forbids `unsafe`. The test needs a crate of its own
   with another lint level, outside the published package.
 
+Measured for P2-a1 with `tools/allocations`, on Linux, for a form with two text fields. Warm: 24 rounds after 8 that are
+not counted, and each round of the facade has to be within the budget of the same round of the bare `UiApp`.
+
+| Event | Bare | Facade | With `.title(..)` |
+|---|---|---|---|
+| Pointer move | 2 | 2 | 2 |
+| Plain key | 16 | 16 | 16 |
+| Text | 20 or 21 | 20 or 21 | 20 or 21 |
+| Frame with rebuild | 146 | 146 | 147 |
+| Frame without changes | 28 | 28 | 28 |
+| Frame with a view that was already rejected | 46 | 46 | 47 |
+| Resize | 2 | 2 | 2 |
+
+The one allocation more is the `String` of the title function. The numbers differ from section 6 because the form is
+another one.
+
 ## 8. Questions for the project owner
 
 1. **May `macon::Error` become an enum of the SDK?** It breaks code that uses it as `engine::Error`. The alternative
@@ -489,3 +506,19 @@ has to be added there.
 | `cx.focus` from `on_start` | The documentation of `focus` (app.rs:280) says a missing widget is remembered until the next frame; not run |
 | Equal display lists of facade and bare `UiApp` | Planned test; only rectangles, focus and state were compared |
 | M1 to M4 and E1 to E3 | Read, not written or compiled |
+
+## 11. What P2-a1 changed
+
+| Subject | Plan | Now, and why |
+|---|---|---|
+| Text of a view error | "the window keeps the last good frame" for every rejected view | Only for a view or a window size that was rejected. After a paint error macon-ui shows an **empty** frame (`list_or_empty`, app.rs:1729), so the sentence would be wrong |
+| English texts | "for the common cases" | Duplicate key and invalid window size. The other view errors (clip groups, canvas) need widgets that the SDK does not export; they keep the Vietnamese text of macon-ui until M3 |
+| Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
+| GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an error in between |
+| First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first frame |
+| `Error::source` | Not mentioned | Returns nothing, because the text already contains the error of the layer below |
+| Shell | Adds shortcuts and messages | Only forwards, until P2-a2 |
+| A new method of `Ui` (section 9) | A line in API-POLICY.md | Also the lint `clippy::missing_trait_methods` on the shell, so that CI fails |
+
+Still not checked: everything in section 10 that needs a real window. The runner ran on the headless loop of the engine,
+which accepts a title and shows none.
