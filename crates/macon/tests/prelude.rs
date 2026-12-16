@@ -1,5 +1,6 @@
 //! Every name of the prelude resolves and has a reason to be there. The names of upstream items are those items
-//! themselves, not copies; the constructors can stand in for the upstream constructors.
+//! themselves, not copies; the constructors can stand in for the upstream constructors. `Application`, `run` and
+//! `Error` belong to the SDK, so their signatures are checked.
 
 use macon::prelude;
 use macon_ui::engine;
@@ -76,9 +77,14 @@ fn every_prelude_name_is_the_item_it_stands_for() {
     upstream_ui(&Probe);
     checked.push("Ui");
 
-    let _: fn(engine::platform::WindowConfig, Probe) -> Result<(), engine::Error> =
+    let _: fn(engine::platform::WindowConfig, Probe) -> Result<(), macon::Error> =
         prelude::run::<Probe>;
     checked.push("run");
+
+    let _: fn(prelude::Application<Probe>) -> macon::app::Application<Probe> = |x| x;
+    let _: fn(&'static str, Probe) -> prelude::Application<Probe> = prelude::Application::new;
+    let _: fn(prelude::Application<Probe>) -> Result<(), macon::Error> = prelude::Application::run;
+    checked.push("Application");
 
     // Both sides coerce to the same function pointer type, so the SDK accepts what upstream accepts.
     type Tree = prelude::Element<u8>;
@@ -128,10 +134,18 @@ fn every_prelude_name_is_the_item_it_stands_for() {
 
 #[test]
 fn names_outside_the_prelude_are_the_upstream_items() {
-    let _: fn(macon::Error) -> engine::Error = |x| x;
-    let _: fn(macon::app::Error) -> engine::Error = |x| x;
     let _: for<'a, 'b> fn(&'a mut macon::app::UiCx<'b>) -> &'a mut macon_ui::app::UiCx<'b> = |x| x;
     let _: fn(macon::widgets::TextInput<u8>) -> macon_ui::widgets::text_input::TextInput<u8> =
         |x| x;
     let _: fn(macon::widgets::TextArea<u8>) -> macon_ui::widgets::text_area::TextArea<u8> = |x| x;
+}
+
+/// What an application relies on when it returns the error from `main`, sends it to a thread or looks inside.
+#[test]
+fn the_error_of_the_sdk_holds_the_upstream_errors() {
+    fn usable<E: std::error::Error + Clone + PartialEq + Send + Sync + 'static>() {}
+    usable::<macon::Error>();
+    let _: fn(macon::Error) -> macon::app::Error = |x| x;
+    let _: fn(engine::Error) -> macon::Error = macon::Error::Platform;
+    let _: fn(macon_ui::app::UiError) -> macon::Error = macon::Error::View;
 }

@@ -6,7 +6,8 @@
 
 // One name per line, so that `tests/prelude.rs` can check that each of them has a type check.
 
-// The contract, the tree it returns, and the call that runs it.
+// The contract, the tree it returns, and the two ways to run it.
+pub use crate::app::Application;
 pub use crate::app::Ui;
 pub use crate::app::WindowConfig;
 pub use crate::app::run;
