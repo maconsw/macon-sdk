@@ -157,10 +157,12 @@ where
     ///
     /// The window stays open until the application calls [`UiCx::exit`](super::UiCx::exit), for example in
     /// [`Ui::on_message`]: at once, or after a question about unsaved work. The message comes again when the user asks
-    /// again. Without `on_close`, the window closes.
+    /// again.
     ///
-    /// [`Ui::on_platform_event`] of the application comes first. When it handles
-    /// [`CloseRequested`](super::PlatformEvent::CloseRequested), the window stays open and no message is sent.
+    /// [`Ui::on_platform_event`] of the application comes first, with and without `on_close`. When it handles
+    /// [`CloseRequested`](super::PlatformEvent::CloseRequested), the window stays open and no message is sent. When it
+    /// answers [`EventFlow::Continue`](super::EventFlow::Continue), as it does by default, `msg` is sent, or the window
+    /// closes if there is no `on_close`.
     pub fn on_close(mut self, msg: A::Msg) -> Self {
         self.close = Some(msg);
         self

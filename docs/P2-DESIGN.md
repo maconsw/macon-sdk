@@ -237,7 +237,7 @@ Two private types, and no second widget tree:
 |---|---|---|
 | Messages | The facade sends them through `Ui::on_message`, whose default calls `update` | One path for every message, and it has a `UiCx` |
 | `on_start` | Once, at the first `Resized`, before the first `view` | The first frame is already right |
-| `on_close` | Sent when the application's own `on_platform_event` returned `Continue`. The window stays open until `cx.exit()` | Without `on_close`, closing exits, as today |
+| `on_close` | Sent when the application's own `on_platform_event` returned `Continue`. The window stays open until `cx.exit()` | Without `on_close`, `Continue` exits, as today |
 | Shortcut order | The application's own `on_key` first, then the table | Existing applications keep their behaviour |
 | Repeats | A held chord fires once | Saving again and again is never meant |
 | Bad chord, duplicate | Error from `run`, before the window opens | The builder stays a chain without `?` |
