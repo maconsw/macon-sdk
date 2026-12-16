@@ -830,6 +830,27 @@ fn failures_go_to_standard_error_by_default() {
     assert_eq!(stderr, Ok(lines));
 }
 
+/// Failures with line breaks in their texts, one from the application and one from the engine.
+fn fail_with_line_breaks() {
+    let mut stage = Stage::of(form());
+    stage.open();
+    stage.state().duplicate = Some("a\r\nb");
+    stage.send(PlatformEvent::RedrawRequested);
+    let error = engine::Error::Surface("timeout\nlost\r".to_owned());
+    stage.send(PlatformEvent::Frame(FrameOutcome::GpuError(error)));
+}
+
+#[test]
+fn a_default_report_is_one_line() {
+    if in_child(fail_with_line_breaks) {
+        return;
+    }
+    let stderr = run_child("a_default_report_is_one_line", Stdio::piped(), CHILD_LIMIT);
+    let view = DUPLICATE_K.replace("`k`", r"`a\r\nb`");
+    let lines = format!("macon: {view}\nmacon: surface: timeout\\nlost\\r\n");
+    assert_eq!(stderr, Ok(lines));
+}
+
 /// A windowed program may have no usable standard error.
 #[cfg(target_os = "linux")]
 #[test]

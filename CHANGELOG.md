@@ -13,7 +13,7 @@ Upstream: the same commits as 0.1.0-alpha.1.
   `size(width, height)` (default 800 x 600), `title(|state| ..)` for a title that follows the state, `on_error(..)` and
   `run()`.
 - `Application` reports failures that were silent before, such as a view with a duplicate key: one line on standard
-  error for each, also in release builds. `on_error` replaces that.
+  error for each, also in release builds, with line breaks in the text escaped. `on_error` replaces that.
 
 ### Changed (incompatible)
 

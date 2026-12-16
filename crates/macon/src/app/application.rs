@@ -107,6 +107,9 @@ where
     /// macon: two children of / have the key `k`; the window keeps the last good frame
     /// ```
     ///
+    /// A line break in the text of the error, for example from a key, is written as `\n` or `\r`. The error that
+    /// `report` receives is unchanged.
+    ///
     /// A failure is reported when it starts, not again at every frame, and again when it comes back after a good
     /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture.
     /// `on_error(|_| {})` turns the reports off.
@@ -141,8 +144,10 @@ where
     }
 }
 
-/// One line. A windowed program may have no standard error, so a failure to write is ignored.
+/// One line, so line breaks in the text are escaped. A windowed program may have no standard error, so a failure to
+/// write is ignored.
 fn report_on_standard_error(error: &Error) {
+    let error = error.to_string().replace('\r', "\\r").replace('\n', "\\n");
     let _ = writeln!(io::stderr(), "macon: {error}");
 }
 

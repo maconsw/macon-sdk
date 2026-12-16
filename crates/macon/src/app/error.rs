@@ -9,9 +9,10 @@ use macon_ui::runtime::ReconcileError;
 
 /// What can go wrong while an application starts or runs.
 ///
-/// The text says what happened, in one line, and is made for developers: it is not API, and it is not in the language
-/// of the user. The variants hold the error of the layer below. That error is part of the text, so
-/// [`source`](std::error::Error::source) does not return it again.
+/// The text says what happened and is made for developers: it is not API, and it is not in the language of the user. It
+/// repeats texts of the platform and keys of the application as they are, so it can have line breaks; the default report
+/// of [`Application`](super::Application::on_error) escapes them. The variants hold the error of the layer below. That
+/// error is part of the text, so [`source`](std::error::Error::source) does not return it again.
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum Error {

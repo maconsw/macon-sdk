@@ -285,6 +285,7 @@ macon: two children of / have the key `k`; the window keeps the last good frame
 ```
 
 - Each failure is reported once, not once per frame, and again if it comes back after a good frame (prototype).
+- A line break in the text, from a key or from the platform, is written as `\n` or `\r`, so a failure stays one line.
 - `on_error` replaces the default, for a log or a dialog.
 - Equality alone is not enough for the comparison: a window size of NaN is never equal to itself (inferred). Compare
   the kind as well.
