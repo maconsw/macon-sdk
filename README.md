@@ -97,6 +97,7 @@ CI builds and tests on Windows and Linux. macOS and Android are a direction, not
 - [API-POLICY.md](API-POLICY.md): stability, deprecation, re-exports, upstream pins and the compatibility table.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and what belongs in each.
 - [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md): what the fluent API needs from each layer, and the state of each method.
+- [docs/P2-DESIGN.md](docs/P2-DESIGN.md): the plan for the application facade, not implemented yet.
 - [docs/MUTATIONS.md](docs/MUTATIONS.md): deliberate mistakes in the SDK and the tests that catch them.
 - [CHANGELOG.md](CHANGELOG.md)
 
