@@ -38,6 +38,7 @@ COUNTER = "crates/macon/examples/counter.rs"
 
 # A failure counts only when it comes from an assertion in one of these files.
 TEST_FILES = {
+    f"{TESTS}/equivalence/arguments.rs",
     f"{TESTS}/equivalence/builders.rs",
     f"{TESTS}/equivalence/constructors.rs",
     f"{TESTS}/equivalence/random.rs",
@@ -50,6 +51,11 @@ TIMEOUT = 900  # seconds per oracle run, including the rebuild
 DRAIN_TIMEOUT = 5  # seconds to read the rest of the output after a timeout
 
 # Oracles: (test binary, test name).
+CHILDREN = ("equivalence", "arguments::children_in_any_form_match_upstream")
+ONE_CHILD = ("equivalence", "arguments::one_child_in_any_form_matches_upstream")
+NO_CHILDREN = ("equivalence", "arguments::no_children_in_any_form_match_upstream")
+NESTED = ("equivalence", "arguments::nested_arrays_match_upstream")
+TEXT = ("equivalence", "arguments::text_in_any_form_matches_upstream")
 BUILDERS = ("equivalence", "builders::methods_match_upstream")
 SHOWS = ("equivalence", "builders::methods_show_exactly_where_the_documentation_says")
 LAST_WINS = ("equivalence", "builders::the_last_call_for_a_property_wins")
@@ -66,6 +72,11 @@ NAMES = ("prelude", "every_prelude_name_is_the_item_it_stands_for")
 REASONS = ("prelude", "every_group_of_the_prelude_states_its_reason")
 
 
+def children(container, wrong):
+    """A patch that replaces the body of the constructor `container`."""
+    return (CONSTRUCTORS, f"    Element::{container}(children.into_iter().collect())", f"    {wrong}")
+
+
 def role(name, wrong):
     """A patch that makes the text role method `name` set the role `wrong`."""
     return (FLUENT, f"self.text_role(TextRole::{name})", f"self.text_role(TextRole::{wrong})")
@@ -78,21 +89,22 @@ def tone(name, wrong):
 
 # (id, what is wrong, patches as (file, old, new), predicted oracles)
 MUTANTS = [
-    ("C1", "`column` builds a row", [(CONSTRUCTORS, "    Element::column(children)", "    Element::row(children)")],
-     [CONSTRUCT, EMPTY, RANDOM]),
-    ("C2", "`column` adds a gap",
-     [(CONSTRUCTORS, "    Element::column(children)", "    Element::column(children).gap(1.0)")], [CONSTRUCT, RANDOM]),
-    ("C3", "`row` reverses its children",
-     [(CONSTRUCTORS, "    Element::row(children)", "    Element::row(children.into_iter().rev().collect())")],
+    ("C1", "`column` builds a row", [children("column", "Element::row(children.into_iter().collect())")],
+     [CONSTRUCT, EMPTY, NO_CHILDREN, RANDOM]),
+    ("C2", "`column` adds a gap", [children("column", "Element::column(children.into_iter().collect()).gap(1.0)")],
      [CONSTRUCT, RANDOM]),
-    ("C4", "`stack` builds a panel",
-     [(CONSTRUCTORS, "    Element::stack(children)", "    Element::panel(children)")], [CONSTRUCT, RANDOM]),
+    ("C3", "`row` reverses its children",
+     [children("row", "let children: Vec<_> = children.into_iter().collect();\n"
+                      "    Element::row(children.into_iter().rev().collect())")],
+     [CONSTRUCT, CHILDREN, NESTED, RANDOM]),
+    ("C4", "`stack` builds a panel", [children("stack", "Element::panel(children.into_iter().collect())")],
+     [CONSTRUCT, RANDOM]),
     ("C5", "`panel` loses its default padding",
-     [(CONSTRUCTORS, "    Element::panel(children)",
-       "    Element::panel(children).padding(crate::layout::Insets::ZERO)")], [CONSTRUCT, RANDOM]),
+     [children("panel", "Element::panel(children.into_iter().collect()).padding(crate::layout::Insets::ZERO)")],
+     [CONSTRUCT, RANDOM]),
     ("C6", "`label` sets a text role",
      [(CONSTRUCTORS, "    Element::label(text)", "    Element::label(text).text_role(crate::theme::TextRole::Caption)")],
-     [CONSTRUCT, RANDOM]),
+     [CONSTRUCT, TEXT, RANDOM]),
     ("C7", "`button` is disabled",
      [(CONSTRUCTORS, "    Element::button(text, on_press)", "    Element::button(text, on_press).disabled(true)")],
      [CONSTRUCT, RANDOM]),
@@ -109,6 +121,22 @@ MUTANTS = [
      [(CONSTRUCTORS, "/// A piece of text.\n",
        "/// Nothing.\npub fn spacer<Msg>() -> Element<Msg> {\n    Element::label(\"\")\n}\n\n/// A piece of text.\n")],
      [CONSTRUCTOR_CASES]),
+    ("C12", "`column` exchanges its first two children",
+     [children("column", "let mut children: Vec<_> = children.into_iter().collect();\n"
+                         "    if children.len() > 1 {\n        children.swap(0, 1);\n    }\n"
+                         "    Element::column(children)")], [CONSTRUCT, CHILDREN, NESTED, RANDOM]),
+    ("C13", "`stack` reverses its children",
+     [children("stack", "let mut children: Vec<_> = children.into_iter().collect();\n"
+                        "    children.reverse();\n    Element::stack(children)")], [CONSTRUCT, CHILDREN, RANDOM]),
+    ("C14", "`row` drops its first child", [children("row", "Element::row(children.into_iter().skip(1).collect())")],
+     [CONSTRUCT, CHILDREN, ONE_CHILD, NESTED, RANDOM]),
+    ("C15", "`panel` drops its last child",
+     [children("panel", "let mut children: Vec<_> = children.into_iter().collect();\n"
+                        "    children.pop();\n    Element::panel(children)")],
+     [CONSTRUCT, CHILDREN, ONE_CHILD, RANDOM]),
+    ("C16", "`column` takes the lower size hint of an iterator for its length",
+     [children("column", "let children = children.into_iter();\n    let length = children.size_hint().0;\n"
+                         "    Element::column(children.take(length).collect())")], [CHILDREN]),
     ("F1", "`size` exchanges width and height",
      [(FLUENT, "self.width(Length::Fixed(width))", "self.width(Length::Fixed(height))"),
       (FLUENT, ".height(Length::Fixed(height))", ".height(Length::Fixed(width))")], [BUILDERS, RANDOM]),
