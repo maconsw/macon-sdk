@@ -21,3 +21,11 @@ pub use macon_ui::widgets::modal::Modal;
 pub use macon_ui::widgets::tabs::Tab;
 #[doc(inline)]
 pub use macon_ui::widgets::tabs::TabBar;
+
+// The argument of `Element::list`, its sections and their items.
+#[doc(inline)]
+pub use macon_ui::widgets::list::ListItem;
+#[doc(inline)]
+pub use macon_ui::widgets::list::ListSection;
+#[doc(inline)]
+pub use macon_ui::widgets::list::ListView;

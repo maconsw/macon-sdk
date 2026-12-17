@@ -9,6 +9,9 @@ Upstream: the same commits as 0.1.0-alpha.1.
 
 ### Added
 
+- `macon::widgets::{ListItem, ListSection, ListView}`: named re-exports for `Element::list`, needed by the Native
+  Gallery. The prelude is unchanged.
+
 - `macon::app::Application`, also in the prelude: opens the window of an application and runs it. `new(title, state)`,
   `size(width, height)` (default 800 x 600), `title(|state| ..)` for a title that follows the state, `on_error(..)` and
   `run()`.

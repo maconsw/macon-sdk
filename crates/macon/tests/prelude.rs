@@ -147,6 +147,9 @@ fn names_outside_the_prelude_are_the_upstream_items() {
     let _: fn(macon::widgets::Modal<u8>) -> macon_ui::widgets::modal::Modal<u8> = |x| x;
     let _: fn(macon::widgets::TabBar<u8>) -> macon_ui::widgets::tabs::TabBar<u8> = |x| x;
     let _: fn(macon::widgets::Tab<u8>) -> macon_ui::widgets::tabs::Tab<u8> = |x| x;
+    let _: fn(macon::widgets::ListItem<u8>) -> macon_ui::widgets::list::ListItem<u8> = |x| x;
+    let _: fn(macon::widgets::ListSection<u8>) -> macon_ui::widgets::list::ListSection<u8> = |x| x;
+    let _: fn(macon::widgets::ListView<u8>) -> macon_ui::widgets::list::ListView<u8> = |x| x;
 
     let _: fn(macon::app::KeyPress) -> macon_ui::runtime::KeyPress = |x| x;
     let _: fn(macon::app::EventFlow) -> macon_ui::runtime::EventFlow = |x| x;
@@ -169,4 +172,14 @@ fn the_error_of_the_sdk_holds_the_upstream_errors() {
     let _: fn(macon::Error) -> macon::app::Error = |x| x;
     let _: fn(engine::Error) -> macon::Error = macon::Error::Platform;
     let _: fn(macon_ui::app::UiError) -> macon::Error = macon::Error::View;
+}
+
+#[test]
+fn list_descriptors_build_a_tree_using_sdk_names() {
+    use macon::widgets::{Element, ListItem, ListSection, ListView};
+
+    let _: Element<u8> = Element::list(ListView::new(vec![ListSection::new(
+        "section",
+        vec![ListItem::new("item", "Item", 1_u8).selected(true)],
+    )]));
 }
