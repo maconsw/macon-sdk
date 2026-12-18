@@ -9,6 +9,8 @@ Upstream: the same commits as 0.1.0-alpha.1.
 
 ### Added
 
+- Licence `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE`, `license` in `[workspace.package]` and inherited by the
+  member crate. `publish = false` is unchanged.
 - `macon::widgets::{ListItem, ListSection, ListView}`: named re-exports for `Element::list`, needed by the Native
   Gallery. The prelude is unchanged.
 

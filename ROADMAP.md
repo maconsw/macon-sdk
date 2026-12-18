@@ -92,4 +92,4 @@ engine. The engine source can only close after the SDK builds without it.
 
 ## Open decisions
 
-- **License**: pending the project owner. No release before it is decided.
+- **License**: decided by the owner: `MIT OR Apache-2.0` (files `LICENSE-MIT`, `LICENSE-APACHE`). No release before the owner decides on it; `publish = false` stays.

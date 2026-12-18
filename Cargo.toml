@@ -6,7 +6,8 @@ members = ["crates/*"]
 version = "0.1.0-alpha.1"
 edition = "2024"
 repository = "https://github.com/maconsw/macon-sdk"
-# No `license` field yet: the licence is pending the project owner. Nothing is published before that.
+license = "MIT OR Apache-2.0"
+# Nothing is published yet: the licence is set, `publish = false` stays until the owner decides on a release.
 publish = false
 
 [workspace.dependencies]

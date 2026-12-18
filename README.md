@@ -216,5 +216,9 @@ CI builds and tests on Windows and Linux. macOS and Android are a direction, not
 
 ## License
 
-Not decided yet: pending the project owner. Until a licence is added, this repository grants no licence to use,
-copy or redistribute the SDK. macon-ui and macon-engine have their own licences.
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or [MIT license](LICENSE-MIT), at your
+option. macon-ui and macon-engine have their own licences. The crate is still `publish = false`: nothing is published
+to crates.io yet.
+
+Unless you explicitly state otherwise, any contribution intentionally submitted for inclusion in this repository by you,
+as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.
