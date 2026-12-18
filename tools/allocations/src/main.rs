@@ -135,7 +135,10 @@ enum Side {
 impl Side {
     fn handle(&mut self, event: PlatformEvent, window: &mut FakeWindow) {
         match self {
-            Self::Bare(ui) => ui.handle(event, &mut window.0),
+            // The scope is for `UiApp::post`, which neither side calls.
+            Self::Bare(ui) => {
+                ui.handle(event, &mut window.0);
+            }
             Self::Facade(runner) => runner.handle(event, window),
         }
     }
