@@ -1,8 +1,9 @@
 //! A form that knows whether it is saved. Ctrl+S saves, the title of the window shows changes, and closing the window
 //! asks about them.
 //!
-//! Saving keeps nothing: a real application would write a file in `update`. The text fields have no copy and paste yet
-//! (ROADMAP.md, P2-b).
+//! Saving keeps nothing: a real application would write a file in `update`. The text fields copy, cut and paste with
+//! Ctrl+C, Ctrl+X and Ctrl+V, and with Ctrl+Insert, Shift+Delete and Shift+Insert. A shortcut on one of these keys would
+//! take it from them.
 //!
 //! Run: `cargo run -p macon-sdk --example form`.
 

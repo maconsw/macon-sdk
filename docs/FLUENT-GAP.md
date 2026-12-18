@@ -187,7 +187,8 @@ Two P2 items are better served by macon-ui than by that type:
   the SDK ([P2-DESIGN.md](P2-DESIGN.md#3-proposed-api)).
 - **Clipboard.** The engine has `set_clipboard_text` and `request_clipboard_text` (engine:runtime/context.rs:241, 307).
   macon-ui connects neither, so its text widgets have no copy, cut or paste. The SDK could only imitate them by
-  repeating rules of macon-ui ([P2-DESIGN.md](P2-DESIGN.md#why-not-clipboard-in-the-sdk)).
+  repeating rules of macon-ui ([P2-DESIGN.md](P2-DESIGN.md#why-not-clipboard-in-the-sdk)). macon-ui has added them
+  since, and the SDK pins that commit (P2-b, [P2-DESIGN.md](P2-DESIGN.md#p2-b2)).
 
 ## Developer surface
 
