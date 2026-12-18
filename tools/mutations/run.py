@@ -131,6 +131,11 @@ STDERR_FULL = (LIB, "app::tests::a_standard_error_that_cannot_be_written_is_igno
 FORM_FACADE = (LIB, "app::tests::the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes")
 SCREENS_FACADE = (LIB, "app::tests::the_screens_example_has_a_shortcut_for_each_screen_and_for_the_theme")
 EXAMPLES_ENGINE = (LIB, "app::tests::the_examples_run_on_the_event_loop_of_the_engine")
+CLIP_FORM = (LIB, "app::tests::the_form_example_copies_cuts_and_pastes_through_the_facade")
+CLIP_CUT = (LIB, "app::tests::a_cut_in_the_form_example_deletes_only_what_the_clipboard_took")
+CLIP_TYPED = (LIB, "app::tests::text_pasted_into_the_form_example_is_what_typing_it_gives")
+CLIP_APP = (LIB, "app::tests::application_code_uses_the_clipboard_through_the_context")
+CLIP_ENGINE = (LIB, "app::tests::the_form_example_copies_cuts_and_pastes_on_the_event_loop_of_the_engine")
 CHILD = (LIB, "app::tests::a_child_that_does_not_finish_its_work_is_an_error")
 CHILD_ENDED = (LIB, "app::tests::a_child_that_ended_is_in_time_however_late_it_is_seen")
 CHILD_OUTPUT = (LIB, "app::tests::a_child_that_fills_its_pipes_finishes")
@@ -440,9 +445,9 @@ MUTANTS = [
     ("A44", "the start message is sent after the first view",
      [(APPLICATION, START_SENT, ""),
       (APPLICATION, "        self.ui.handle(event, window.host());\n",
-       "        self.ui.handle(event, window.host());\n"
+       "        let scope = self.ui.handle(event, window.host());\n"
        "        if self.ui.view_count() == 1 && let Some(msg) = self.ui.app_mut().start.take() {\n"
-       "            self.ui.post([msg], window.host());\n        }\n")], [START_ONCE, START_EXIT]),
+       "            self.ui.post(scope, [msg], window.host());\n        }\n")], [START_ONCE, START_EXIT]),
     ("A45", "the start message is not sent when the application handles the event",
      [(APPLICATION, "if let Some(msg) = self.start.take() {",
        "if flow == EventFlow::Continue && let Some(msg) = self.start.take() {")], [START_HANDLED]),
@@ -470,6 +475,16 @@ MUTANTS = [
     ("A53", "the close message is copied at every event",
      [(APPLICATION, ON_EVENT, ON_EVENT + "        let close = self.close.clone();\n"),
       (APPLICATION, "let Some(msg) = self.close.clone() else {", "let Some(msg) = close else {")], [COPIES]),
+    ("A54", "the runner drops the answers of the clipboard",
+     [(APPLICATION, "        self.ui.handle(event, window.host());\n",
+       "        if !matches!(event, PlatformEvent::ClipboardText(_)) {\n"
+       "            self.ui.handle(event, window.host());\n        }\n")],
+     [CLIP_FORM, CLIP_CUT, CLIP_TYPED, CLIP_APP, CLIP_ENGINE]),
+    ("A55", "the shell takes every key with Ctrl, so text fields get no copy, cut or paste",
+     [(APPLICATION, "        let Some(msg) = message_of(&self.shortcuts, key) else {\n            return flow;\n",
+       "        let Some(msg) = message_of(&self.shortcuts, key) else {\n"
+       "            return if key.modifiers.ctrl { EventFlow::Handled } else { flow };\n")],
+     [CLIP_FORM, CLIP_TYPED, CLIP_ENGINE]),
     ("T1", "a child process that ran no test counts as a success",
      [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),

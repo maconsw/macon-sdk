@@ -5,9 +5,19 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: the same commits as 0.1.0-alpha.1.
+Upstream: macon-ui `c8685fe20a9747f6e718707a17fb4288fdaa89f3`, macon-engine
+`b77f1d0e69329029afcd4a032f868d235b50ba9b` (unchanged).
 
 ### Added
+
+- Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
+  `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and
+  limits as typed text. A cut deletes the selection only when the clipboard reads back exactly the text it wrote, and
+  is a copy otherwise. Tested without a window only, not with the clipboard of an operating system.
+- The clipboard for application code, from macon-ui: `UiCx::set_clipboard_text` and `UiCx::request_clipboard_text`; the
+  answer comes to `Ui::on_platform_event` as `PlatformEvent::ClipboardText`. A read is allowed only while a key or a
+  mouse button is handled, so it works in the message of a shortcut and not in the start or close message.
+- The documentation of `Application::shortcut` says that a shortcut on a key of the clipboard takes it from text fields.
 
 - Licence `MIT OR Apache-2.0`: `LICENSE-MIT`, `LICENSE-APACHE`, `license` in `[workspace.package]` and inherited by the
   member crate. `publish = false` is unchanged.

@@ -8,8 +8,9 @@ The SDK is the single entry point for application developers. It sits on top of
 
 **Status: pre-release.** The API is experimental and nothing is published on crates.io yet. The SDK offers a curated
 prelude, the first part of the fluent API (constructors, text roles, button tones and layout helpers) and the first part
-of the application facade (window, title, shortcuts, start and close, error reports, several screens). Copy and paste in
-text fields, window options such as a minimum size, and following the theme of the system are not there yet. See
+of the application facade (window, title, shortcuts, start and close, error reports, several screens, and copy, cut and
+paste in text fields). Window options such as a minimum size, and following the theme of the system, are not there yet.
+The clipboard has been tested without a window only, not with the clipboard of an operating system. See
 [ROADMAP.md](ROADMAP.md).
 
 ## Quick start

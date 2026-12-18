@@ -7,7 +7,7 @@ playground, and closing the engine source.
 |---|---|---|
 | P0 SDK Foundation | 0.1.0-alpha.1 | Merged, not released |
 | P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
-| P2 Application SDK | 0.1.0-alpha.3 | The part that needs only the SDK is done: `Application`, `screen`, and the examples. Clipboard and window options wait for macon-ui and macon-engine ([plan](docs/P2-DESIGN.md)) |
+| P2 Application SDK | 0.1.0-alpha.3 | Done but for P2-c: `Application`, `screen`, the examples, and the clipboard in text fields and for application code. Window options and the theme of the system wait for macon-engine ([plan](docs/P2-DESIGN.md)) |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Not started |
 | P4 Advanced API | | Not started |
 | P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
@@ -42,16 +42,20 @@ Application facade, window API, themes, lifecycle, shortcuts, clipboard, errors.
 
 Done when Counter, Form and an application with several screens run. **Reached with P2-a3**: they are the examples
 `counter`, `form` and `screens`. Tests run all three on the test harness of macon-ui, and `form` and `screens` also on
-the event loop of the engine without a window. Nobody has used them in a real window yet. P2 stays open for the
-clipboard.
+the event loop of the engine without a window. Nobody has used them in a real window yet. The clipboard came with P2-b,
+so the list of the milestone is complete; P2-c can move to a later release
+([P2-DESIGN.md](docs/P2-DESIGN.md#7-order-of-work)).
 
 - [x] Design: [docs/P2-DESIGN.md](docs/P2-DESIGN.md)
 - [x] P2-a: SDK only.
   - [x] P2-a1: facade, errors, title.
   - [x] P2-a2: start and close messages, shortcuts.
   - [x] P2-a3: screens, and the examples on the facade.
-- [ ] P2-b: clipboard. Waits for macon-ui, where it can start after the third pull request of the running refactoring
-  (U-ARCH-HARDEN).
+- [x] P2-b: clipboard.
+  - [x] P2-b1: in macon-ui: copy, cut and paste in `TextInput` and `TextArea`, and `UiCx::set_clipboard_text` and
+    `UiCx::request_clipboard_text` for application code.
+  - [x] P2-b2: the SDK pins that macon-ui; tests of the clipboard through `Application` and with the `form` example.
+    Tested without a window only: not with the clipboard of an operating system, a real window or a real input method.
 - [ ] P2-c: window options and the theme of the system. Waits for macon-engine.
 
 ## P3 Gallery Integration

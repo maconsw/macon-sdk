@@ -122,8 +122,9 @@ where
     /// - A chord that is held down sends one message.
     /// - [`Ui::on_key`] of the application comes first. What it handles is no shortcut.
     /// - The focus does not matter. In a text field the shortcut works and types nothing, so a chord that the field
-    ///   uses, such as `Ctrl+A`, is lost to it. While a [`Modal`](crate::widgets::Modal) is open shortcuts work too, and
-    ///   the modal does not see a bound `Escape`.
+    ///   uses is lost to it: `Ctrl+A`, or a key of the clipboard (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`,
+    ///   `Shift+Delete`, `Shift+Insert`). While a [`Modal`](crate::widgets::Modal) is open shortcuts work too, and the
+    ///   modal does not see a bound `Escape`.
     /// - The message goes to [`Ui::on_message`], like the one of a button.
     ///
     /// A character without Ctrl, Alt or the logo key, such as `"N"` or `"Shift+N"`, is rejected, because nobody could

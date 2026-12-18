@@ -1,12 +1,16 @@
 # P2 design: the Application SDK
 
 Plan for the P2 milestone of [ROADMAP.md](../ROADMAP.md): application facade, window API, theme, lifecycle, shortcuts,
-clipboard and errors. **Steps P2-a1, P2-a2 and P2-a3 are implemented**, and [section 11](#11-what-the-implementation-changed)
-says where they differ from this plan. The rest is a proposal. The recommendations of section 8 were accepted for the
-work on P2; the project owner can still change each of them while the API is experimental.
+clipboard and errors. **Steps P2-a1 to P2-a3, P2-b1 (in macon-ui) and P2-b2 are implemented**, and [section
+11](#11-what-the-implementation-changed) says where they differ from this plan. P2-c is a proposal. The recommendations
+of section 8 were accepted for the work on P2; the project owner can still change each of them while the API is
+experimental.
 
 Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
 and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
+Sections 1 to 10 keep that state; the SDK now pins macon-ui
+[`c8685fe`](https://github.com/maconsw/macon-ui/tree/c8685fe20a9747f6e718707a17fb4288fdaa89f3), see
+[P2-b2](#p2-b2).
 `file:line` is under `crates/macon-ui/src/` unless it starts with `engine:`, which is `crates/macon-engine/src/`.
 
 How sure a statement is:
@@ -389,8 +393,8 @@ Each step is a pull request with the checks of CI and its mutants.
 | **P2-a1** (done) | `Application` with `new`, `size`, `title`, `on_error`, `run`; `Error`; `run` as an SDK function; API-POLICY and ARCHITECTURE | Questions 1, 2, 4, 5 |
 | **P2-a2** (done) | `shortcut`, `on_start`, `on_close`; the exports of section 3 | P2-a1, question 3 |
 | **P2-a3** (done) | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
-| **P2-b1** | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
-| **P2-b2** | New macon-ui pin; clipboard in `form`; own English texts removed if M3 is in | P2-b1 |
+| **P2-b1** (done, in macon-ui) | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
+| **P2-b2** (done) | New macon-ui pin; clipboard in `form`; own English texts removed if M3 is in | P2-b1 |
 | **P2-c1** | In macon-engine: E1, E2, E3 as chosen | Question 10 |
 | **P2-c2** | macon-ui takes the new engine, the SDK the new macon-ui; `.min_size(..)` and the others on `Application` | P2-c1 |
 
@@ -549,7 +553,7 @@ make it cheaper, for example with a shared string in `Key`.
 | `Ctrl+Shift+1` on real keyboard layouts; AltGr, which some systems report as Ctrl+Alt | Not run with a keyboard. P2-a2 tests AltGr with invented events |
 | `cx.focus` from `on_start` | Works: a test of P2-a2 gives a text field the focus before the first view |
 | Equal display lists of facade and bare `UiApp` | Planned test; only rectangles, focus and state were compared |
-| M1 to M4 and E1 to E3 | Read, not written or compiled |
+| M1 to M4 and E1 to E3 | Read, not written or compiled. M1 is now in macon-ui, see [P2-b2](#p2-b2) |
 
 ## 11. What the implementation changed
 
@@ -605,3 +609,30 @@ Not checked: real keyboards and their layouts, and the close button of a real wi
 | Mutant 10 | Key on the outer element, content not filled | Those two, and four more for `screen` (S1 to S6). Thirteen for the examples (E2 to E14) |
 
 Not checked: the examples in a real window, and by a person.
+
+### P2-b2
+
+The SDK pins macon-ui [`c8685fe`](https://github.com/maconsw/macon-ui/tree/c8685fe20a9747f6e718707a17fb4288fdaa89f3),
+the merge of its pull request #57 (P2-b1, M1a to M1e). macon-engine stays at `b77f1d0`, the commit that this macon-ui
+pins, so `Cargo.lock` moved only the source of macon-ui. Nothing new is locked.
+
+| Subject | Plan | Now, and why |
+|---|---|---|
+| Where the rules are | In macon-ui | As planned. The SDK has no clipboard code of its own: the shell gives the keys to the field with the focus and the answers to `UiApp`, and the runner gives macon-ui the `Context` of the engine as its host |
+| Cut | Deletes the selection when the write was accepted; a refused write that the engine does not report can lose text | Stricter, and nothing is lost: macon-ui writes, reads the clipboard back in the same event, and deletes only when the answer has exactly the bytes it wrote. Any other answer turns the cut into a copy, for example when the system rewrites line breaks |
+| Answers to a read | Not mentioned | They have to come right after the event that asked, as the engine sends them. A late one is dropped. The runner calls `UiApp::handle` once for each event of the engine and never `UiApp::post`, so the order is kept |
+| API of macon-ui | Additions only | Also one change: `UiApp::handle` returns an `EventScope`, and `UiApp::post` takes it. The SDK ignores the scope and exports neither type, so applications see no change. The allocation counter and mutant A44 of the kit used the old signatures and were adapted |
+| Clipboard from application code | `UiCx::set_clipboard_text` and `UiCx::request_clipboard_text` | They exist through `macon::app::UiCx`; the SDK adds no name. The answer reaches `Ui::on_platform_event` as `PlatformEvent::ClipboardText`. A shortcut's message can read, because it is sent while its key is handled; the start and close messages get `NotAllowed`, because the engine reads only during a key or a mouse button |
+| Error type of the clipboard | Not mentioned | `ClipboardError` of the engine has no name in the SDK, like the other types in [ARCHITECTURE.md](ARCHITECTURE.md#engine-types-in-the-public-api) that are reachable through signatures. An application can use the results without naming it. Exporting it later is compatible |
+| A shortcut on a key of the clipboard | The documentation of `shortcut` has to say so (section 9) | It does, and a test binds `Ctrl+V` |
+| Clipboard in `form` | Clipboard in the example | Its fields get it from macon-ui; the example names the keys in its documentation. It has no button that copies: that would change its layout and the tests of P2-a3, and test nothing more of the SDK |
+| Own English texts | Removed if M3 is in | M3 is not in `c8685fe`, so `error.rs` keeps them |
+| Tests | Through the headless loop | Six tests in `src/app/tests.rs`. Five drive the runner with the `FakeHost` of macon-ui, now like the engine: reads only during a key or a mouse button, and the answer right after the event. One runs the `form` example on the headless loop of the engine, whose clipboard is in memory. They cover copy, cut, paste, a cut that the clipboard did not take, pasted text through the filters of each field, text over the limit, reads refused outside a key, application code, and a shortcut before the field. The rules themselves are tested in macon-ui |
+| The engine loop without fonts | Not mentioned | The new test is skipped without system fonts, like the three other tests on the loop. macon-ui makes its own fail instead. Failing here would need fonts installed in the CI of the SDK, which installs none; on the machine of the check the test ran |
+| Mutants | Not mentioned | A54, the runner drops the answers of the clipboard; A55, the shell takes every key with Ctrl. See [MUTATIONS.md](MUTATIONS.md) |
+| Cost | Not mentioned | `tools/allocations` gives the same numbers as in [Budget](#budget), for every event and every column |
+
+Not checked: a real window, the clipboard of an operating system, and an input method, on any system. The clipboard
+ran only with the `FakeHost` of macon-ui and the memory clipboard of the headless loop. The same holds for macon-ui and
+the engine; the check by hand is still open there
+([macon-engine#116](https://github.com/maconsw/macon-engine/issues/116)).

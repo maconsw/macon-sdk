@@ -114,5 +114,6 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `Error` | The content of `macon::Error::Platform`, without a name in the SDK | The cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields
-of `Theme`, the wake-up proxy and the errors of timers in `UiCx`, and what the other variants of `PlatformEvent` hold
-(buttons, positions, physical keys, the outcome of a frame).
+of `Theme`, the wake-up proxy and the errors of timers in `UiCx`, the error of the clipboard (`clipboard::ClipboardError`,
+returned by `UiCx::set_clipboard_text` and held by `PlatformEvent::ClipboardText`), and what the other variants of
+`PlatformEvent` hold (buttons, positions, physical keys, the outcome of a frame).
