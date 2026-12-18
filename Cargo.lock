@@ -944,7 +944,7 @@ dependencies = [
 [[package]]
 name = "macon-ui"
 version = "0.0.1"
-source = "git+https://github.com/maconsw/macon-ui?rev=1124a1153518334065f688e3dd2ac5797928704f#1124a1153518334065f688e3dd2ac5797928704f"
+source = "git+https://github.com/maconsw/macon-ui?rev=c8685fe20a9747f6e718707a17fb4288fdaa89f3#c8685fe20a9747f6e718707a17fb4288fdaa89f3"
 dependencies = [
  "macon-engine",
 ]
