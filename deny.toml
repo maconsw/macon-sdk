@@ -25,7 +25,8 @@ exceptions = [
 ]
 
 [licenses.private]
-# The crates of this workspace are unpublished and have no licence yet (pending the project owner).
+# The crates of this workspace are unpublished (`publish = false`). They are licensed `MIT OR Apache-2.0`; the check stays on
+# the dependencies, so the workspace crates themselves are ignored.
 ignore = true
 
 [bans]
