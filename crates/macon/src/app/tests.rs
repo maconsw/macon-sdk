@@ -1254,6 +1254,34 @@ fn a_gpu_error_is_reported_once_and_the_application_keeps_running() {
     assert_eq!(reports.borrow().len(), 2, "not reported after a good frame");
 }
 
+/// The engine sends this instead of a GPU error for a frame that runs out of GPU memory, also when it then fails
+/// validation.
+#[test]
+fn a_frame_with_exhausted_resources_is_reported_once() {
+    let (mut stage, reports) = reporting(form());
+    stage.open();
+    let exhausted = |stage: &mut Stage<Runner<Form>>| {
+        stage.send(PlatformEvent::RedrawRequested);
+        stage.send(PlatformEvent::Frame(FrameOutcome::ResourceExhausted));
+    };
+    exhausted(&mut stage);
+    assert!(
+        matches!(
+            reports.borrow()[..],
+            [Error::Platform(engine::Error::Device(_))]
+        ),
+        "{reports:?}"
+    );
+    exhausted(&mut stage);
+    exhausted(&mut stage);
+    assert_eq!(reports.borrow().len(), 1, "reported at every frame");
+    assert!(!stage.window.host.exited());
+
+    stage.send(PlatformEvent::RedrawRequested);
+    exhausted(&mut stage);
+    assert_eq!(reports.borrow().len(), 2, "not reported after a good frame");
+}
+
 /// The engine repeats an error after a frame that was not drawn well: one from a resize waits for the retried frame,
 /// and a lost device is noticed again when a hidden window comes back.
 #[test]
@@ -1275,11 +1303,10 @@ fn only_a_good_frame_ends_a_gpu_error() {
             stage.send(PlatformEvent::RedrawRequested);
             stage.send(PlatformEvent::Frame(outcome));
         }
-        assert_eq!(
-            *reports.borrow(),
-            [Error::Platform(lost())],
-            "after {outcome:?}"
-        );
+        // Exhausted resources are a failure of their own, reported once, and do not end the GPU error.
+        let own = usize::from(outcome == FrameOutcome::ResourceExhausted);
+        assert_eq!(reports.borrow().len(), 1 + own, "after {outcome:?}");
+        assert_eq!(reports.borrow()[0], Error::Platform(lost()));
     }
 }
 

@@ -17,12 +17,19 @@ No SDK code and no name of the SDK changed. What an application can see:
 - A surface that cannot be configured, for example wider than 8192 physical pixels, no longer panics. Each frame reports
   a GPU error or exhausted resources.
 - A frame that runs out of GPU memory and also fails validation is now `FrameOutcome::ResourceExhausted`, not
-  `GpuError`. `Application::on_error` reports GPU errors only, so it is not called for such a frame any more.
+  `GpuError`. `Application::on_error` still hears about it, see "Changed" below.
 - Minimizing the window keeps the focus, the text being composed and the scroll positions.
 - A filled rectangle takes its coverage from the centre of each pixel, so pixels on an edge or a rounded corner can differ.
 - A list row whose text cannot be measured is laid out without that part, also when only the primary text fails.
 - `macon::app::WindowConfig` has a new field `msaa`, off by default. The SDK does not re-export its type.
 - A frame makes 8 heap allocations fewer (the form of `tools/allocations`, on Linux).
+
+### Changed
+
+- `Application::on_error` also reports `FrameOutcome::ResourceExhausted`, as `Error::Platform` with the engine's `Device`
+  error, so that a frame out of GPU memory is not silent. This includes frames that were not reported before: out of
+  memory without a validation error, over the resource budget, or a full glyph atlas. It is reported once until a good
+  frame, apart from GPU errors, and by default is one line on standard error.
 
 ### Added
 
