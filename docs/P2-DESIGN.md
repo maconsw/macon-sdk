@@ -481,8 +481,8 @@ and the default report was not measured. The one for text in the messages is the
 pressed shortcut costs less than the same key without one, because no widget sees it; the counter checks only that it does
 not cost more, plus the `clone`. The numbers differ from section 6 because the form is another one.
 
-With macon-ui `b894ba1` the four rows that start with "Frame" are 8 lower in every column, here and in the table of
-`screen` below. The other rows are the same.
+With macon-ui `b5fefb8` the row "Frame with rebuild" is 7 lower and the other three rows that start with "Frame" are 8
+lower in every column, here and in the table of `screen` below. The other rows are the same.
 
 `screen` is not free. Measured for P2-a3 with the same form and the same events, in the bare `UiApp`, because the facade
 has no part in it:

@@ -116,5 +116,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields
 of `Theme`, the wake-up proxy and the errors of timers in `UiCx`, the error of the clipboard (`clipboard::ClipboardError`,
 returned by `UiCx::set_clipboard_text` and held by `PlatformEvent::ClipboardText`), the sample count of a window
-(`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), and what the other variants of `PlatformEvent` hold
+(`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the window command and frame of a title bar drawn by the
+application (`platform::WindowCommand`, the argument of `UiCx::window_command`, and `platform::WindowFrame`, the argument
+of `WindowConfig::with_frame`), and what the other variants of `PlatformEvent` hold
 (buttons, positions, physical keys, the outcome of a frame).
