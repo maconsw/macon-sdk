@@ -181,7 +181,9 @@ where
     /// `report` receives is unchanged.
     ///
     /// A failure is reported when it starts, not again at every frame, and again when it comes back after a good
-    /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture.
+    /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture. So is a
+    /// frame that runs out of GPU memory or does not fit the resource limits, as [`Error::Platform`] with the `Device`
+    /// error of the engine.
     /// `on_error(|_| {})` turns the reports off.
     pub fn on_error(mut self, report: impl FnMut(&Error) + 'static) -> Self {
         self.report = Box::new(report);
@@ -216,11 +218,15 @@ where
             frame_error: None,
             settle_error: None,
             gpu_error: None,
+            exhausted_error: None,
             frame_failed: false,
         };
         Ok((self.window, runner))
     }
 }
+
+/// The report for [`FrameOutcome::ResourceExhausted`], which carries no error of its own.
+const EXHAUSTED: &str = "a frame ran out of GPU memory or did not fit the resource limits";
 
 /// One line, so line breaks in the text are escaped. A windowed program may have no standard error, so a failure to
 /// write is ignored.
@@ -363,6 +369,8 @@ where
     frame_error: Option<Error>,
     settle_error: Option<Error>,
     gpu_error: Option<Error>,
+    /// Kept apart from `gpu_error`, so that neither failure starts again when the other one comes in between.
+    exhausted_error: Option<Error>,
     /// The engine said that the current frame is not a good one.
     frame_failed: bool,
 }
@@ -372,10 +380,10 @@ where
     A::Msg: Clone + 'static,
 {
     pub(super) fn handle(&mut self, event: PlatformEvent, window: &mut impl Window) {
-        let gpu_failed = self.keep_gpu_error(&event);
+        let (gpu_failed, exhausted) = self.keep_gpu_error(&event);
         self.ui.handle(event, window.host());
         self.update_title(window);
-        self.report_failures(gpu_failed);
+        self.report_failures(gpu_failed, exhausted);
     }
 
     fn update_title(&mut self, window: &mut impl Window) {
@@ -394,11 +402,12 @@ where
         }
     }
 
-    fn report_failures(&mut self, gpu_failed: bool) {
+    fn report_failures(&mut self, gpu_failed: bool, exhausted: bool) {
         let frame_failed = keep_view_error(&mut self.frame_error, self.ui.last_error());
         let settle_failed = keep_view_error(&mut self.settle_error, self.ui.settle_error());
         for (started, error) in [
             (gpu_failed, &self.gpu_error),
+            (exhausted, &self.exhausted_error),
             (frame_failed, &self.frame_error),
             (settle_failed, &self.settle_error),
         ] {
@@ -408,35 +417,43 @@ where
         }
     }
 
-    /// Keeps the GPU error in `event`. True when it starts, and not when no frame was good since the same one.
+    /// Keeps the GPU failure in `event`. Says whether a GPU error starts and whether exhausted resources start: neither
+    /// is true when no frame was good since the same failure.
     ///
     /// The engine sends the outcome of a frame right after it, and sends nothing when the frame is drawn and shown. So a
     /// frame was good when the next one starts and no outcome came in between. The others do not end an error: a frame
     /// that has to be drawn again, or with parts missing, or not shown because the window is hidden.
-    fn keep_gpu_error(&mut self, event: &PlatformEvent) -> bool {
+    fn keep_gpu_error(&mut self, event: &PlatformEvent) -> (bool, bool) {
         match event {
             PlatformEvent::RedrawRequested => {
                 if !self.frame_failed {
                     self.gpu_error = None;
+                    self.exhausted_error = None;
                 }
                 self.frame_failed = false;
-                false
+                (false, false)
             }
             PlatformEvent::Frame(FrameOutcome::GpuError(error)) => {
                 self.frame_failed = true;
                 if let Some(Error::Platform(current)) = &self.gpu_error
                     && is_same_gpu_error(current, error)
                 {
-                    return false;
+                    return (false, false);
                 }
                 self.gpu_error = Some(Error::Platform(error.clone()));
-                true
+                (true, false)
             }
             PlatformEvent::Frame(outcome) => {
                 self.frame_failed = *outcome != FrameOutcome::Success { presented: true };
-                false
+                let starts =
+                    *outcome == FrameOutcome::ResourceExhausted && self.exhausted_error.is_none();
+                if starts {
+                    let error = engine::Error::Device(EXHAUSTED.to_owned());
+                    self.exhausted_error = Some(Error::Platform(error));
+                }
+                (false, starts)
             }
-            _ => false,
+            _ => (false, false),
         }
     }
 }

@@ -356,8 +356,8 @@ MUTANTS = [
     ("A14", "a GPU error after a good frame is not reported again",
      [(APPLICATION, "if !self.frame_failed {", "if false {")], [REPORT_GPU]),
     ("A15", "a GPU error ends the application",
-     [(APPLICATION, "        let gpu_failed = self.keep_gpu_error(&event);\n",
-       "        let gpu_failed = self.keep_gpu_error(&event);\n"
+     [(APPLICATION, "        let (gpu_failed, exhausted) = self.keep_gpu_error(&event);\n",
+       "        let (gpu_failed, exhausted) = self.keep_gpu_error(&event);\n"
        "        if gpu_failed {\n            window.host().exit();\n        }\n")], [REPORT_GPU]),
     ("A16", "`on_error` does not replace the default report",
      [(APPLICATION, "        self.report = Box::new(report);", "        let _ = report;")],

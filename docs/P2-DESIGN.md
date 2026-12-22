@@ -8,9 +8,9 @@ experimental.
 
 Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
 and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
-Sections 1 to 10 keep that state; the SDK now pins macon-ui
+Sections 1 to 10 keep that state; P2-b2 moved the pin to macon-ui
 [`c8685fe`](https://github.com/maconsw/macon-ui/tree/c8685fe20a9747f6e718707a17fb4288fdaa89f3), see
-[P2-b2](#p2-b2).
+[P2-b2](#p2-b2). The current pins are in [API-POLICY.md](../API-POLICY.md#compatibility).
 `file:line` is under `crates/macon-ui/src/` unless it starts with `engine:`, which is `crates/macon-engine/src/`.
 
 How sure a statement is:
@@ -481,6 +481,9 @@ and the default report was not measured. The one for text in the messages is the
 pressed shortcut costs less than the same key without one, because no widget sees it; the counter checks only that it does
 not cost more, plus the `clone`. The numbers differ from section 6 because the form is another one.
 
+With macon-ui `b894ba1` the four rows that start with "Frame" are 8 lower in every column, here and in the table of
+`screen` below. The other rows are the same.
+
 `screen` is not free. Measured for P2-a3 with the same form and the same events, in the bare `UiApp`, because the facade
 has no part in it:
 
@@ -564,7 +567,7 @@ make it cheaper, for example with a shared string in `Key`.
 | Text of a view error | "the window keeps the last good frame" for every rejected view | Only for a view or a window size that was rejected. After a paint error macon-ui shows an **empty** frame (`list_or_empty`, app.rs:1729), so the sentence would be wrong |
 | English texts | "for the common cases" | Duplicate key and invalid window size. The other view errors (clip groups, canvas) need widgets that the SDK does not export; they keep the Vietnamese text of macon-ui until M3 |
 | Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
-| GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24) |
+| GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24). Exhausted resources (`ResourceExhausted`) are reported as well, once, as a failure of their own |
 | Cost of a failure | Not mentioned | One copy of the error, see [Budget](#budget) |
 | First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first frame |
 | `Error::source` | Not mentioned | Returns nothing, because the text already contains the error of the layer below |
