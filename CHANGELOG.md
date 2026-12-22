@@ -10,7 +10,7 @@ Upstream: macon-ui `b894ba1ec505f563de7814c20cb27b20d48361aa`, macon-engine
 
 ### Changed by the upstream pins
 
-No SDK code and no name of the SDK changed. What an application can see:
+No name of the SDK changed. What an application can see (the one SDK code change is under "Changed" below):
 
 - When the GPU fails while the window is set up, `run` returns `Error::Platform` (the engine's `Budget` or `Device`
   error). It was a line on standard error, and the window stayed open with a renderer that did not work.
