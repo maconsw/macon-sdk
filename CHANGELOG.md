@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `b894ba1ec505f563de7814c20cb27b20d48361aa`, macon-engine
-`867aa8c17e6f864aad395b83bbdae6c62b208fe1`.
+Upstream: macon-ui `b5fefb8bc57e4e89e5d451a7a425c93250795696`, macon-engine
+`fa40e3ea838f219db739e9a581d959b941dc7a85`.
 
 ### Changed by the upstream pins
 
@@ -22,7 +22,25 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - A filled rectangle takes its coverage from the centre of each pixel, so pixels on an edge or a rounded corner can differ.
 - A list row whose text cannot be measured is laid out without that part, also when only the primary text fails.
 - `macon::app::WindowConfig` has a new field `msaa`, off by default. The SDK does not re-export its type.
-- A frame makes 8 heap allocations fewer (the form of `tools/allocations`, on Linux).
+- A frame makes 7 or 8 heap allocations fewer (the form of `tools/allocations`, on Linux).
+- The window stays hidden until the first frame, so it no longer opens white. The first `RedrawRequested` comes before
+  the first `FocusChanged`.
+- While the window is minimized or covered, redraw requests are held and become one `RedrawRequested` when it shows
+  again. Use a timer or a wake-up for background work.
+- On Windows, timers keep running while the user drags or resizes the window.
+- On Windows and X11, a key that is already held when the window gets the focus no longer arrives as a new press with
+  its text. Its repeats still arrive, and on X11 the first of them can still count as a press. After `UiCx::exit` no
+  more events arrive.
+- The window behaviour above is from the notes of the engine and was not checked on a real window here.
+- A window wider or taller than 8192 physical pixels is drawn, up to the limit of the GPU and the resource budget.
+- A rectangle with an empty side draws nothing. It left a faint line at fractional scales.
+- A wrapping label no longer loses its last word at a fractional scale.
+- U+001C to U+001E, U+0085 and U+2029 break a line in all text.
+- `PlatformEvent::MaximizedChanged` is a new variant, sent to `Application::on_platform_event`.
+
+The new interface of macon-ui is not part of the SDK. `UiCx::window_command`, `Element::split_pane` and `Element::table`
+exist on types that the SDK re-exports, but what they take (`WindowCommand`, `SplitPane`, `Table` and the types they are
+made of) has no name in the SDK, nor has `WindowFrame` for `WindowConfig::with_frame`.
 
 ### Changed
 
