@@ -192,6 +192,29 @@ fn window_table_and_split_names_are_the_upstream_items() {
     let _: fn(widgets::RowHeight) -> virtual_list::RowHeight = |x| x;
 }
 
+/// The names for checkboxes, images and the textures in them.
+#[test]
+fn checkbox_and_image_names_are_the_upstream_items() {
+    use macon::{app, widgets};
+    use macon_ui::widgets::{checkbox, image};
+
+    let _: fn(widgets::Checkbox<u8>) -> checkbox::Checkbox<u8> = |x| x;
+    let _: fn(widgets::CheckState) -> checkbox::CheckState = |x| x;
+    let _: fn(widgets::Image) -> image::Image = |x| x;
+    let _: fn(widgets::ImageFit) -> image::ImageFit = |x| x;
+    let _: fn(widgets::ImageSource) -> image::ImageSource = |x| x;
+    let _: fn(widgets::ImageSampling) -> engine::display_list::ImageSampling = |x| x;
+    let _: fn(widgets::PixelRegion) -> engine::graphics::texture::PixelRegion = |x| x;
+
+    let _: fn(app::DecodedImage) -> engine::graphics::image::DecodedImage = |x| x;
+    let _: fn(app::DecodeLimits) -> engine::graphics::image::DecodeLimits = |x| x;
+    let _: fn(&[u8], &app::DecodeLimits) -> Result<app::DecodedImage, engine::Error> =
+        app::decode_png;
+    let _: fn(app::TextureHandle) -> engine::graphics::texture::TextureHandle = |x| x;
+    let _: fn(app::TextureStatus) -> engine::graphics::texture::TextureStatus = |x| x;
+    let _: fn(app::TextureFailure) -> engine::graphics::texture::TextureFailure = |x| x;
+}
+
 /// What an application relies on when it returns the error from `main`, sends it to a thread or looks inside.
 #[test]
 fn the_error_of_the_sdk_holds_the_upstream_errors() {

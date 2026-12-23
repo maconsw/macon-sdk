@@ -12,6 +12,10 @@
 //! An application that draws its own title bar opens its window with [`run`] and [`WindowConfig::with_frame`], and moves,
 //! minimizes or maximizes the window with [`UiCx::window_command`]. The example `header` shows a complete one.
 //! [`Application`] has no option for the frame.
+//!
+//! An application that shows pictures creates a texture from a [`DecodedImage`] with [`UiCx::create_texture`], keeps its
+//! [`TextureHandle`] and shows it with [`Image`](crate::widgets::Image). It destroys the texture itself. The example
+//! `settings` shows a complete one.
 
 mod application;
 mod error;
@@ -81,6 +85,27 @@ pub use macon_ui::engine::platform::WindowFrame;
 pub use macon_ui::engine::input::ButtonState;
 #[doc(inline)]
 pub use macon_ui::engine::input::PointerButton;
+
+// The textures of the application: what `UiCx::create_texture` and `UiCx::update_texture` take, and what the first
+// returns. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::graphics::image::DecodedImage;
+#[doc(inline)]
+pub use macon_ui::engine::graphics::texture::TextureHandle;
+
+// A `DecodedImage` from the bytes of a PNG file, and the limits that this takes. Without them an application would need a
+// decoder of its own for its first picture. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::graphics::image::DecodeLimits;
+#[doc(inline)]
+pub use macon_ui::engine::graphics::image::decode_png;
+
+// What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed. Defined by the engine, reached
+// through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::graphics::texture::TextureFailure;
+#[doc(inline)]
+pub use macon_ui::engine::graphics::texture::TextureStatus;
 
 /// Opens a window and runs `app` until it exits.
 ///

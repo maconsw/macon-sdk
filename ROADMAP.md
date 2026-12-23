@@ -58,6 +58,8 @@ so the list of the milestone is complete; P2-c can move to a later release
     Tested without a window only: not with the clipboard of an operating system, a real window or a real input method.
 - [x] Names of macon-ui for a title bar that the application draws, tables and split panes, approved by the project owner on
   2026-12-23. The example `header` uses the first; nobody has used it in a real window yet.
+- [x] Names of macon-ui for checkboxes, images and their textures. The example `settings` uses them; nobody has used it in
+  a real window yet. The names for docks come later.
 - [ ] P2-c: window options and the theme of the system. Waits for macon-engine.
 
 ## P3 Gallery Integration
@@ -91,7 +93,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [ ] CI on Windows and Linux (workflow written; first run pending)
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World, Counter, Form, Screens and Header examples
+- [x] Hello World, Counter, Form, Screens, Header and Settings examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [ ] Native gallery on the SDK (P3)
 - [ ] First SDK alpha release
