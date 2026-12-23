@@ -109,6 +109,9 @@ pub use macon_ui::widgets::table::TableColumn;
 pub use macon_ui::widgets::table::TableRow;
 #[doc(inline)]
 pub use macon_ui::widgets::table::table_rows_id;
+// The argument of `TableColumn::sort`: without the name an application cannot say the order of a sorted column.
+#[doc(inline)]
+pub use macon_ui::widgets::table::SortOrder;
 
 // `Table::new` takes its rows as a `VirtualList`, which is made of the other two.
 #[doc(inline)]
