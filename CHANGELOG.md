@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `b5fefb8bc57e4e89e5d451a7a425c93250795696`, macon-engine
-`fa40e3ea838f219db739e9a581d959b941dc7a85`.
+Upstream: macon-ui `c2a44ff157721535c3674c25f6774bea6f2c39f7`, macon-engine
+`7d2c36daa26ce21a5b9596ffd1d11307841960ff`.
 
 ### Changed by the upstream pins
 
@@ -28,9 +28,18 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - While the window is minimized or covered, redraw requests are held and become one `RedrawRequested` when it shows
   again. Use a timer or a wake-up for background work.
 - On Windows, timers keep running while the user drags or resizes the window.
-- On Windows and X11, a key that is already held when the window gets the focus no longer arrives as a new press with
-  its text. Its repeats still arrive, and on X11 the first of them can still count as a press. After `UiCx::exit` no
-  more events arrive.
+- On Windows and X11, a key that is already held when the window gets the focus does not arrive as a press, text or
+  repeat until it is pressed again, with the limits in the release notes of the engine. After `UiCx::exit` no more
+  events arrive.
+- A lost GPU device is `Error::Platform` with the engine's new `DeviceLost` error, with the text
+  `GPU device lost: <reason>`. It was the `Device` error. Code that matches `Device` or its text to find a lost device
+  still compiles but no longer matches.
+- Except on macOS, Alt with a letter (with or without Shift) no longer inserts text. The key still reaches the
+  application. Ctrl+Alt and AltGr still type.
+- A text field that loses the focus while an IME is composing keeps the unfinished text instead of dropping it, and so
+  does pressing inside the composing field. Tested with simulated events only, not with a real IME.
+- `textarea` and `TextArea` keep and show the tabs of their value, and no longer cut a value from the application that
+  is longer than their byte limit.
 - The window behaviour above is from the notes of the engine and was not checked on a real window here.
 - A window wider or taller than 8192 physical pixels is drawn, up to the limit of the GPU and the resource budget.
 - A rectangle with an empty side draws nothing. It left a faint line at fractional scales.
