@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `c2a44ff157721535c3674c25f6774bea6f2c39f7`, macon-engine
-`7d2c36daa26ce21a5b9596ffd1d11307841960ff`.
+Upstream: macon-ui `dc98e794291a1c7bca54e8618376508442877a8e`, macon-engine
+`05f8a6178fa10417fbafe0ab1be7b88ae13b77e2`.
 
 ### Changed by the upstream pins
 
@@ -45,7 +45,11 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - A rectangle with an empty side draws nothing. It left a faint line at fractional scales.
 - A wrapping label no longer loses its last word at a fractional scale.
 - U+001C to U+001E, U+0085 and U+2029 break a line in all text.
-- `PlatformEvent::MaximizedChanged` is a new variant, sent to `Application::on_platform_event`.
+- `PlatformEvent::MaximizedChanged` is a new variant, sent to `Ui::on_platform_event`.
+- `PlatformEvent::TextureStatus` is a new variant, sent to `Ui::on_platform_event`, only to an application that creates
+  textures.
+- While the user drags a splitter, turning the wheel over a scroll view around it keeps the splitter under the pointer.
+- A split pane with `live` no longer loses the last step of a drag that ends before the next frame.
 
 ### Changed
 
