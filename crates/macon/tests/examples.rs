@@ -234,3 +234,20 @@ fn the_settings_keep_the_place_of_a_picture_that_cannot_be_created() {
     assert!(painted.contains("No picture: "), "{painted}");
     assert_eq!(ui.rect_of(&picture), Some(place));
 }
+
+/// A new GPU device has none of the old textures. Without a start message the picture is still `Loading`, and the host
+/// of the harness refuses the texture, so `Failed` shows that the example asked for one.
+#[test]
+fn the_settings_create_the_picture_again_when_the_gpu_is_back() {
+    use settings::{Picture, Settings};
+
+    let mut ui = Harness::new(Settings::default(), Size::new(320.0, 360.0));
+    assert_eq!(ui.app().picture, Picture::Loading);
+
+    ui.send(macon::app::PlatformEvent::GpuRestored);
+    assert!(
+        matches!(ui.app().picture, Picture::Failed(_)),
+        "{:?}",
+        ui.app().picture
+    );
+}

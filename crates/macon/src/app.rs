@@ -16,6 +16,14 @@
 //! An application that shows pictures creates a texture from a [`DecodedImage`] with [`UiCx::create_texture`], keeps its
 //! [`TextureHandle`] and shows it with [`Image`](crate::widgets::Image). It destroys the texture itself. A texture call
 //! that fails returns an [`EngineError`]. The example `settings` shows a complete one.
+//!
+//! A window that loses its GPU device creates a new one by itself, and draws nothing until it has it.
+//! [`Ui::on_platform_event`] then gets [`PlatformEvent::GpuRestored`]: **every texture created before is gone**, and a
+//! call with its handle fails with [`EngineError::InvalidHandle`]. Create the textures again there, from data that the
+//! application still has, and keep the new handles; a frame follows by itself. [`PlatformEvent::GpuUnavailable`] means
+//! that no more attempts follow on their own: the window still gets events but draws nothing, so save the work and tell
+//! the user by other means. [`Application::on_error`] hears of the loss of the device, not of this event. Only windows
+//! recover; the engine tested this with a simulated loss only.
 
 mod application;
 mod error;

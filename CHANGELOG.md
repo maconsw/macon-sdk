@@ -5,13 +5,21 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `dc98e794291a1c7bca54e8618376508442877a8e`, macon-engine
-`05f8a6178fa10417fbafe0ab1be7b88ae13b77e2`.
+Upstream: macon-ui `9d0f69999068c2e519b308aceafcb68e91db0a20`, macon-engine
+`1badfca7f4366d9372bc446cb5e4bfa21b766f86`.
 
 ### Changed by the upstream pins
 
 No name of the SDK changed. What an application can see (the one SDK code change is under "Changed" below):
 
+- A window that loses its GPU device creates a new one instead of staying blank until the application restarts.
+  `Ui::on_platform_event` gets two new events. At `PlatformEvent::GpuRestored` every earlier `TextureHandle` is invalid
+  (`EngineError::InvalidHandle`): **an application that shows pictures has to create its textures again there.**
+  `PlatformEvent::GpuUnavailable` means that no more attempts follow on their own and nothing is drawn;
+  `Application::on_error` does not hear of it. There is no `RedrawRequested` while there is no device. The engine tested
+  this with a simulated loss only. The example `settings` creates its picture again.
+- The environment variable `WGPU_BACKEND` (`dx12`, `vulkan`, ...) now selects the graphics backend, also when it was set
+  for another program. A value that the machine cannot satisfy is an error when the renderer is created.
 - When the GPU fails while the window is set up, `run` returns `Error::Platform` (the engine's `Budget` or `Device`
   error). It was a line on standard error, and the window stayed open with a renderer that did not work.
 - A surface that cannot be configured, for example wider than 8192 physical pixels, no longer panics. Each frame reports

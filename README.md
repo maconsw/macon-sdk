@@ -337,6 +337,8 @@ fn show(picture: Option<&Picture>) -> Element<()> {
 - The texture can be drawn at once. Whether the GPU accepted it comes later, in `Ui::on_platform_event` as
   `PlatformEvent::TextureStatus`. A texture that failed is not drawn: destroy it, change the state, and call
   `cx.request_redraw()`.
+- A window that loses its GPU device creates a new one and sends `PlatformEvent::GpuRestored`. Every earlier
+  `TextureHandle` is then invalid: create your textures again there.
 - `cx.destroy_texture` gives the memory back, in a window after at least two more frames; dropping the handle does not. `cx.update_texture` changes a part of the picture.
   Neither asks for a frame, so call `cx.request_redraw()` after them.
 - A texture call or `decode_png` that fails returns a `macon::app::EngineError` (experimental). Match on it to tell the

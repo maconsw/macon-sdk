@@ -4,6 +4,9 @@
 //!
 //! The picture is made here, so the example needs no file. For a PNG file, `macon::app::decode_png` gives the same
 //! `DecodedImage`. A large one is better decoded on a thread that then calls `UiCx::proxy` to wake the application.
+//!
+//! A window that loses its GPU device gets a new one, without the textures: the example creates the picture again at
+//! `PlatformEvent::GpuRestored`.
 
 use macon::app::{DecodedImage, EventFlow, PlatformEvent, TextureHandle, TextureStatus, UiCx};
 use macon::prelude::*;
@@ -83,8 +86,13 @@ impl Ui for Settings {
     }
 
     fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
-        if let PlatformEvent::TextureStatus { texture, status } = event {
-            self.texture_changed(*texture, *status, cx);
+        match event {
+            PlatformEvent::TextureStatus { texture, status } => {
+                self.texture_changed(*texture, *status, cx);
+            }
+            // The window has a new GPU device, and the old texture is gone with the old one.
+            PlatformEvent::GpuRestored => self.load(cx),
+            _ => {}
         }
         EventFlow::Continue
     }
