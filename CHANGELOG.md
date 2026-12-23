@@ -69,6 +69,17 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Names for areas with splitters that the user drags, in `macon::widgets`: `SplitPane`, `Pane` and `splitter_key` for
   `Element::split_pane`.
 - Example `header`: a title bar that the application draws. None of the names above is in the prelude.
+- Names for checkboxes, in `macon::widgets`: `Checkbox` for `Element::checkbox`, and `CheckState`, which is unchecked,
+  checked or mixed. The application keeps the state. A click anywhere in the element or the space key sends the message.
+- Names for images. In `macon::widgets`: `Image` for `Element::image`, `ImageSource`, `ImageFit`, `ImageSampling` and
+  `PixelRegion`. In `macon::app`, for the textures in them: `DecodedImage` and `TextureHandle` for the new
+  `UiCx::create_texture`, `UiCx::update_texture` and `UiCx::destroy_texture`, `decode_png` and `DecodeLimits` for PNG
+  files, and `TextureStatus` and `TextureFailure` for the answer of the GPU in `PlatformEvent::TextureStatus`. The
+  application owns its textures and destroys them. `UiCx::max_texture_dimension` is new too.
+- Example `settings`: checkboxes, and a picture that follows them. None of these names is in the prelude, and none of
+  this was checked on a real window.
+
+Not part of the SDK yet: `Element::dock` exists on a type that the SDK re-exports, but what it takes has no name here.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

@@ -84,8 +84,9 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`form`](crates/macon/examples/form.rs) | Text fields, Ctrl+S, a title that shows unsaved changes, and a question before the window closes |
 | [`screens`](crates/macon/examples/screens.rs) | Two screens, reached with buttons and shortcuts, and a theme that the user changes |
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
+| [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
 
-The tests run `counter`, `form`, `screens` and `header` without a window. None of the examples was checked in a real
+The tests run `counter`, `form`, `screens`, `header` and `settings` without a window. None of the examples was checked in a real
 window yet.
 
 ## Application
@@ -272,6 +273,74 @@ fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Ms
 
 Only the rows near the visible part are built. `splitter_key` and `table_rows_id` lead to the splitters and to the rows,
 for `cx.focus`.
+
+### Checkboxes
+
+`Element::checkbox` has no short form. The application keeps the state, and the message says that the user wants to change
+it:
+
+```rust
+use macon::prelude::*;
+use macon::widgets::{CheckState, Checkbox};
+
+#[derive(Clone)]
+enum Msg {
+    ToggleAll,
+    ToggleSound,
+}
+
+fn settings(sound: bool, all: CheckState) -> Element<Msg> {
+    column([
+        Element::checkbox(Checkbox::new("All", all, Msg::ToggleAll)).with_key("all"),
+        Element::checkbox(Checkbox::new("Sound", sound, Msg::ToggleSound)).with_key("sound"),
+    ])
+    .align(Align::Start)
+}
+```
+
+- The state is a `bool` or a `CheckState`. `CheckState::Mixed` is for a box that stands for several others, when only some
+  of them are on.
+- Send a message that says "change it", without the new value: two clicks before the next `view` send the same message.
+- The whole element can be clicked, not only the box and its text. `Align::Start` keeps it as wide as its text.
+
+### Images
+
+A picture is a texture that the application creates, keeps and destroys. `Element::image` draws it:
+
+```rust
+use macon::app::{DecodeLimits, TextureHandle, UiCx, decode_png};
+use macon::prelude::*;
+use macon::widgets::{Image, ImageFit, ImageSource};
+
+struct Picture {
+    texture: TextureHandle,
+    width: u32,
+    height: u32,
+}
+
+// Call it from `on_message`, for example for the message of `on_start`.
+fn load(png: &[u8], cx: &mut UiCx<'_>) -> Result<Picture, macon::Error> {
+    let image = decode_png(png, &DecodeLimits::default()).map_err(macon::Error::Platform)?;
+    let texture = cx.create_texture(&image).map_err(macon::Error::Platform)?;
+    Ok(Picture { texture, width: image.width(), height: image.height() })
+}
+
+fn show(picture: Option<&Picture>) -> Element<()> {
+    let source = match picture {
+        Some(picture) => ImageSource::new(picture.texture, picture.width, picture.height),
+        None => ImageSource::placeholder(320, 200), // keeps the place while the picture loads
+    };
+    Element::image(Image::new(source).fit(ImageFit::Cover)).size(320.0, 200.0)
+}
+```
+
+- The texture can be drawn at once. Whether the GPU accepted it comes later, in `Ui::on_platform_event` as
+  `PlatformEvent::TextureStatus`. A texture that failed is not drawn: destroy it, change the state, and call
+  `cx.request_redraw()`.
+- `cx.destroy_texture` gives the memory back, in a window after at least two more frames; dropping the handle does not. `cx.update_texture` changes a part of the picture.
+  Neither asks for a frame, so call `cx.request_redraw()` after them.
+- Decode a large picture on a thread of its own, and wake the application with `cx.proxy()`.
+- Only PNG files can be decoded here. For other formats, give the pixels of your decoder to `DecodedImage::from_rgba8`.
 
 ## Fluent API
 
