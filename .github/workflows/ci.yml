@@ -32,8 +32,8 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
-  # The check job lets the tests that draw skip themselves and pass. This one runs them on lavapipe, the software Vulkan
-  # adapter of Mesa, and fails when they do not run.
+  # The check job lets the tests that draw or need fonts skip themselves and pass. This one runs the whole suite on
+  # lavapipe, the software Vulkan adapter of Mesa, with fonts installed, and fails when one of those tests is skipped.
   gpu:
     name: gpu offscreen tests (ubuntu, lavapipe)
     runs-on: ubuntu-latest
@@ -62,12 +62,12 @@ jobs:
         run: |
           vulkaninfo --summary | tee vulkan-summary.txt
           grep -qi 'llvmpipe' vulkan-summary.txt || { echo "::error::no llvmpipe adapter"; exit 1; }
-      - name: Run the offscreen tests
+      - name: Run all tests
         timeout-minutes: 15
         shell: bash
         run: |
           # `shell: bash` sets pipefail, so `tee` does not hide a failing test.
-          cargo test --workspace --locked offscreen_ -- --nocapture 2>&1 | tee gpu-test.log
+          cargo test --workspace --locked -- --nocapture 2>&1 | tee gpu-test.log
       - name: Check that they ran
         shell: bash
         run: |

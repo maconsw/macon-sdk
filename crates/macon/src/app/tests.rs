@@ -1860,8 +1860,16 @@ fn application_code_uses_the_clipboard_through_the_context() {
 
 // --- The engine ---------------------------------------------------------------------------------------------------
 
+/// For a test whose machine lacks something it needs: fails when `MACON_REQUIRE_GPU` is set, and else says why the test
+/// is skipped.
+fn skip(missing: &str, reason: &str) {
+    let required = std::env::var_os("MACON_REQUIRE_GPU").is_some();
+    assert!(!required, "MACON_REQUIRE_GPU is set, but: {reason}");
+    println!("SKIPPED: {missing} ({reason})");
+}
+
 /// The real event loop and `Context` of the engine, without a window and without drawing. It measures text with the
-/// fonts of the system, so it is skipped on a machine that has none.
+/// fonts of the system, so it is skipped on a machine that has none, unless `MACON_REQUIRE_GPU` is set.
 #[test]
 fn the_runner_runs_on_the_event_loop_of_the_engine() {
     let titles = Rc::new(RefCell::new(Vec::new()));
@@ -1893,7 +1901,7 @@ fn the_runner_runs_on_the_event_loop_of_the_engine() {
         .with_script(script)
         .run(runner, |_| {});
     if let Err(engine::Error::Font(reason)) = &ended {
-        println!("SKIPPED: no system fonts ({reason})");
+        skip("no system fonts", reason);
         return;
     }
     assert_eq!(ended, Ok(()));
@@ -1940,7 +1948,7 @@ fn messages_of_the_facade_arrive_on_the_event_loop_of_the_engine() {
         .with_script(script)
         .run(runner, |_| {});
     if let Err(engine::Error::Font(reason)) = &ended {
-        println!("SKIPPED: no system fonts ({reason})");
+        skip("no system fonts", reason);
         return;
     }
     assert_eq!(ended, Ok(()));
@@ -2012,7 +2020,7 @@ where
         .with_script(script)
         .run(watched, |_| {});
     if let Err(engine::Error::Font(reason)) = &ended {
-        println!("SKIPPED: no system fonts ({reason})");
+        skip("no system fonts", reason);
         return None;
     }
     assert_eq!(ended, Ok(()));
@@ -2180,9 +2188,7 @@ fn offscreen_the_settings_example_shows_its_picture() {
     let mut last = None;
     let ended = HeadlessRunner::new(config).run(app, |frame| last = Some(frame.clone()));
     if let Err(engine::Error::NoAdapter(reason) | engine::Error::Font(reason)) = &ended {
-        let required = std::env::var_os("MACON_REQUIRE_GPU").is_some();
-        assert!(!required, "MACON_REQUIRE_GPU is set, but: {reason}");
-        println!("SKIPPED: no GPU adapter or no system fonts ({reason})");
+        skip("no GPU adapter or no system fonts", reason);
         return;
     }
     assert_eq!(ended, Ok(()));
