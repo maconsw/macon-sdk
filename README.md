@@ -274,6 +274,41 @@ fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Ms
 Only the rows near the visible part are built. `splitter_key` and `table_rows_id` lead to the splitters and to the rows,
 for `cx.focus`.
 
+### Docks
+
+`Element::dock` has no short form. A dock is nested splits whose cells are groups of tabs. The application keeps the
+layout, a `DockTree`, and applies what the user asks for, or ignores it to refuse:
+
+```rust
+use macon::prelude::*;
+use macon::widgets::{Dock, DockAction, DockError, DockSide, DockTab, DockTarget, DockTree, WidgetKey};
+
+#[derive(Clone)]
+enum Msg {
+    Dock(DockAction),
+}
+
+/// Two files in one group, and a log below them.
+fn layout() -> Result<DockTree, DockError> {
+    let mut tree = DockTree::new(["main.rs", "lib.rs"].map(WidgetKey::new))?;
+    tree.insert(WidgetKey::new("log"), DockTarget::Edge(DockSide::Bottom))?;
+    Ok(tree)
+}
+
+fn update(tree: &mut DockTree, Msg::Dock(action): Msg) -> Result<(), DockError> {
+    tree.apply(action).map(|_| ())
+}
+
+fn view(tree: &DockTree) -> Element<Msg> {
+    let tab = |panel: &WidgetKey| DockTab::new(panel.as_str()).closable(true);
+    Element::dock(Dock::new(tree, tab, |panel| label(panel.as_str()), Msg::Dock))
+}
+```
+
+The user selects and closes tabs and moves splitters; dragging a tab to another place is not supported yet. `to_spec` and
+`from_spec` of the tree save and read the layout, and `dock_tabs_key` and `dock_panel_key` lead to the tabs and panels,
+for `cx.focus`.
+
 ### Checkboxes
 
 `Element::checkbox` has no short form. The application keeps the state, and the message says that the user wants to change

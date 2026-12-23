@@ -59,6 +59,39 @@ pub use macon_ui::widgets::split::SplitPane;
 #[doc(inline)]
 pub use macon_ui::widgets::split::splitter_key;
 
+// The argument of `Element::dock` and what it is made of: the layout that the application keeps, what the user asks it to
+// change, and the keys of the tabs and panels, for `UiCx::focus`. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::dock::Dock;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockAction;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockError;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockSide;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockSpec;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockTab;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockTarget;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::DockTree;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::GroupId;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::SplitAxis;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::SplitId;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::dock_panel_key;
+#[doc(inline)]
+pub use macon_ui::widgets::dock::dock_tabs_key;
+
+// The name of a panel in a `DockTree`: the key of a widget. `Key` is the key of a keyboard in `macon::app`.
+#[doc(inline)]
+pub use macon_ui::id::Key as WidgetKey;
+
 // The argument of `Element::table`, what it is made of, and the id of its rows, for `UiCx::focus`.
 #[doc(inline)]
 pub use macon_ui::widgets::table::Table;

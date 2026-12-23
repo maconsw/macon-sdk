@@ -192,6 +192,34 @@ fn window_table_and_split_names_are_the_upstream_items() {
     let _: fn(widgets::RowHeight) -> virtual_list::RowHeight = |x| x;
 }
 
+/// The names for `Element::dock`.
+#[test]
+fn dock_names_are_the_upstream_items() {
+    use macon::widgets;
+    use macon_ui::widgets::dock;
+
+    let _: fn(widgets::Dock<u8>) -> dock::Dock<u8> = |x| x;
+    let _: fn(widgets::DockAction) -> dock::DockAction = |x| x;
+    let _: fn(widgets::DockError) -> dock::DockError = |x| x;
+    let _: fn(widgets::DockSide) -> dock::DockSide = |x| x;
+    let _: fn(widgets::DockSpec) -> dock::DockSpec = |x| x;
+    let _: fn(widgets::DockTab) -> dock::DockTab = |x| x;
+    let _: fn(widgets::DockTarget) -> dock::DockTarget = |x| x;
+    let _: fn(widgets::DockTree) -> dock::DockTree = |x| x;
+    let _: fn(widgets::GroupId) -> dock::GroupId = |x| x;
+    let _: fn(widgets::SplitId) -> dock::SplitId = |x| x;
+    let _: fn(widgets::SplitAxis) -> dock::SplitAxis = |x| x;
+    let _: fn(widgets::WidgetKey) -> macon_ui::id::Key = |x| x;
+    let panel = widgets::WidgetKey::new("log");
+    assert_eq!(
+        widgets::dock_panel_key(&panel),
+        dock::dock_panel_key(&panel)
+    );
+    let tree = widgets::DockTree::new([panel.clone()]).expect("a layout");
+    let group = tree.group_of(&panel).expect("a group");
+    assert_eq!(widgets::dock_tabs_key(group), dock::dock_tabs_key(group));
+}
+
 /// The names for checkboxes, images and the textures in them.
 #[test]
 fn checkbox_and_image_names_are_the_upstream_items() {

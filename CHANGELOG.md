@@ -65,6 +65,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
   error, so that a frame out of GPU memory is not silent. This includes frames that were not reported before: out of
   memory without a validation error, over the resource budget, or a full glyph atlas. It is reported once until a good
   frame, apart from GPU errors, and by default is one line on standard error.
+- `Application::on_error` reports a GPU error again after `PlatformEvent::GpuRestored`, also when it is the same as the
+  one before. A second lost device was silent when the engine noticed it outside a frame.
 
 ### Added
 
@@ -88,8 +90,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
   this was checked on a real window.
 - `macon::app::EngineError`, experimental and not in the prelude: the name of the error that the texture calls of `UiCx`
   and `decode_png` return and that `Error::Platform` holds, so that an application can tell their failures apart.
-
-Not part of the SDK yet: `Element::dock` exists on a type that the SDK re-exports, but what it takes has no name here.
+- Names for docks, experimental, in `macon::widgets`: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`,
+  `DockSide`, `DockSpec`, `DockError`, `GroupId`, `SplitId`, `SplitAxis`, `dock_tabs_key` and `dock_panel_key` for
+  `Element::dock`, and `WidgetKey`, the name of macon-ui's `id::Key`, for the panels. The type of `DockTab::status` has no
+  name in the SDK yet. None of these names is in the prelude, and docks were not checked on a real window.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and
