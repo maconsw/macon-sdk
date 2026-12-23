@@ -1363,6 +1363,21 @@ fn only_a_good_frame_ends_a_gpu_error() {
     }
 }
 
+/// The engine replaces a lost device and says so. A loss it notices outside a frame comes with no `RedrawRequested`,
+/// so an application that stayed idle after one frame on the new device has nothing else that ends the old error.
+#[test]
+fn a_loss_of_the_new_device_is_reported_again() {
+    let (mut stage, reports) = reporting(form());
+    stage.open();
+    let lost = || engine::Error::DeviceLost("gone".to_owned());
+    stage.send(PlatformEvent::RedrawRequested);
+    stage.send(PlatformEvent::Frame(FrameOutcome::GpuError(lost())));
+    stage.send(PlatformEvent::GpuRestored);
+    stage.send(PlatformEvent::RedrawRequested);
+    stage.send(PlatformEvent::Frame(FrameOutcome::GpuError(lost())));
+    assert_eq!(*reports.borrow(), [lost(), lost()].map(Error::Platform));
+}
+
 /// The text of a surface error counts the failed frames, so comparing the errors alone would report every one.
 #[test]
 fn an_unusable_surface_is_reported_once() {

@@ -65,6 +65,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
   error, so that a frame out of GPU memory is not silent. This includes frames that were not reported before: out of
   memory without a validation error, over the resource budget, or a full glyph atlas. It is reported once until a good
   frame, apart from GPU errors, and by default is one line on standard error.
+- `Application::on_error` reports a GPU error again after `PlatformEvent::GpuRestored`, also when it is the same as the
+  one before. A second lost device was silent when the engine noticed it outside a frame.
 
 ### Added
 

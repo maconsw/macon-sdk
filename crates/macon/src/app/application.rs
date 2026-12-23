@@ -183,7 +183,7 @@ where
     /// A failure is reported when it starts, not again at every frame, and again when it comes back after a good
     /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture. So is a
     /// frame that runs out of GPU memory or does not fit the resource limits, as [`Error::Platform`] with the `Device`
-    /// error of the engine.
+    /// error of the engine. After `PlatformEvent::GpuRestored`, an error of the GPU is a new failure.
     /// `on_error(|_| {})` turns the reports off.
     pub fn on_error(mut self, report: impl FnMut(&Error) + 'static) -> Self {
         self.report = Box::new(report);
@@ -423,6 +423,9 @@ where
     /// The engine sends the outcome of a frame right after it, and sends nothing when the frame is drawn and shown. So a
     /// frame was good when the next one starts and no outcome came in between. The others do not end an error: a frame
     /// that has to be drawn again, or with parts missing, or not shown because the window is hidden.
+    ///
+    /// A restored GPU ends the GPU error too: the next one is of the new device, and the engine may send it with no
+    /// frame before it.
     fn keep_gpu_error(&mut self, event: &PlatformEvent) -> (bool, bool) {
         match event {
             PlatformEvent::RedrawRequested => {
@@ -431,6 +434,10 @@ where
                     self.exhausted_error = None;
                 }
                 self.frame_failed = false;
+                (false, false)
+            }
+            PlatformEvent::GpuRestored => {
+                self.gpu_error = None;
                 (false, false)
             }
             PlatformEvent::Frame(FrameOutcome::GpuError(error)) => {
