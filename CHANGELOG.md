@@ -16,7 +16,7 @@ No name of the SDK changed. What an application can see (the one SDK code change
   `Ui::on_platform_event` gets two new events. At `PlatformEvent::GpuRestored` every earlier `TextureHandle` is invalid
   (`EngineError::InvalidHandle`): **an application that shows pictures has to create its textures again there.**
   `PlatformEvent::GpuUnavailable` means that no more attempts follow on their own and nothing is drawn;
-  `Application::on_error` does not hear of it. There is no `RedrawRequested` while there is no device. The engine tested
+  `Application::on_error` hears of it, see "Changed" below. There is no `RedrawRequested` while there is no device. The engine tested
   this with a simulated loss only. The example `settings` creates its picture again.
 - The environment variable `WGPU_BACKEND` (`dx12`, `vulkan`, ...) now selects the graphics backend, also when it was set
   for another program. A value that the machine cannot satisfy is an error when the renderer is created.
@@ -65,6 +65,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
   error, so that a frame out of GPU memory is not silent. This includes frames that were not reported before: out of
   memory without a validation error, over the resource budget, or a full glyph atlas. It is reported once until a good
   frame, apart from GPU errors, and by default is one line on standard error.
+- `Application::on_error` hears when the engine stops trying to get a GPU back, as the new variant
+  `Error::GpuUnavailable` with the engine's error. It was silent: the application learned of the loss only. A later focus
+  or show of the window gets one more attempt, so `PlatformEvent::GpuRestored` can still arrive, for
+  `Ui::on_platform_event` only. Not checked with a real loss of a device.
 - `Application::on_error` reports a GPU error again after `PlatformEvent::GpuRestored`, also when it is the same as the
   one before. A second lost device was silent when the engine noticed it outside a frame.
 

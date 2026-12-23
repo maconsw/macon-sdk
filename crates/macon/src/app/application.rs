@@ -184,6 +184,10 @@ where
     /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture. So is a
     /// frame that runs out of GPU memory or does not fit the resource limits, as [`Error::Platform`] with the `Device`
     /// error of the engine. After `PlatformEvent::GpuRestored`, an error of the GPU is a new failure.
+    ///
+    /// When the engine stops trying to get a GPU back, the report is [`Error::GpuUnavailable`]. That can end later:
+    /// `PlatformEvent::GpuRestored` still comes when an attempt at the next focus or show of the window works.
+    /// `report` does not hear of it; [`Ui::on_platform_event`] does.
     /// `on_error(|_| {})` turns the reports off.
     pub fn on_error(mut self, report: impl FnMut(&Error) + 'static) -> Self {
         self.report = Box::new(report);
@@ -381,9 +385,17 @@ where
 {
     pub(super) fn handle(&mut self, event: PlatformEvent, window: &mut impl Window) {
         let (gpu_failed, exhausted) = self.keep_gpu_error(&event);
+        // The engine says this once each time it stops trying, so there is nothing to compare it with.
+        let gave_up = match &event {
+            PlatformEvent::GpuUnavailable(error) => Some(Error::GpuUnavailable(error.clone())),
+            _ => None,
+        };
         self.ui.handle(event, window.host());
         self.update_title(window);
         self.report_failures(gpu_failed, exhausted);
+        if let Some(error) = gave_up {
+            (self.report)(&error);
+        }
     }
 
     fn update_title(&mut self, window: &mut impl Window) {
