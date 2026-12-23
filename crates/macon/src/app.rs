@@ -14,8 +14,8 @@
 //! [`Application`] has no option for the frame.
 //!
 //! An application that shows pictures creates a texture from a [`DecodedImage`] with [`UiCx::create_texture`], keeps its
-//! [`TextureHandle`] and shows it with [`Image`](crate::widgets::Image). It destroys the texture itself. The example
-//! `settings` shows a complete one.
+//! [`TextureHandle`] and shows it with [`Image`](crate::widgets::Image). It destroys the texture itself. A texture call
+//! that fails returns an [`EngineError`]. The example `settings` shows a complete one.
 
 mod application;
 mod error;
@@ -106,6 +106,12 @@ pub use macon_ui::engine::graphics::image::decode_png;
 pub use macon_ui::engine::graphics::texture::TextureFailure;
 #[doc(inline)]
 pub use macon_ui::engine::graphics::texture::TextureStatus;
+
+/// **Experimental.** The error of the engine. [`UiCx::create_texture`], [`UiCx::update_texture`],
+/// [`UiCx::destroy_texture`] and [`decode_png`] return it, and [`Error::Platform`] holds it. It is `non_exhaustive`, so a
+/// `match` needs an arm for the other variants.
+#[doc(inline)]
+pub use macon_ui::engine::Error as EngineError;
 
 /// Opens a window and runs `app` until it exits.
 ///
