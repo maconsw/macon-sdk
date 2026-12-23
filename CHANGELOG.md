@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `9d0f69999068c2e519b308aceafcb68e91db0a20`, macon-engine
-`1badfca7f4366d9372bc446cb5e4bfa21b766f86`.
+Upstream: macon-ui `01b4bf671aa3a6b8b7cb75258d5ea38ce45f80d4`, macon-engine
+`fe26f9dabd60f438a0e67c2ca42c7cf6f1278281`.
 
 ### Changed by the upstream pins
 
@@ -31,11 +31,33 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - A list row whose text cannot be measured is laid out without that part, also when only the primary text fails.
 - `macon::app::WindowConfig` has a new field `msaa`, off by default. The SDK does not re-export its type.
 - A frame makes 7 or 8 heap allocations fewer (the form of `tools/allocations`, on Linux).
+- A text event and a frame that rebuilds the view make 2 or 3 heap allocations more than with macon-ui `9d0f699` (the form
+  of `tools/allocations`, on Linux). The facade itself still adds nothing.
 - The window stays hidden until the first frame, so it no longer opens white. The first `RedrawRequested` comes before
   the first `FocusChanged`.
 - While the window is minimized or covered, redraw requests are held and become one `RedrawRequested` when it shows
   again. Use a timer or a wake-up for background work.
-- On Windows, timers keep running while the user drags or resizes the window.
+- On Windows, timers keep running while the user drags or resizes the window, and also while a system menu opened by
+  `WindowCommand::show_menu` is open. The menu opens right after the current event, and a new request for it while it
+  is open is dropped. Known limits of the engine: `UiCx::exit` from a timer while that menu is open takes effect only
+  when the user closes it, and a menu requested while the Alt+Space menu is open or the window is being dragged appears
+  later.
+- Tab, Shift+Tab and `UiCx::focus` reach a widget that a scroll view clips out entirely and scroll it into view; before,
+  they skipped or refused it. A focused widget that is scrolled out keeps the focus, its keys and the text being
+  composed. Tested with simulated events only.
+- Typing, composing or moving the caret in a text field inside a scroll view keeps the caret line in view. Tested with
+  simulated events only.
+- The splitters of split panes, table headers and docks show the column or row resize cursor instead of the hand cursor.
+- A table column can be aligned to the right with `TableColumn::align_end`. macon-ui also adds sorting by a click on a
+  title (`TableColumn::sort`, `Table::on_sort`), but the SDK does not re-export `SortOrder` yet, so an application cannot
+  name the order of a sorted column through the SDK.
+- Pixel sizes of clips, pictures, viewports and offscreen targets no longer get an extra pixel from `f32` rounding
+  (25 dp at scale 1.2 is 30 pixels, not 31).
+- A viewport that lies entirely outside its clip or the target no longer takes a texture or part of the GPU budget.
+- A frame that only waits for the GPU to return the bytes of destroyed textures is retried less and less often, up to
+  every 128 ms, and `PlatformEvent::Frame` reports it once instead of at every retry.
+- On a window surface of the `PostMultiplied` kind, a frame over the resource budget is refused earlier and retried when
+  memory comes back.
 - On Windows and X11, a key that is already held when the window gets the focus does not arrive as a press, text or
   repeat until it is pressed again, with the limits in the release notes of the engine. After `UiCx::exit` no more
   events arrive.

@@ -75,7 +75,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "x11rb",
 ]
 
@@ -918,8 +918,8 @@ dependencies = [
 
 [[package]]
 name = "macon-engine"
-version = "0.1.0-alpha.1"
-source = "git+https://github.com/maconsw/macon-engine?rev=1badfca7f4366d9372bc446cb5e4bfa21b766f86#1badfca7f4366d9372bc446cb5e4bfa21b766f86"
+version = "0.1.0-beta.1"
+source = "git+https://github.com/maconsw/macon-engine?rev=fe26f9dabd60f438a0e67c2ca42c7cf6f1278281#fe26f9dabd60f438a0e67c2ca42c7cf6f1278281"
 dependencies = [
  "arboard",
  "cosmic-text",
@@ -944,7 +944,7 @@ dependencies = [
 [[package]]
 name = "macon-ui"
 version = "0.0.1"
-source = "git+https://github.com/maconsw/macon-ui?rev=9d0f69999068c2e519b308aceafcb68e91db0a20#9d0f69999068c2e519b308aceafcb68e91db0a20"
+source = "git+https://github.com/maconsw/macon-ui?rev=01b4bf671aa3a6b8b7cb75258d5ea38ce45f80d4#01b4bf671aa3a6b8b7cb75258d5ea38ce45f80d4"
 dependencies = [
  "macon-engine",
 ]
