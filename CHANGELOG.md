@@ -38,10 +38,6 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - U+001C to U+001E, U+0085 and U+2029 break a line in all text.
 - `PlatformEvent::MaximizedChanged` is a new variant, sent to `Application::on_platform_event`.
 
-The new interface of macon-ui is not part of the SDK. `UiCx::window_command`, `Element::split_pane` and `Element::table`
-exist on types that the SDK re-exports, but what they take (`WindowCommand`, `SplitPane`, `Table` and the types they are
-made of) has no name in the SDK, nor has `WindowFrame` for `WindowConfig::with_frame`.
-
 ### Changed
 
 - `Application::on_error` also reports `FrameOutcome::ResourceExhausted`, as `Error::Platform` with the engine's `Device`
@@ -50,6 +46,16 @@ made of) has no name in the SDK, nor has `WindowFrame` for `WindowConfig::with_f
   frame, apart from GPU errors, and by default is one line on standard error.
 
 ### Added
+
+- Names for a title bar that the application draws, in `macon::app`: `WindowFrame` for `WindowConfig::with_frame`,
+  `WindowCommand` for `UiCx::window_command`, and `PointerButton` and `ButtonState`. And in `macon::widgets`: `Canvas` and
+  `CanvasEvent`, because only a canvas tells the application that the user drags. The window is opened with `run`;
+  `Application` has no option for the frame. Not checked on a real window.
+- Names for tables, in `macon::widgets`: `Table`, `TableColumn`, `TableRow`, `TableCell` and `table_rows_id` for
+  `Element::table`, and `VirtualList`, `VirtualRow` and `RowHeight` for its rows.
+- Names for areas with splitters that the user drags, in `macon::widgets`: `SplitPane`, `Pane` and `splitter_key` for
+  `Element::split_pane`.
+- Example `header`: a title bar that the application draws. None of the names above is in the prelude.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

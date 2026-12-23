@@ -1,0 +1,224 @@
+//! The example `header`: what the user does in the title bar becomes the right commands for the window. The host of the
+//! test records them, so no window opens; what the system makes of a command is not tested here.
+
+use std::time::Duration;
+
+use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId, WindowCommand, WindowFrame};
+use macon::prelude::Size;
+use macon_ui::app::{UiApp, UiHost};
+use macon_ui::engine::Error;
+use macon_ui::engine::display_list::DisplayList;
+use macon_ui::engine::geometry::{Point, Rect};
+use macon_ui::engine::input::CursorIcon;
+use macon_ui::engine::platform::RedrawMode;
+use macon_ui::engine::scheduler::{Proxy, TimerId};
+use macon_ui::engine::text::TextStyle;
+use macon_ui::testing::FakeHost;
+
+// A test cannot open the window that `main` opens, so `main` is unused here.
+#[allow(dead_code)]
+#[path = "../examples/header.rs"]
+mod header;
+
+/// A place in the empty part of the title bar.
+const BAR: Point = Point { x: 200.0, y: 20.0 };
+
+/// The `FakeHost` of macon-ui ignores window commands; this one keeps them.
+#[derive(Default)]
+struct WindowHost {
+    inner: FakeHost,
+    commands: Vec<WindowCommand>,
+}
+
+impl UiHost for WindowHost {
+    fn measure_text(&mut self, text: &str, style: &TextStyle) -> Size {
+        self.inner.measure_text(text, style)
+    }
+    fn request_redraw(&mut self) {
+        self.inner.request_redraw();
+    }
+    fn request_redraw_after(&mut self, delay: Duration) -> Result<TimerId, Error> {
+        self.inner.request_redraw_after(delay)
+    }
+    fn set_timer_after(&mut self, delay: Duration) -> Result<TimerId, Error> {
+        self.inner.set_timer_after(delay)
+    }
+    fn cancel_timer(&mut self, id: TimerId) -> bool {
+        self.inner.cancel_timer(id)
+    }
+    fn set_redraw_mode(&mut self, mode: RedrawMode) {
+        self.inner.set_redraw_mode(mode);
+    }
+    fn draw(&mut self, list: DisplayList) {
+        self.inner.draw(list);
+    }
+    fn set_cursor(&mut self, icon: CursorIcon) {
+        self.inner.set_cursor(icon);
+    }
+    fn set_ime_cursor_area(&mut self, area: Rect) -> Result<(), Error> {
+        self.inner.set_ime_cursor_area(area)
+    }
+    fn proxy(&self) -> Option<Proxy> {
+        None
+    }
+    fn exit(&mut self) {
+        self.inner.exit();
+    }
+    fn window_command(&mut self, command: WindowCommand) {
+        self.commands.push(command);
+    }
+}
+
+struct Window {
+    ui: UiApp<header::Header>,
+    host: WindowHost,
+}
+
+impl Window {
+    fn open() -> Self {
+        let mut window = Self {
+            ui: UiApp::new(header::Header::default()),
+            host: WindowHost::default(),
+        };
+        window.send(PlatformEvent::Resized {
+            size: header::window().size,
+            scale_factor: 1.0,
+        });
+        window
+    }
+
+    /// Delivers an event and draws a frame, unless the application is gone.
+    fn send(&mut self, event: PlatformEvent) {
+        self.ui.handle(event, &mut self.host);
+        if !self.exited() {
+            self.ui
+                .handle(PlatformEvent::RedrawRequested, &mut self.host);
+        }
+        let error = self.ui.last_error();
+        assert!(error.is_none(), "{error:?}");
+    }
+
+    fn move_to(&mut self, x: f32, y: f32) {
+        let position = Point::new(x, y);
+        self.send(PlatformEvent::PointerMoved { position });
+    }
+
+    fn button(&mut self, button: PointerButton, state: ButtonState, position: Point) {
+        self.send(PlatformEvent::PointerButton {
+            button,
+            state,
+            position,
+        });
+    }
+
+    fn click_at(&mut self, at: Point) {
+        self.move_to(at.x, at.y);
+        self.button(PointerButton::Primary, ButtonState::Pressed, at);
+        self.button(PointerButton::Primary, ButtonState::Released, at);
+    }
+
+    fn click(&mut self, path: &[&str]) {
+        let id = WidgetId::from_keys(path.iter().copied());
+        let node = self.ui.layout().get(&id);
+        let rect = node.unwrap_or_else(|| panic!("no widget {path:?}")).rect;
+        self.click_at(Point::new(
+            rect.origin.x + rect.size.width / 2.0,
+            rect.origin.y + rect.size.height / 2.0,
+        ));
+    }
+
+    /// The commands since the last call.
+    fn commands(&mut self) -> Vec<WindowCommand> {
+        std::mem::take(&mut self.host.commands)
+    }
+
+    fn exited(&self) -> bool {
+        self.host.inner.exited()
+    }
+}
+
+#[test]
+fn the_window_has_no_title_bar_of_the_system() {
+    assert_eq!(header::window().frame, WindowFrame::Custom);
+}
+
+#[test]
+fn a_drag_of_the_title_bar_moves_the_window_once_for_each_press() {
+    let mut window = Window::open();
+    window.move_to(BAR.x, BAR.y);
+    window.move_to(BAR.x + 30.0, BAR.y);
+    assert_eq!(window.commands(), [], "no button is held");
+
+    window.button(PointerButton::Primary, ButtonState::Pressed, BAR);
+    window.move_to(BAR.x + 2.0, BAR.y);
+    assert_eq!(window.commands(), [], "not far enough");
+    window.move_to(BAR.x + 10.0, BAR.y);
+    window.move_to(BAR.x + 20.0, BAR.y);
+    assert_eq!(window.commands(), [WindowCommand::Drag]);
+
+    // The engine releases the button when the drag starts. The next click is not the second half of a double click.
+    window.button(PointerButton::Primary, ButtonState::Released, BAR);
+    window.click_at(BAR);
+    assert_eq!(window.commands(), []);
+}
+
+#[test]
+fn a_drag_of_the_content_does_not_move_the_window() {
+    let mut window = Window::open();
+    let content = Point::new(300.0, 300.0);
+    window.move_to(content.x, content.y);
+    window.button(PointerButton::Primary, ButtonState::Pressed, content);
+    window.move_to(content.x + 50.0, content.y);
+    assert_eq!(window.commands(), []);
+}
+
+#[test]
+fn a_double_click_maximizes_and_a_right_click_opens_the_menu() {
+    let mut window = Window::open();
+    window.click_at(BAR);
+    assert_eq!(window.commands(), []);
+    window.click_at(BAR);
+    assert_eq!(window.commands(), [WindowCommand::ToggleMaximize]);
+
+    window.button(PointerButton::Secondary, ButtonState::Pressed, BAR);
+    assert_eq!(window.commands(), [], "the menu would take the release");
+    window.button(PointerButton::Secondary, ButtonState::Released, BAR);
+    assert_eq!(window.commands(), [WindowCommand::show_menu(BAR)]);
+}
+
+#[test]
+fn the_buttons_minimize_and_maximize() {
+    let mut window = Window::open();
+    window.click(&["title-bar", "buttons", "minimize"]);
+    assert_eq!(window.commands(), [WindowCommand::Minimize]);
+    window.click(&["title-bar", "buttons", "maximize"]);
+    assert_eq!(window.commands(), [WindowCommand::ToggleMaximize]);
+
+    assert!(!window.ui.app().maximized);
+    window.send(PlatformEvent::MaximizedChanged(true));
+    assert!(window.ui.app().maximized);
+}
+
+#[test]
+fn both_ways_to_close_ask_about_changes() {
+    let close = ["title-bar", "buttons", "close"];
+    let mut window = Window::open();
+    window.click(&close);
+    assert!(window.exited(), "nothing to lose, but the window is open");
+
+    let mut window = Window::open();
+    window.send(PlatformEvent::CloseRequested);
+    assert!(window.exited(), "nothing to lose, but the window is open");
+
+    let mut window = Window::open();
+    window.click(&["content", "edit"]);
+    assert!(window.ui.app().unsaved);
+    window.click(&close);
+    assert!(window.ui.app().asking && !window.exited());
+    window.click(&["content", "keep"]);
+    assert!(!window.ui.app().asking && !window.exited());
+    window.send(PlatformEvent::CloseRequested);
+    assert!(window.ui.app().asking && !window.exited());
+    window.click(&["content", "discard"]);
+    assert!(window.exited(), "the changes were not discarded");
+}

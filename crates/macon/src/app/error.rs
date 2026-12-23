@@ -7,6 +7,7 @@ use macon_ui::engine;
 use macon_ui::layouts::LayoutError;
 use macon_ui::runtime::ReconcileError;
 use macon_ui::shortcuts::ChordParseError;
+use macon_ui::widgets::virtual_list::VirtualListError;
 
 /// What can go wrong while an application starts or runs.
 ///
@@ -52,7 +53,7 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Platform(error) => write!(f, "{error}"),
-            // The texts of macon-ui are Vietnamese. The next two are the failures that an application can cause with the
+            // The texts of macon-ui are Vietnamese. The next four are the failures that an application can cause with the
             // names of the SDK; the others keep the text of macon-ui.
             Self::View(
                 UiError::Reconcile(ReconcileError::DuplicateKey { parent, key })
@@ -69,6 +70,16 @@ impl fmt::Display for Error {
                 f,
                 "the window size {} x {} is not valid; {KEPT}",
                 size.width, size.height
+            ),
+            // Not `KEPT`: rows that the list needs only after a scroll are refused with the frame already shown.
+            Self::View(UiError::VirtualList(VirtualListError::KeyMismatch { index })) => write!(
+                f,
+                "in a virtual list, `key_of({index})` differs from the key of `row({index})`; the window keeps the last \
+                 good frame or leaves rows of the list empty"
+            ),
+            Self::View(UiError::SettleLimit { limit }) => write!(
+                f,
+                "`Ui::on_message` keeps moving the focus between canvases; macon-ui stopped after {limit} rounds"
             ),
             Self::View(error) => write!(f, "{error}"),
             Self::Shortcut { chord, reason } => {

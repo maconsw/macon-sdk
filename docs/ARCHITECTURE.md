@@ -111,12 +111,18 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `input::Key`, `input::NamedKey`, `input::Modifiers` | `macon::app`, same names | What `KeyPress` holds, the argument of `Ui::on_key` |
 | `platform::PlatformEvent` | `macon::app::PlatformEvent` | Argument of `Ui::on_platform_event` |
 | `scheduler::TimerId` | `macon::app::TimerId` | What `UiCx::set_timer_after` returns and `PlatformEvent::Timer` holds |
+| `platform::WindowFrame` | `macon::app::WindowFrame` | Argument of `WindowConfig::with_frame`, for a title bar that the application draws |
+| `platform::WindowCommand` | `macon::app::WindowCommand` | Argument of `UiCx::window_command`, for the same title bar |
+| `input::PointerButton`, `input::ButtonState` | `macon::app`, same names | What `CanvasEvent::PointerButton` holds; the title bar tells a drag from a right click by them |
 | `Error` | The content of `macon::Error::Platform`, without a name in the SDK | The cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields
 of `Theme`, the wake-up proxy and the errors of timers in `UiCx`, the error of the clipboard (`clipboard::ClipboardError`,
 returned by `UiCx::set_clipboard_text` and held by `PlatformEvent::ClipboardText`), the sample count of a window
-(`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the window command and frame of a title bar drawn by the
-application (`platform::WindowCommand`, the argument of `UiCx::window_command`, and `platform::WindowFrame`, the argument
-of `WindowConfig::with_frame`), and what the other variants of `PlatformEvent` hold
-(buttons, positions, physical keys, the outcome of a frame).
+(`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), what a `Canvas` draws and how the pointer looks over it
+(`display_list::DisplayList`, `input::CursorIcon`), and what the other variants of `PlatformEvent` and of `CanvasEvent`
+hold (positions, physical keys, the outcome of a frame).
+
+`Canvas` is exported for its events. An application can write one that draws nothing,
+`Canvas::new(|_| Default::default())`, and put it over other widgets. Drawing in it needs the types of the display list,
+which have no name in the SDK.
