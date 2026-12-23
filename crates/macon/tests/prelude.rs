@@ -220,6 +220,14 @@ fn dock_names_are_the_upstream_items() {
     assert_eq!(widgets::dock_tabs_key(group), dock::dock_tabs_key(group));
 }
 
+/// The names for the status badge of a tab.
+#[test]
+fn status_badge_names_are_the_upstream_items() {
+    let _: fn(macon::widgets::StatusBadge) -> macon_ui::widgets::tabs::StatusBadge = |x| x;
+    let _: fn(macon::widgets::Icon) -> macon_ui::icons::Icon = |x| x;
+    let _: fn(macon::theme::ColorRole) -> macon_ui::themes::ColorRole = |x| x;
+}
+
 /// The names for checkboxes, images and the textures in them.
 #[test]
 fn checkbox_and_image_names_are_the_upstream_items() {

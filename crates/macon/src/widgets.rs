@@ -22,6 +22,12 @@ pub use macon_ui::widgets::tabs::Tab;
 #[doc(inline)]
 pub use macon_ui::widgets::tabs::TabBar;
 
+// The argument of `Tab::status` and `DockTab::status`, and the icon in it. Its colour is a `macon::theme::ColorRole`.
+#[doc(inline)]
+pub use macon_ui::icons::Icon;
+#[doc(inline)]
+pub use macon_ui::widgets::tabs::StatusBadge;
+
 // The argument of `Element::list`, its sections and their items.
 #[doc(inline)]
 pub use macon_ui::widgets::list::ListItem;

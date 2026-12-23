@@ -309,6 +309,30 @@ The user selects and closes tabs and moves splitters; dragging a tab to another 
 `from_spec` of the tree save and read the layout, and `dock_tabs_key` and `dock_panel_key` lead to the tabs and panels,
 for `cx.focus`.
 
+### Status badges
+
+A tab of a tab bar or of a dock can show its state: an icon, an optional short text and a colour of the theme. The last
+argument of `StatusBadge::new` is the name of the state. It is not drawn, and screen readers do not get it yet. Give
+different states different icons, because colour alone does not tell them apart:
+
+```rust
+use macon::prelude::*;
+use macon::theme::ColorRole;
+use macon::widgets::{DockTab, Icon, StatusBadge, Tab, TabBar};
+
+fn failed() -> StatusBadge {
+    StatusBadge::new(Icon::StatusError, ColorRole::Error, "Failed").text("3")
+}
+
+fn bar() -> Element<()> {
+    Element::tab_bar(TabBar::new(vec![Tab::new("build", "Build", ()).status(failed())]))
+}
+
+fn dock_tab() -> DockTab {
+    DockTab::new("Build").status(failed())
+}
+```
+
 ### Checkboxes
 
 `Element::checkbox` has no short form. The application keeps the state, and the message says that the user wants to change

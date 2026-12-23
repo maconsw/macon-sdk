@@ -96,8 +96,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
   and `decode_png` return and that `Error::Platform` holds, so that an application can tell their failures apart.
 - Names for docks, experimental, in `macon::widgets`: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`,
   `DockSide`, `DockSpec`, `DockError`, `GroupId`, `SplitId`, `SplitAxis`, `dock_tabs_key` and `dock_panel_key` for
-  `Element::dock`, and `WidgetKey`, the name of macon-ui's `id::Key`, for the panels. The type of `DockTab::status` has no
-  name in the SDK yet. None of these names is in the prelude, and docks were not checked on a real window.
+  `Element::dock`, and `WidgetKey`, the name of macon-ui's `id::Key`, for the panels. None of these names is in the prelude, and docks were
+  not checked on a real window.
+- Names for the status badge of a tab, which `Tab::status` and `DockTab::status` take: `macon::widgets::StatusBadge` and
+  `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

@@ -11,3 +11,7 @@ pub use macon_ui::components::TextRole;
 // `Element::tone`: the four button tones.
 #[doc(inline)]
 pub use macon_ui::components::Tone;
+
+// `StatusBadge::new`: the colour of a status badge, by its role in the theme. Experimental.
+#[doc(inline)]
+pub use macon_ui::themes::ColorRole;
