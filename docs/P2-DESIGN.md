@@ -565,7 +565,7 @@ make it cheaper, for example with a shared string in `Key`.
 | Subject | Plan | Now, and why |
 |---|---|---|
 | Text of a view error | "the window keeps the last good frame" for every rejected view | Only for a view or a window size that was rejected. After a paint error macon-ui shows an **empty** frame (`list_or_empty`, app.rs:1729), so the sentence would be wrong |
-| English texts | "for the common cases" | Duplicate key and invalid window size. The other view errors (clip groups, canvas) need widgets that the SDK does not export; they keep the Vietnamese text of macon-ui until M3 |
+| English texts | "for the common cases" | Duplicate key and invalid window size; since the SDK exports `VirtualList` and `Canvas`, also a `key_of` that differs from its row and a focus loop between canvases. The other view errors (such as clip groups) keep the Vietnamese text of macon-ui until M3 |
 | Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
 | GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24). Exhausted resources (`ResourceExhausted`) are reported as well, once, as a failure of their own |
 | Cost of a failure | Not mentioned | One copy of the error, see [Budget](#budget) |

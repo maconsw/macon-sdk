@@ -24,8 +24,10 @@ use macon_ui::shortcuts::ChordParseError;
 use macon_ui::testing::{FakeClipboardWrite, FakeHost, FiredTimer, dump_display_list};
 use macon_ui::themes::Theme;
 use macon_ui::widgets::canvas::{Canvas, CanvasEvent};
+use macon_ui::widgets::list::ListItem;
 use macon_ui::widgets::modal::Modal;
 use macon_ui::widgets::text_input::TextInput;
+use macon_ui::widgets::virtual_list::{RowHeight, VirtualList, VirtualRow};
 
 use super::application::{Runner, Window};
 use super::{Application, Error};
@@ -1182,6 +1184,48 @@ fn an_invalid_window_size_is_reported_once() {
     ));
 }
 
+/// A virtual list whose `key_of` can disagree with the keys of its rows.
+struct Log {
+    mismatched: bool,
+}
+
+impl Ui for Log {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn view(&self) -> Element<()> {
+        let mismatched = self.mismatched;
+        let list = VirtualList::new(
+            3,
+            RowHeight::Fixed(28.0),
+            move |row| format!("{row}-{}", mismatched && row == 1).into(),
+            |row| VirtualRow::Item {
+                item: ListItem::new(format!("{row}-false"), "line", ()),
+                header: None,
+            },
+        );
+        Element::scroll_view(vec![Element::virtual_list(list).with_key("lines")]).fill()
+    }
+}
+
+#[test]
+fn a_key_of_that_differs_from_its_row_is_reported_in_english() {
+    let (mut stage, reports) = reporting(Application::new("Log", Log { mismatched: false }));
+    stage.open();
+    assert_eq!(texts(&reports), [""; 0]);
+
+    stage.state().mismatched = true;
+    stage.send(PlatformEvent::RedrawRequested);
+    assert_eq!(
+        texts(&reports),
+        [
+            "in a virtual list, `key_of(1)` differs from the key of `row(1)`; the window keeps the last good frame or \
+          leaves rows of the list empty"
+        ]
+    );
+}
+
 /// Two canvases that hand the focus to each other for ever, which macon-ui stops after some rounds.
 struct PingPong;
 
@@ -1229,6 +1273,12 @@ fn a_focus_loop_is_reported_once() {
             [Error::View(UiError::SettleLimit { .. })]
         ),
         "{reports:?}"
+    );
+    assert_eq!(
+        texts(&reports),
+        [
+            "`Ui::on_message` keeps moving the focus between canvases; macon-ui stopped after 8 rounds"
+        ]
     );
 }
 
