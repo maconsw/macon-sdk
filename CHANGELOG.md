@@ -48,9 +48,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Typing, composing or moving the caret in a text field inside a scroll view keeps the caret line in view. Tested with
   simulated events only.
 - The splitters of split panes, table headers and docks show the column or row resize cursor instead of the hand cursor.
-- A table column can be aligned to the right with `TableColumn::align_end`. macon-ui also adds sorting by a click on a
-  title (`TableColumn::sort`, `Table::on_sort`), but the SDK does not re-export `SortOrder` yet, so an application cannot
-  name the order of a sorted column through the SDK.
+- A table column can be aligned to the right with `TableColumn::align_end`. A click on a title can also sort the table
+  (`TableColumn::sort`, `Table::on_sort`); the application keeps the order and sorts its own rows.
 - Pixel sizes of clips, pictures, viewports and offscreen targets no longer get an extra pixel from `f32` rounding
   (25 dp at scale 1.2 is 30 pixels, not 31).
 - A viewport that lies entirely outside its clip or the target no longer takes a texture or part of the GPU budget.
@@ -101,7 +100,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
   `CanvasEvent`, because only a canvas tells the application that the user drags. The window is opened with `run`;
   `Application` has no option for the frame. Not checked on a real window.
 - Names for tables, in `macon::widgets`: `Table`, `TableColumn`, `TableRow`, `TableCell` and `table_rows_id` for
-  `Element::table`, and `VirtualList`, `VirtualRow` and `RowHeight` for its rows.
+  `Element::table`, and `VirtualList`, `VirtualRow` and `RowHeight` for its rows. `SortOrder` for `TableColumn::sort`,
+  also not in the prelude.
 - Names for areas with splitters that the user drags, in `macon::widgets`: `SplitPane`, `Pane` and `splitter_key` for
   `Element::split_pane`.
 - Example `header`: a title bar that the application draws. None of the names above is in the prelude.

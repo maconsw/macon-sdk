@@ -181,6 +181,7 @@ fn window_table_and_split_names_are_the_upstream_items() {
     let _: fn(widgets::SplitPane<u8>) -> split::SplitPane<u8> = |x| x;
     assert_eq!(widgets::splitter_key(1), split::splitter_key(1));
 
+    let _: fn(widgets::SortOrder) -> table::SortOrder = |x| x;
     let _: fn(widgets::Table<u8>) -> table::Table<u8> = |x| x;
     let _: fn(widgets::TableCell) -> table::TableCell = |x| x;
     let _: fn(widgets::TableColumn) -> table::TableColumn = |x| x;

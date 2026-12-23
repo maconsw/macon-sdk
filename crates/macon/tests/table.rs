@@ -4,8 +4,8 @@
 use macon::app::{UiCx, WidgetId};
 use macon::prelude::*;
 use macon::widgets::{
-    Pane, RowHeight, SplitPane, Table, TableCell, TableColumn, TableRow, VirtualList, VirtualRow,
-    splitter_key, table_rows_id,
+    Pane, RowHeight, SortOrder, SplitPane, Table, TableCell, TableColumn, TableRow, VirtualList,
+    VirtualRow, splitter_key, table_rows_id,
 };
 use macon_ui::testing::{Harness, dump_display_list};
 
@@ -120,4 +120,77 @@ fn a_column_reports_the_widths_of_all_columns() {
     let widths = &ui.app().columns;
     assert_eq!(widths.len(), 2);
     assert!(widths[1] > 100.0, "{widths:?}");
+}
+
+/// A table with two columns that sort. The application keeps which one is sorted, and in which order.
+#[derive(Default)]
+struct Sorting {
+    sorted: Option<(usize, SortOrder)>,
+}
+
+#[derive(Clone)]
+enum SortMsg {
+    Columns,
+    Sort(usize),
+}
+
+impl Ui for Sorting {
+    type Msg = SortMsg;
+
+    fn update(&mut self, msg: SortMsg) {
+        match msg {
+            SortMsg::Columns => {}
+            SortMsg::Sort(column) => {
+                let order = match self.sorted {
+                    Some((at, SortOrder::Ascending)) if at == column => SortOrder::Descending,
+                    _ => SortOrder::Ascending,
+                };
+                self.sorted = Some((column, order));
+            }
+        }
+    }
+
+    fn view(&self) -> Element<SortMsg> {
+        let order = |column| {
+            self.sorted
+                .filter(|sorted| sorted.0 == column)
+                .map(|sorted| sorted.1)
+        };
+        let columns = vec![
+            TableColumn::fixed("Name", 150.0).sort(order(0)),
+            TableColumn::fixed("Size", 100.0).sort(order(1)),
+        ];
+        let rows = VirtualList::new(
+            0,
+            RowHeight::Fixed(28.0),
+            |row| FILES[row].0.into(),
+            |_| unreachable!("the table has no rows"),
+        );
+        let table = Table::new(columns, rows, |_| SortMsg::Columns).on_sort(SortMsg::Sort);
+        Element::table(table)
+    }
+}
+
+#[test]
+fn a_click_on_a_title_reports_the_column_and_the_title_shows_the_order() {
+    let mut ui = Harness::new(Sorting::default(), Size::new(600.0, 400.0));
+    // The header has no name in the SDK; its titles that sort are the only buttons, in the order of the columns.
+    let titles: Vec<WidgetId> = ui
+        .layout()
+        .nodes()
+        .iter()
+        .filter(|node| node.tag == "button")
+        .map(|node| node.id.clone())
+        .collect();
+    assert_eq!(titles.len(), 2);
+
+    ui.click(&titles[1]);
+    assert_eq!(ui.app().sorted, Some((1, SortOrder::Ascending)));
+    let painted = dump_display_list(ui.render());
+    assert!(painted.contains("Size \u{25B4}"), "{painted}");
+
+    ui.click(&titles[1]);
+    assert_eq!(ui.app().sorted, Some((1, SortOrder::Descending)));
+    let painted = dump_display_list(ui.render());
+    assert!(painted.contains("Size \u{25BE}"), "{painted}");
 }
