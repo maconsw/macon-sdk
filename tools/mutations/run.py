@@ -103,6 +103,8 @@ REPORT_LOOP = (LIB, "app::tests::a_focus_loop_is_reported_once")
 REPORT_GPU = (LIB, "app::tests::a_gpu_error_is_reported_once_and_the_application_keeps_running")
 REPORT_GPU_OUTCOMES = (LIB, "app::tests::only_a_good_frame_ends_a_gpu_error")
 REPORT_SURFACE = (LIB, "app::tests::an_unusable_surface_is_reported_once")
+REPORT_EXHAUSTED = (LIB, "app::tests::a_frame_with_exhausted_resources_is_reported_once")
+REPORT_GAVE_UP = (LIB, "app::tests::giving_up_on_the_gpu_is_reported_apart_from_the_loss")
 SAME_UNPRESSED = (LIB, "app::tests::shortcuts_that_are_not_pressed_change_nothing")
 CHORD = (LIB, "app::tests::a_shortcut_sends_its_message_for_its_chord_alone")
 CHORD_SCRIPT = (LIB, "app::tests::a_shortcut_with_a_letter_of_another_script_works")
@@ -485,6 +487,17 @@ MUTANTS = [
        "        let Some(msg) = message_of(&self.shortcuts, key) else {\n"
        "            return if key.modifiers.ctrl { EventFlow::Handled } else { flow };\n")],
      [CLIP_FORM, CLIP_TYPED, CLIP_ENGINE]),
+    ("A56", "exhausted resources are not reported", [(APPLICATION, "(false, starts)", "(false, starts && false)")],
+     [REPORT_EXHAUSTED]),
+    ("A57", "exhausted resources are reported at every frame",
+     [(APPLICATION, " && self.exhausted_error.is_none();", ";")], [REPORT_EXHAUSTED]),
+    ("A58", "exhausted resources after a good frame are not reported again",
+     [(APPLICATION, "                    self.exhausted_error = None;\n", "")], [REPORT_EXHAUSTED]),
+    ("A59", "giving up on the GPU is not reported",
+     [(APPLICATION, "            (self.report)(&error);\n", "            let _ = error;\n")], [REPORT_GAVE_UP]),
+    ("A60", "giving up on the GPU is reported like any other GPU error",
+     [(APPLICATION, "Some(Error::GpuUnavailable(error.clone()))", "Some(Error::Platform(error.clone()))")],
+     [REPORT_GAVE_UP]),
     ("T1", "a child process that ran no test counts as a success",
      [(APP_TESTS, "status.success() && one_test_worked", "status.success()")],
      [CHILD]),
