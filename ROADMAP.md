@@ -56,6 +56,8 @@ so the list of the milestone is complete; P2-c can move to a later release
     `UiCx::request_clipboard_text` for application code.
   - [x] P2-b2: the SDK pins that macon-ui; tests of the clipboard through `Application` and with the `form` example.
     Tested without a window only: not with the clipboard of an operating system, a real window or a real input method.
+- [x] Names of macon-ui for a title bar that the application draws, tables and split panes, approved by the project owner on
+  2026-12-23. The example `header` uses the first; nobody has used it in a real window yet.
 - [ ] P2-c: window options and the theme of the system. Waits for macon-engine.
 
 ## P3 Gallery Integration
@@ -89,7 +91,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [ ] CI on Windows and Linux (workflow written; first run pending)
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World, Counter, Form and Screens examples
+- [x] Hello World, Counter, Form, Screens and Header examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [ ] Native gallery on the SDK (P3)
 - [ ] First SDK alpha release

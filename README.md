@@ -83,8 +83,10 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`counter`](crates/macon/examples/counter.rs) | Buttons, and the fluent API |
 | [`form`](crates/macon/examples/form.rs) | Text fields, Ctrl+S, a title that shows unsaved changes, and a question before the window closes |
 | [`screens`](crates/macon/examples/screens.rs) | Two screens, reached with buttons and shortcuts, and a theme that the user changes |
+| [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
 
-The tests run `counter`, `form` and `screens` without a window. None of the examples was checked in a real window yet.
+The tests run `counter`, `form`, `screens` and `header` without a window. None of the examples was checked in a real
+window yet.
 
 ## Application
 
@@ -186,6 +188,90 @@ fn view(&self) -> Element<()> {
 Without it, a screen of the same shape inherits the focus and the scroll position of the one before, so the user types
 into a field that nobody chose. The key is part of the path to a widget: `cx.focus` takes
 `WidgetId::from_keys(["settings", "name"])` for the field `"name"` of the settings.
+
+### A title bar of your own
+
+`WindowFrame::Custom` opens a window without the title bar of the system. The application draws one with ordinary widgets
+and sends commands to the window:
+
+```rust,no_run
+use macon::app::{UiCx, WindowCommand, WindowFrame};
+use macon::prelude::*;
+
+#[derive(Clone)]
+enum Msg {
+    Minimize,
+    Close,
+}
+
+struct App;
+
+impl Ui for App {
+    type Msg = Msg;
+
+    fn update(&mut self, _: Msg) {}
+
+    fn on_message(&mut self, msg: Msg, cx: &mut UiCx<'_>) {
+        match msg {
+            Msg::Minimize => cx.window_command(WindowCommand::Minimize),
+            Msg::Close => cx.exit(),
+        }
+    }
+
+    fn view(&self) -> Element<Msg> {
+        row([button("Minimize", Msg::Minimize), button("Close", Msg::Close)])
+    }
+}
+
+fn main() -> Result<(), macon::Error> {
+    let window = WindowConfig::new("App", Size::new(640.0, 400.0));
+    run(window.with_frame(WindowFrame::Custom), App)
+}
+```
+
+- `Application` has no option for the frame, so this uses `run`: no shortcuts, no `on_close` and no error reports.
+- `cx.exit()` does not ask about unsaved work. Let the button and `PlatformEvent::CloseRequested` call the same function.
+- Dragging the window needs `WindowCommand::Drag` while the mouse button is held, so not the message of a button. The
+  example [`header`](crates/macon/examples/header.rs) does it with a `Canvas`, together with the double click and the menu
+  of the system.
+- On Windows and Linux the outer 4 logical pixels of the window change its size, so keep buttons out of them.
+
+### Tables and split panes
+
+`Element::table` and `Element::split_pane` have no short form. The application keeps the sizes, and gets all of them in one
+message when the user has moved a splitter:
+
+```rust
+use macon::prelude::*;
+use macon::widgets::{Pane, RowHeight, SplitPane, Table, TableColumn, TableRow, VirtualList, VirtualRow};
+
+#[derive(Clone)]
+enum Msg {
+    Panes(Vec<f32>),
+    Columns(Vec<f32>),
+    Select(usize),
+}
+
+fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Msg> {
+    let keys = names.clone();
+    let rows = VirtualList::new(
+        names.len(),
+        RowHeight::Fixed(28.0),
+        move |i| keys[i].as_str().into(),
+        move |i| VirtualRow::Cells(TableRow::new(names[i].as_str(), [names[i].as_str(), "2 KB"], Msg::Select(i))),
+    );
+    let columns = vec![
+        TableColumn::fill("Name", columns[0]),
+        TableColumn::fixed("Size", columns[1]),
+    ];
+    let table = Element::table(Table::new(columns, rows, Msg::Columns));
+    let panes = vec![Pane::fixed(label("Folders"), panes[0]), Pane::fill(table, panes[1])];
+    Element::split_pane(SplitPane::row(panes, Msg::Panes))
+}
+```
+
+Only the rows near the visible part are built. `splitter_key` and `table_rows_id` lead to the splitters and to the rows,
+for `cx.focus`.
 
 ## Fluent API
 
