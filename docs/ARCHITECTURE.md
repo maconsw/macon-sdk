@@ -114,6 +114,12 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `platform::WindowFrame` | `macon::app::WindowFrame` | Argument of `WindowConfig::with_frame`, for a title bar that the application draws |
 | `platform::WindowCommand` | `macon::app::WindowCommand` | Argument of `UiCx::window_command`, for the same title bar |
 | `input::PointerButton`, `input::ButtonState` | `macon::app`, same names | What `CanvasEvent::PointerButton` holds; the title bar tells a drag from a right click by them |
+| `graphics::image::DecodedImage` | `macon::app::DecodedImage` | Argument of `UiCx::create_texture` and `UiCx::update_texture` |
+| `graphics::image::decode_png`, `graphics::image::DecodeLimits` | `macon::app`, same names | Make a `DecodedImage` from a PNG file; an application would need a decoder of its own without them |
+| `graphics::texture::TextureHandle` | `macon::app::TextureHandle` | What `UiCx::create_texture` returns, the application keeps and `ImageSource::new` takes |
+| `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
+| `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
+| `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `Error` | The content of `macon::Error::Platform`, without a name in the SDK | The cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields

@@ -30,6 +30,27 @@ pub use macon_ui::widgets::list::ListSection;
 #[doc(inline)]
 pub use macon_ui::widgets::list::ListView;
 
+// The argument of `Element::checkbox`, and the state that it shows.
+#[doc(inline)]
+pub use macon_ui::widgets::checkbox::CheckState;
+#[doc(inline)]
+pub use macon_ui::widgets::checkbox::Checkbox;
+
+// The argument of `Element::image`, the texture in it, and how the picture fits its frame. The texture itself comes from
+// `UiCx::create_texture`.
+#[doc(inline)]
+pub use macon_ui::widgets::image::Image;
+#[doc(inline)]
+pub use macon_ui::widgets::image::ImageFit;
+#[doc(inline)]
+pub use macon_ui::widgets::image::ImageSource;
+
+// The arguments of `Image::sampling` and `ImageSource::region`. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::display_list::ImageSampling;
+#[doc(inline)]
+pub use macon_ui::engine::graphics::texture::PixelRegion;
+
 // The argument of `Element::split_pane`, what it is made of, and the key of a splitter, for `UiCx::focus`.
 #[doc(inline)]
 pub use macon_ui::widgets::split::Pane;
