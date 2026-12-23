@@ -22,8 +22,10 @@
 //! call with its handle fails with [`EngineError::InvalidHandle`]. Create the textures again there, from data that the
 //! application still has, and keep the new handles; a frame follows by itself. [`PlatformEvent::GpuUnavailable`] means
 //! that no more attempts follow on their own: the window still gets events but draws nothing, so save the work and tell
-//! the user by other means. [`Application::on_error`] hears of the loss of the device, not of this event. Only windows
-//! recover; the engine tested this with a simulated loss only.
+//! the user by other means. [`Application::on_error`] hears of the loss of the device, and of this event as
+//! [`Error::GpuUnavailable`]. It is not the last word: a window that is focused or shown again gets one more attempt,
+//! and [`PlatformEvent::GpuRestored`] can still arrive, for `on_platform_event` only. Only windows recover; the engine
+//! tested this with a simulated loss only.
 
 mod application;
 mod error;

@@ -24,6 +24,16 @@ pub enum Error {
     /// application cannot start, for example without a window, a GPU adapter or a font. Reported to
     /// [`Application::on_error`](super::Application::on_error) when the GPU fails while the application runs.
     Platform(engine::Error),
+    /// The engine lost the GPU, or cannot use it for the window, and no more attempts to get it back follow on their own:
+    /// the window still gets events but draws nothing, so save the work and tell the user by other means. It holds the
+    /// error of the last attempt, or of the loss. Only reported to
+    /// [`Application::on_error`](super::Application::on_error): the application keeps running.
+    ///
+    /// Not the last word: a window that is focused or shown again gets one more attempt. When it works,
+    /// [`Ui::on_platform_event`](super::Ui::on_platform_event) gets
+    /// [`PlatformEvent::GpuRestored`](super::PlatformEvent::GpuRestored), which `on_error` does not hear of. When it
+    /// fails, nothing more is said.
+    GpuUnavailable(engine::Error),
     /// macon-ui rejected what [`Ui::view`](super::Ui::view) returned or could not show it, for example because two
     /// children of one element have the same key. Or it stopped a loop of focus changes
     /// ([`UiError::SettleLimit`]), when [`Ui::on_message`](super::Ui::on_message) answers each change with another one.
@@ -53,6 +63,10 @@ impl fmt::Display for Error {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Platform(error) => write!(f, "{error}"),
+            Self::GpuUnavailable(error) => write!(
+                f,
+                "the GPU is not available and the window draws nothing; no more attempts follow on their own: {error}"
+            ),
             // The texts of macon-ui are Vietnamese. The next four are the failures that an application can cause with the
             // names of the SDK; the others keep the text of macon-ui.
             Self::View(

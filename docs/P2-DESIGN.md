@@ -590,7 +590,7 @@ The signatures and the rules of section 3 are implemented as written.
 | More than one mistake in the shortcuts | Not mentioned | `run` returns the first |
 | `on_start` and the application's own `on_platform_event` | Not mentioned | The application sees the `Resized` first; its answer does not stop the message |
 | `"Space"` alone | "Function and named keys are allowed" | Accepted, and documented: text fields get no spaces then. macon-ui has it as a named key, although it types a character like `"N"` does |
-| Names that the exports lead to | `Key`, `NamedKey`, `Modifiers`, `TimerId` | Those are exported. `ChordKey`, `Placement`, `StatusBadge`, `TabKey` and what the other variants of `PlatformEvent` hold are not, until an application needs one; adding a name is compatible |
+| Names that the exports lead to | `Key`, `NamedKey`, `Modifiers`, `TimerId` | Those are exported. `ChordKey`, `Placement`, `TabKey` and what the other variants of `PlatformEvent` hold are not, until an application needs one; adding a name is compatible |
 
 Not checked: real keyboards and their layouts, and the close button of a real window.
 

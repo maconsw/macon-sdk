@@ -1363,6 +1363,26 @@ fn only_a_good_frame_ends_a_gpu_error() {
     }
 }
 
+/// The engine reports the loss in a frame, tries to replace the device and, when it stops trying, says so once. An
+/// application that only has `on_error` must hear of that too, and apart from the loss. A window that is focused or shown
+/// again gets one more attempt, so the device can come back and be given up again.
+#[test]
+fn giving_up_on_the_gpu_is_reported_apart_from_the_loss() {
+    let (mut stage, reports) = reporting(form());
+    stage.open();
+    let lost = || engine::Error::DeviceLost("gone".to_owned());
+    stage.send(PlatformEvent::RedrawRequested);
+    stage.send(PlatformEvent::Frame(FrameOutcome::GpuError(lost())));
+    stage.send(PlatformEvent::GpuUnavailable(lost()));
+    assert_eq!(reports.borrow().len(), 2, "{reports:?}");
+    assert_eq!(reports.borrow()[1], Error::GpuUnavailable(lost()));
+    assert!(!stage.window.host.exited());
+
+    stage.send(PlatformEvent::GpuRestored);
+    stage.send(PlatformEvent::GpuUnavailable(lost()));
+    assert_eq!(reports.borrow().len(), 3, "{reports:?}");
+}
+
 /// The engine replaces a lost device and says so. A loss it notices outside a frame comes with no `RedrawRequested`,
 /// so an application that stayed idle after one frame on the new device has nothing else that ends the old error.
 #[test]

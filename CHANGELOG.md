@@ -16,7 +16,7 @@ No name of the SDK changed. What an application can see (the one SDK code change
   `Ui::on_platform_event` gets two new events. At `PlatformEvent::GpuRestored` every earlier `TextureHandle` is invalid
   (`EngineError::InvalidHandle`): **an application that shows pictures has to create its textures again there.**
   `PlatformEvent::GpuUnavailable` means that no more attempts follow on their own and nothing is drawn;
-  `Application::on_error` does not hear of it. There is no `RedrawRequested` while there is no device. The engine tested
+  `Application::on_error` hears of it, see "Changed" below. There is no `RedrawRequested` while there is no device. The engine tested
   this with a simulated loss only. The example `settings` creates its picture again.
 - The environment variable `WGPU_BACKEND` (`dx12`, `vulkan`, ...) now selects the graphics backend, also when it was set
   for another program. A value that the machine cannot satisfy is an error when the renderer is created.
@@ -65,6 +65,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
   error, so that a frame out of GPU memory is not silent. This includes frames that were not reported before: out of
   memory without a validation error, over the resource budget, or a full glyph atlas. It is reported once until a good
   frame, apart from GPU errors, and by default is one line on standard error.
+- `Application::on_error` hears when the engine stops trying to get a GPU back, as the new variant
+  `Error::GpuUnavailable` with the engine's error. It was silent: the application learned of the loss only. A later focus
+  or show of the window gets one more attempt, so `PlatformEvent::GpuRestored` can still arrive, for
+  `Ui::on_platform_event` only. Not checked with a real loss of a device.
 - `Application::on_error` reports a GPU error again after `PlatformEvent::GpuRestored`, also when it is the same as the
   one before. A second lost device was silent when the engine noticed it outside a frame.
 
@@ -92,8 +96,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
   and `decode_png` return and that `Error::Platform` holds, so that an application can tell their failures apart.
 - Names for docks, experimental, in `macon::widgets`: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`,
   `DockSide`, `DockSpec`, `DockError`, `GroupId`, `SplitId`, `SplitAxis`, `dock_tabs_key` and `dock_panel_key` for
-  `Element::dock`, and `WidgetKey`, the name of macon-ui's `id::Key`, for the panels. The type of `DockTab::status` has no
-  name in the SDK yet. None of these names is in the prelude, and docks were not checked on a real window.
+  `Element::dock`, and `WidgetKey`, the name of macon-ui's `id::Key`, for the panels. None of these names is in the prelude, and docks were
+  not checked on a real window.
+- Names for the status badge of a tab, which `Tab::status` and `DockTab::status` take: `macon::widgets::StatusBadge` and
+  `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

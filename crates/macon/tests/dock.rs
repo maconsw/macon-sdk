@@ -3,9 +3,10 @@
 
 use macon::app::{UiCx, WidgetId};
 use macon::prelude::*;
+use macon::theme::ColorRole;
 use macon::widgets::{
-    Dock, DockAction, DockError, DockSide, DockSpec, DockTab, DockTarget, DockTree, GroupId,
-    SplitAxis, WidgetKey, dock_panel_key, dock_tabs_key,
+    Dock, DockAction, DockError, DockSide, DockSpec, DockTab, DockTarget, DockTree, GroupId, Icon,
+    SplitAxis, StatusBadge, Tab, TabBar, WidgetKey, dock_panel_key, dock_tabs_key,
 };
 use macon_ui::testing::{Harness, dump_display_list};
 
@@ -83,6 +84,32 @@ fn the_tabs_of_a_group_select_and_close_its_panels() {
     assert!(dump_display_list(ui.render()).contains("Content of lib"));
     ui.press("Delete");
     assert_eq!(ui.app().tree.group_of(&WidgetKey::new("lib")), None);
+}
+
+/// A tab shows its state with an icon and a colour, written with names of the SDK only.
+#[test]
+fn a_tab_shows_its_status_badge() {
+    struct Build;
+
+    impl Ui for Build {
+        type Msg = ();
+
+        fn update(&mut self, (): ()) {}
+
+        fn view(&self) -> Element<()> {
+            let badge =
+                StatusBadge::new(Icon::StatusError, ColorRole::Error, "Failed").text("3 errors");
+            Element::tab_bar(TabBar::new(vec![
+                Tab::new("build", "Build", ()).status(badge),
+            ]))
+        }
+    }
+
+    let mut ui = Harness::new(Build, Size::new(600.0, 400.0));
+    let painted = dump_display_list(ui.render());
+    for text in ["Build", "3 errors", "\u{2715}"] {
+        assert!(painted.contains(text), "`{text}` is not in:\n{painted}");
+    }
 }
 
 #[test]
