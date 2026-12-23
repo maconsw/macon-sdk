@@ -18,6 +18,9 @@ mod form;
 #[allow(dead_code)]
 #[path = "../examples/screens.rs"]
 mod screens;
+#[allow(dead_code)]
+#[path = "../examples/settings.rs"]
+mod settings;
 
 fn painted<A: Ui>(ui: &mut Harness<A>) -> String
 where
@@ -185,4 +188,49 @@ fn the_screens_change_their_theme() {
     assert_eq!(colors(&mut ui), dark);
     ui.click(&button);
     assert_eq!(colors(&mut ui), light);
+}
+
+#[test]
+fn the_settings_are_changed_one_by_one_and_together() {
+    use settings::Settings;
+
+    let mut ui = Harness::new(Settings::default(), Size::new(320.0, 360.0));
+    let painted = painted(&mut ui);
+    for text in ["All", "Show the picture", "Smooth pixels", "Fill the frame"] {
+        assert!(painted.contains(text), "`{text}` is not in:\n{painted}");
+    }
+
+    // Only some are on, so the box above them is mixed, and it turns on the rest first.
+    assert_eq!(ui.app().on, [true, false, false]);
+    let all = find(&ui, "all");
+    ui.click(&all);
+    assert_eq!(ui.app().on, [true; 3]);
+    ui.click(&all);
+    assert_eq!(ui.app().on, [false; 3]);
+
+    let smooth = find(&ui, "Smooth pixels");
+    ui.click(&smooth);
+    assert_eq!(ui.app().on, [false, true, false]);
+    // The click gave the box the focus. Space changes it, Enter does not.
+    ui.press("Enter");
+    assert_eq!(ui.app().on, [false, true, false]);
+    ui.press("Space");
+    assert_eq!(ui.app().on, [false; 3]);
+}
+
+/// The host of the harness has no renderer, so it refuses every texture. `src/app/tests.rs` shows the picture with one.
+#[test]
+fn the_settings_keep_the_place_of_a_picture_that_cannot_be_created() {
+    use settings::{Msg, Picture, Settings};
+
+    let mut ui = Harness::new(Settings::default(), Size::new(320.0, 360.0));
+    let picture = find(&ui, "picture");
+    let place = ui.rect_of(&picture).expect("a place for the picture");
+    assert_eq!(place.size, Size::new(240.0, 120.0));
+
+    ui.post([Msg::Load]);
+    assert!(matches!(ui.app().picture, Picture::Failed(_)));
+    let painted = painted(&mut ui);
+    assert!(painted.contains("No picture: "), "{painted}");
+    assert_eq!(ui.rect_of(&picture), Some(place));
 }

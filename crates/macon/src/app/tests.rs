@@ -1,5 +1,5 @@
 //! The runner behind [`Application`], driven with a window that records what happens to it. CPU only: no window, no
-//! GPU and no fonts, except in the test that says so.
+//! GPU and no fonts, except in the tests that say so.
 
 use std::cell::{Cell, RefCell};
 use std::io::Read;
@@ -12,7 +12,7 @@ use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
 use macon_ui::components::Element;
 use macon_ui::engine::clipboard::{ClipboardError, MAX_CLIPBOARD_TEXT_BYTES};
 use macon_ui::engine::display_list::DisplayList;
-use macon_ui::engine::geometry::{Point, Size};
+use macon_ui::engine::geometry::{Point, Rect, Size};
 use macon_ui::engine::headless::{HeadlessConfig, HeadlessRunner, InputScript, TimeMode};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButton, ScrollDelta};
 use macon_ui::engine::platform::{App, Context, PlatformEvent, WindowConfig};
@@ -39,6 +39,9 @@ mod form_example;
 #[allow(dead_code)]
 #[path = "../../examples/screens.rs"]
 mod screens_example;
+#[allow(dead_code)]
+#[path = "../../examples/settings.rs"]
+mod settings_example;
 
 const WINDOW: Size = Size::new(400.0, 300.0);
 
@@ -2016,6 +2019,21 @@ where
     Some(seen)
 }
 
+/// The window of these tests has no renderer, so the example learns at the start that it gets no texture.
+#[test]
+fn the_settings_example_loads_its_picture_at_the_start() {
+    let mut stage = Stage::of(settings_example::application());
+    assert_eq!(
+        stage.state().picture,
+        settings_example::Picture::Loading,
+        "loaded before the start"
+    );
+    stage.open();
+    let picture = &stage.state().picture;
+    let failed = matches!(picture, settings_example::Picture::Failed(_));
+    assert!(failed, "{picture:?}");
+}
+
 /// The first close request of the form opens its question, Ctrl+S saves, and the second one closes the window.
 #[test]
 fn the_examples_run_on_the_event_loop_of_the_engine() {
@@ -2114,4 +2132,74 @@ fn the_form_example_copies_cuts_and_pastes_on_the_event_loop_of_the_engine() {
     ];
     let expected = expected.map(|(name, notes)| (name.to_owned(), notes.to_owned()));
     assert_eq!(seen, expected);
+}
+
+/// Runs the example `settings` until the GPU confirmed its picture and a frame was drawn after that.
+struct UntilReady {
+    runner: Runner<settings_example::Settings>,
+    /// The picture and its place.
+    outcome: Rc<RefCell<Option<(settings_example::Picture, Rect)>>>,
+}
+
+impl App for UntilReady {
+    fn event(&mut self, event: PlatformEvent, cx: &mut Context<'_>) {
+        use settings_example::Picture;
+
+        let drew = matches!(event, PlatformEvent::RedrawRequested);
+        self.runner.event(event, cx);
+        let picture = &self.runner.ui.app().state.picture;
+        let ended = match picture {
+            Picture::Loading => false,
+            Picture::Shown { ready, .. } => *ready,
+            Picture::Failed(_) => true,
+        };
+        if ended && drew {
+            let id = WidgetId::from_keys(["frame", "picture"]);
+            let place = self.runner.ui.layout().get(&id).expect("a place").rect;
+            *self.outcome.borrow_mut() = Some((picture.clone(), place));
+            cx.exit();
+        }
+    }
+}
+
+/// The start message creates a texture, the answer of the GPU passes through the facade, and the picture is in the
+/// frame. It needs a GPU adapter (one in software is enough) and system fonts, and is skipped without them, unless
+/// `MACON_REQUIRE_GPU` is set.
+#[test]
+fn offscreen_the_settings_example_shows_its_picture() {
+    let outcome = Rc::new(RefCell::new(None));
+    let (window, runner) = parts(settings_example::application());
+    let app = UntilReady {
+        runner,
+        outcome: Rc::clone(&outcome),
+    };
+    let config = HeadlessConfig::new(window.size)
+        .with_prefer_software(true)
+        .with_time(TimeMode::Real)
+        .with_duration(Some(Duration::from_secs(30)));
+    let mut last = None;
+    let ended = HeadlessRunner::new(config).run(app, |frame| last = Some(frame.clone()));
+    if let Err(engine::Error::NoAdapter(reason) | engine::Error::Font(reason)) = &ended {
+        let required = std::env::var_os("MACON_REQUIRE_GPU").is_some();
+        assert!(!required, "MACON_REQUIRE_GPU is set, but: {reason}");
+        println!("SKIPPED: no GPU adapter or no system fonts ({reason})");
+        return;
+    }
+    assert_eq!(ended, Ok(()));
+
+    let (picture, place) = outcome.take().expect("an answer of the GPU");
+    let ready = matches!(
+        picture,
+        settings_example::Picture::Shown { ready: true, .. }
+    );
+    assert!(ready, "{picture:?}");
+    // The middle of the picture: half of the red and green, and the blue that all of it has inside its border.
+    let x = place.origin.x + place.size.width / 2.0;
+    let y = place.origin.y + place.size.height / 2.0;
+    let [red, green, blue, _] = last.expect("a frame").pixel(x as u32, y as u32);
+    let near = |channel: u8, expected: u8| channel.abs_diff(expected) <= 12;
+    assert!(
+        near(red, 127) && near(green, 127) && near(blue, 160),
+        "{red} {green} {blue}"
+    );
 }
