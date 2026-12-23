@@ -339,6 +339,10 @@ fn show(picture: Option<&Picture>) -> Element<()> {
   `cx.request_redraw()`.
 - `cx.destroy_texture` gives the memory back, in a window after at least two more frames; dropping the handle does not. `cx.update_texture` changes a part of the picture.
   Neither asks for a frame, so call `cx.request_redraw()` after them.
+- A texture call or `decode_png` that fails returns a `macon::app::EngineError` (experimental). Match on it to tell the
+  failures apart, for example `EngineError::InvalidSize(_)` for a picture that is wider than the GPU allows and
+  `EngineError::Budget(_)` for a picture that is over the resource budget of the engine, or over the `DecodeLimits` given
+  to `decode_png`. A `match` needs an arm for the other variants.
 - Decode a large picture on a thread of its own, and wake the application with `cx.proxy()`.
 - Only PNG files can be decoded here. For other formats, give the pixels of your decoder to `DecodedImage::from_rgba8`.
 

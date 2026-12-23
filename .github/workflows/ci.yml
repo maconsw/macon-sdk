@@ -32,6 +32,52 @@ jobs:
         env:
           RUSTDOCFLAGS: -D warnings
 
+  # The check job lets the tests that draw skip themselves and pass. This one runs them on lavapipe, the software Vulkan
+  # adapter of Mesa, and fails when they do not run.
+  gpu:
+    name: gpu offscreen tests (ubuntu, lavapipe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # A missing adapter or font fails the test instead of skipping it.
+      MACON_REQUIRE_GPU: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - name: Install lavapipe and fonts
+        timeout-minutes: 10
+        run: |
+          # Only the installation is retried: `apt-get update` sometimes cannot fetch the Ubuntu archive.
+          for attempt in 1 2 3; do
+            if sudo apt-get update && sudo apt-get install -y mesa-vulkan-drivers libvulkan1 vulkan-tools fonts-dejavu-core fonts-noto-core; then
+              exit 0
+            fi
+            echo "::warning::installing lavapipe and fonts failed, attempt $attempt"
+            sleep $((attempt * 15))
+          done
+          echo "::error::could not install lavapipe and fonts"
+          exit 1
+      - name: Check that the Vulkan adapter is lavapipe
+        shell: bash
+        run: |
+          vulkaninfo --summary | tee vulkan-summary.txt
+          grep -qi 'llvmpipe' vulkan-summary.txt || { echo "::error::no llvmpipe adapter"; exit 1; }
+      - name: Run the offscreen tests
+        timeout-minutes: 15
+        shell: bash
+        run: |
+          # `shell: bash` sets pipefail, so `tee` does not hide a failing test.
+          cargo test --workspace --locked offscreen_ -- --nocapture 2>&1 | tee gpu-test.log
+      - name: Check that they ran
+        shell: bash
+        run: |
+          # A filter that matches nothing passes too.
+          ran=$(grep -cE '^test (.*::)?offscreen_.* \.\.\. ok$' gpu-test.log || true)
+          skipped=$(grep -c 'SKIPPED' gpu-test.log || true)
+          echo "offscreen tests passed: $ran; skipped: $skipped" | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$ran" -gt 0 ] || { echo "::error::no offscreen_ test ran and passed"; exit 1; }
+          [ "$skipped" -eq 0 ] || { echo "::error::a test was skipped"; exit 1; }
+
   deny:
     name: licenses, advisories and sources
     runs-on: ubuntu-latest

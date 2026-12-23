@@ -120,7 +120,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
-| `Error` | The content of `macon::Error::Platform`, without a name in the SDK | The cause when an application cannot start, or the GPU fails |
+| `Error` | `macon::app::EngineError`, experimental. Also the content of `macon::Error::Platform` | What the texture calls of `UiCx` and `decode_png` return, so an application can tell their failures apart; and the cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: colours and font families in the fields
 of `Theme`, the wake-up proxy and the errors of timers in `UiCx`, the error of the clipboard (`clipboard::ClipboardError`,

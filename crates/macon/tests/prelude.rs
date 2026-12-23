@@ -225,6 +225,35 @@ fn the_error_of_the_sdk_holds_the_upstream_errors() {
     let _: fn(macon_ui::app::UiError) -> macon::Error = macon::Error::View;
 }
 
+/// The error of the texture calls has a name, so that an application can tell their failures apart.
+#[test]
+fn an_application_can_tell_texture_failures_apart() {
+    use macon::app::{DecodeLimits, DecodedImage, EngineError, UiCx, decode_png};
+
+    fn explain(error: &EngineError) -> &'static str {
+        match error {
+            EngineError::InvalidSize(_) => "size",
+            EngineError::Image(_) => "file",
+            EngineError::Budget(_) => "memory",
+            _ => "other",
+        }
+    }
+    // Every texture call of `UiCx` answers with this type. It only has to compile.
+    fn textures(cx: &mut UiCx<'_>, image: &DecodedImage) -> Result<(), EngineError> {
+        let texture = cx.create_texture(image)?;
+        cx.update_texture(texture, (0, 0), image)?;
+        cx.destroy_texture(texture)
+    }
+    let _ = textures;
+    let _: fn(EngineError) -> engine::Error = |x| x;
+    let _: fn(EngineError) -> macon::Error = macon::Error::Platform;
+
+    let not_a_png = decode_png(b"not a PNG", &DecodeLimits::default()).unwrap_err();
+    assert_eq!(explain(&not_a_png), "file");
+    let too_few_pixels = DecodedImage::from_rgba8(2, 2, vec![0; 4]).unwrap_err();
+    assert_eq!(explain(&too_few_pixels), "size");
+}
+
 #[test]
 fn list_descriptors_build_a_tree_using_sdk_names() {
     use macon::widgets::{Element, ListItem, ListSection, ListView};
