@@ -164,6 +164,34 @@ fn names_outside_the_prelude_are_the_upstream_items() {
     let _: fn(macon::app::TimerId) -> engine::scheduler::TimerId = |x| x;
 }
 
+/// The names for a title bar that the application draws, for tables and for split panes.
+#[test]
+fn window_table_and_split_names_are_the_upstream_items() {
+    use macon::{app, widgets};
+    use macon_ui::widgets::{canvas, split, table, virtual_list};
+
+    let _: fn(app::WindowCommand) -> engine::platform::WindowCommand = |x| x;
+    let _: fn(app::WindowFrame) -> engine::platform::WindowFrame = |x| x;
+    let _: fn(app::PointerButton) -> engine::input::PointerButton = |x| x;
+    let _: fn(app::ButtonState) -> engine::input::ButtonState = |x| x;
+    let _: fn(widgets::Canvas<u8>) -> canvas::Canvas<u8> = |x| x;
+    let _: fn(widgets::CanvasEvent) -> canvas::CanvasEvent = |x| x;
+
+    let _: fn(widgets::Pane<u8>) -> split::Pane<u8> = |x| x;
+    let _: fn(widgets::SplitPane<u8>) -> split::SplitPane<u8> = |x| x;
+    assert_eq!(widgets::splitter_key(1), split::splitter_key(1));
+
+    let _: fn(widgets::Table<u8>) -> table::Table<u8> = |x| x;
+    let _: fn(widgets::TableCell) -> table::TableCell = |x| x;
+    let _: fn(widgets::TableColumn) -> table::TableColumn = |x| x;
+    let _: fn(widgets::TableRow<u8>) -> table::TableRow<u8> = |x| x;
+    let files = app::WidgetId::from_keys(["files"]);
+    assert_eq!(widgets::table_rows_id(&files), table::table_rows_id(&files));
+    let _: fn(widgets::VirtualList<u8>) -> virtual_list::VirtualList<u8> = |x| x;
+    let _: fn(widgets::VirtualRow<u8>) -> virtual_list::VirtualRow<u8> = |x| x;
+    let _: fn(widgets::RowHeight) -> virtual_list::RowHeight = |x| x;
+}
+
 /// What an application relies on when it returns the error from `main`, sends it to a thread or looks inside.
 #[test]
 fn the_error_of_the_sdk_holds_the_upstream_errors() {

@@ -8,6 +8,10 @@
 //! The other names are for an application that handles keys and events itself, in [`Ui::on_key`] and
 //! [`Ui::on_platform_event`]. [`Key`] is a key of the keyboard, not the key of an element. [`WidgetId`] is the path to
 //! a widget, for an application that moves the focus with [`UiCx::focus`].
+//!
+//! An application that draws its own title bar opens its window with [`run`] and [`WindowConfig::with_frame`], and moves,
+//! minimizes or maximizes the window with [`UiCx::window_command`]. The example `header` shows a complete one.
+//! [`Application`] has no option for the frame.
 
 mod application;
 mod error;
@@ -63,6 +67,20 @@ pub use macon_ui::shortcuts::Shortcuts;
 // The first argument of `run`. Defined by the engine, reached through macon-ui.
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowConfig;
+
+// The arguments of `WindowConfig::with_frame` and `UiCx::window_command`, for a title bar that the application draws.
+// Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::platform::WindowCommand;
+#[doc(inline)]
+pub use macon_ui::engine::platform::WindowFrame;
+
+// What such a title bar finds in `CanvasEvent::PointerButton`, and has to compare: `WindowCommand::Drag` works only while
+// the primary button is held. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::input::ButtonState;
+#[doc(inline)]
+pub use macon_ui::engine::input::PointerButton;
 
 /// Opens a window and runs `app` until it exits.
 ///

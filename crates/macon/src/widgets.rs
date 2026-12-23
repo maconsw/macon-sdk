@@ -29,3 +29,38 @@ pub use macon_ui::widgets::list::ListItem;
 pub use macon_ui::widgets::list::ListSection;
 #[doc(inline)]
 pub use macon_ui::widgets::list::ListView;
+
+// The argument of `Element::split_pane`, what it is made of, and the key of a splitter, for `UiCx::focus`.
+#[doc(inline)]
+pub use macon_ui::widgets::split::Pane;
+#[doc(inline)]
+pub use macon_ui::widgets::split::SplitPane;
+#[doc(inline)]
+pub use macon_ui::widgets::split::splitter_key;
+
+// The argument of `Element::table`, what it is made of, and the id of its rows, for `UiCx::focus`.
+#[doc(inline)]
+pub use macon_ui::widgets::table::Table;
+#[doc(inline)]
+pub use macon_ui::widgets::table::TableCell;
+#[doc(inline)]
+pub use macon_ui::widgets::table::TableColumn;
+#[doc(inline)]
+pub use macon_ui::widgets::table::TableRow;
+#[doc(inline)]
+pub use macon_ui::widgets::table::table_rows_id;
+
+// `Table::new` takes its rows as a `VirtualList`, which is made of the other two.
+#[doc(inline)]
+pub use macon_ui::widgets::virtual_list::RowHeight;
+#[doc(inline)]
+pub use macon_ui::widgets::virtual_list::VirtualList;
+#[doc(inline)]
+pub use macon_ui::widgets::virtual_list::VirtualRow;
+
+// The area by which the user drags a window without a title bar of the system. Only a canvas tells the application that
+// the primary button went down and that the pointer moves, and `WindowCommand::Drag` needs both.
+#[doc(inline)]
+pub use macon_ui::widgets::canvas::Canvas;
+#[doc(inline)]
+pub use macon_ui::widgets::canvas::CanvasEvent;
