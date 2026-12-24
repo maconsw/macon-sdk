@@ -86,8 +86,9 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
 | [`files`](crates/macon/examples/files.rs) | A table of 5000 files with columns that the user sizes and sorts, beside a pane with details |
+| [`workspace`](crates/macon/examples/workspace.rs) | Panels in tabs that the user drags, splits and closes, and a layout that is saved and reset |
 
-The tests run `counter`, `form`, `screens`, `header`, `settings` and `files` without a window. None of the
+The tests run `counter`, `form`, `screens`, `header`, `settings`, `files` and `workspace` without a window. None of the
 examples was checked in a real window yet.
 
 ## Application

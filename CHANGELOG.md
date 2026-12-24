@@ -140,6 +140,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
   `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
 - Example `files`: a split pane and a table of 5000 files, with columns that the user sizes and sorts, a selection, and
   a checkbox in each row. Not checked on a real window.
+- Example `workspace`: a dock with tabs that the user drags, splits and closes, a status badge, and a layout that is
+  saved in memory, loaded and reset. Not checked on a real window.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

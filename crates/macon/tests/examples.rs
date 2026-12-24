@@ -3,8 +3,8 @@
 
 use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId};
 use macon::prelude::*;
-use macon::widgets::{SortOrder, splitter_key};
-use macon_ui::engine::display_list::Primitive;
+use macon::widgets::{SortOrder, dock_panel_key, dock_tabs_key, splitter_key};
+use macon_ui::engine::display_list::{DisplayList, Primitive};
 use macon_ui::engine::geometry::{Color, Point, Rect};
 use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
@@ -25,6 +25,9 @@ mod screens;
 #[allow(dead_code)]
 #[path = "../examples/settings.rs"]
 mod settings;
+#[allow(dead_code)]
+#[path = "../examples/workspace.rs"]
+mod workspace;
 
 fn painted<A: Ui>(ui: &mut Harness<A>) -> String
 where
@@ -402,4 +405,134 @@ fn the_columns_and_the_panes_keep_the_sizes_that_the_user_drags() {
     let first = files::Files::default();
     assert_eq!(ui.app().columns, first.columns);
     assert_eq!(ui.app().panes, first.panes);
+}
+
+fn start_workspace() -> Harness<workspace::Workspace> {
+    let workspace = workspace::Workspace::new().expect("the first layout");
+    Harness::new(workspace, Size::new(960.0, 600.0))
+}
+
+/// Every text that is drawn, and where.
+fn texts(ui: &mut Harness<workspace::Workspace>) -> Vec<(String, Point)> {
+    fn collect(list: &DisplayList, texts: &mut Vec<(String, Point)>) {
+        for primitive in list.iter() {
+            match primitive {
+                Primitive::Text(text) => texts.push((text.text.to_string(), text.origin)),
+                Primitive::Clip(group) => collect(group.content(), texts),
+                _ => {}
+            }
+        }
+    }
+    let mut texts = Vec::new();
+    collect(ui.render(), &mut texts);
+    texts
+}
+
+/// A point on the tab with this title.
+fn tab(ui: &mut Harness<workspace::Workspace>, title: &str) -> Point {
+    let texts = texts(ui);
+    let found = texts.iter().find(|(text, _)| text == title);
+    let (_, at) = found.unwrap_or_else(|| panic!("no tab `{title}` in {texts:?}"));
+    Point::new(at.x + 3.0, at.y + 3.0)
+}
+
+/// The id of the content of a panel.
+fn content(ui: &Harness<workspace::Workspace>, panel: &str) -> WidgetId {
+    find(ui, "dock").keyed_child(dock_panel_key(&panel.into()))
+}
+
+#[test]
+fn a_tab_of_the_workspace_is_dragged_and_the_layout_is_reset() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    let group = |ui: &Harness<workspace::Workspace>, panel: &str| {
+        let group = ui.app().tree.group_of(&panel.into());
+        group.expect("the group of a panel")
+    };
+    assert_eq!(group(&ui, "lib"), group(&ui, "main"));
+
+    // Near the right side of another panel: that group is split.
+    let from = tab(&mut ui, "lib.rs");
+    let to = point(&ui, &content(&ui, "build"), 0.85, 0.5);
+    drag(&mut ui, from, to);
+    assert_ne!(
+        group(&ui, "lib"),
+        group(&ui, "main"),
+        "the tab did not move"
+    );
+    let build = point(&ui, &content(&ui, "build"), 1.0, 0.0);
+    let lib = point(&ui, &content(&ui, "lib"), 0.0, 0.0);
+    assert!(lib.x >= build.x && lib.y == build.y, "{lib:?}, {build:?}");
+    assert!(painted(&mut ui).contains("Layout changed"));
+
+    // On the tabs of another group: the tab joins them.
+    let from = tab(&mut ui, "Notes");
+    let folder = find(&ui, "dock").keyed_child(dock_tabs_key(group(&ui, "folder")));
+    let to = point(&ui, &folder, 0.9, 0.5);
+    drag(&mut ui, from, to);
+    assert_eq!(group(&ui, "notes"), group(&ui, "folder"));
+
+    ui.click(&find(&ui, "reset"));
+    assert_eq!(ui.app().tree.to_spec(), first);
+    assert!(painted(&mut ui).contains("Layout reset"));
+}
+
+#[test]
+fn the_tabs_of_the_workspace_close_and_open_again() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    for (panel, title) in [
+        ("lib", "lib.rs"),
+        ("main", "main.rs"),
+        ("notes", "Notes"),
+        ("folder", "Folder"),
+        ("build", "Build"),
+    ] {
+        let at = tab(&mut ui, title);
+        ui.click_at(at).press("Delete");
+        assert_eq!(ui.app().tree.group_of(&panel.into()), None, "{title}");
+    }
+    assert!(painted(&mut ui).contains("All panels are closed"));
+    ui.click(&find(&ui, "open"));
+    assert_eq!(ui.app().tree.to_spec(), first);
+}
+
+#[test]
+fn the_layout_of_the_workspace_is_saved_and_loaded() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    ui.click(&find(&ui, "load"));
+    assert_eq!(ui.app().status, "", "there is nothing to load");
+
+    // The button moves the panel without a drag.
+    ui.click(&content(&ui, "main").keyed_child("right".into()));
+    let changed = ui.app().tree.to_spec();
+    assert_ne!(changed, first);
+    ui.click(&find(&ui, "save"));
+    ui.click(&find(&ui, "reset"));
+    assert_eq!(ui.app().tree.to_spec(), first);
+    ui.click(&find(&ui, "load"));
+    assert_eq!(ui.app().tree.to_spec(), changed);
+}
+
+#[test]
+fn the_workspace_shows_the_state_of_the_build_and_keeps_the_notes() {
+    let mut ui = start_workspace();
+    let shows = |ui: &mut Harness<workspace::Workspace>, badge: &str| {
+        texts(ui).iter().any(|(text, _)| text == badge)
+    };
+    assert!(shows(&mut ui, "2 errors") && !shows(&mut ui, "done"));
+    ui.click(&find(&ui, "again"));
+    assert!(shows(&mut ui, "done") && !shows(&mut ui, "2 errors"));
+
+    // The field is gone while another tab is selected.
+    let at = tab(&mut ui, "Notes");
+    ui.click_at(at);
+    ui.click(&find(&ui, "text")).type_text("Buy milk");
+    let at = tab(&mut ui, "main.rs");
+    ui.click_at(at);
+    assert!(!painted(&mut ui).contains("Buy milk"));
+    let at = tab(&mut ui, "Notes");
+    ui.click_at(at);
+    assert!(painted(&mut ui).contains("Buy milk"));
 }
