@@ -60,6 +60,7 @@ so the list of the milestone is complete; P2-c can move to a later release
   2026-12-23. The example `header` uses the first; nobody has used it in a real window yet.
 - [x] Names of macon-ui for checkboxes, images and their textures. The example `settings` uses them; nobody has used it in
   a real window yet. The names for docks come later.
+- [x] Names for arguments that had none, such as `Placement` and `Wrap`, and for what an application keeps, such as `Proxy`.
 - [ ] P2-c: window options and the theme of the system. Waits for macon-engine.
 
 ## P3 Gallery Integration

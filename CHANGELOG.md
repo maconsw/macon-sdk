@@ -138,6 +138,14 @@ No name of the SDK changed. What an application can see (the one SDK code change
   not checked on a real window.
 - Names for the status badge of a tab, which `Tab::status` and `DockTab::status` take: `macon::widgets::StatusBadge` and
   `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
+- Names for arguments that a builder of an exported type takes and that had no name in the SDK, experimental and not in the
+  prelude. In `macon::widgets`: `Placement` for `Modal::placement`, `Wrap` for `TextArea::wrap`, `ListHeader` for
+  `VirtualRow::Header`, `CursorIcon` for `Element::cursor_icon` and `Canvas::cursor`, and `KeyCapture` for
+  `Element::key_capture` and `Canvas::key_capture`. In `macon::theme`: `SurfaceRole` for `Element::surface` and
+  `BorderRole` for `Element::border`.
+- Names for what an application keeps or compares, also experimental and not in the prelude: `macon::app::Proxy`, which
+  `UiCx::proxy` returns and a background thread wakes the application with; `macon::app::ClipboardError`, the error of the
+  clipboard calls and of `PlatformEvent::ClipboardText`; and `macon::theme::ThemeMode`, the type of `Theme::mode`.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

@@ -69,6 +69,16 @@ pub use macon_ui::engine::platform::PlatformEvent;
 #[doc(inline)]
 pub use macon_ui::engine::scheduler::TimerId;
 
+// What `UiCx::proxy` returns. An application that starts a thread later keeps it in its state, so it has to name the type.
+// Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::scheduler::Proxy;
+
+// What `UiCx::set_clipboard_text` returns and `PlatformEvent::ClipboardText` holds: an application tells "there is no text"
+// from "not allowed" by it. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::clipboard::ClipboardError;
+
 // A table of shortcuts for an `on_key` that does more than `Application::shortcut`; and what is wrong with a chord, in
 // `Error::Shortcut`.
 #[doc(inline)]
