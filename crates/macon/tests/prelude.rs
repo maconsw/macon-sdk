@@ -229,6 +229,39 @@ fn status_badge_names_are_the_upstream_items() {
     let _: fn(macon::theme::ColorRole) -> macon_ui::themes::ColorRole = |x| x;
 }
 
+/// The names for arguments of builders that the SDK exported without a name for the argument, and for what an application
+/// keeps or matches. Each is used the way an application would, because a name that no builder takes has no reason.
+#[test]
+fn argument_names_are_the_upstream_items() {
+    use macon::{app, theme, widgets};
+    use macon_ui::widgets::{list, modal, text_area};
+
+    let _: fn(widgets::Placement) -> modal::Placement = |x| x;
+    let _: fn(widgets::Wrap) -> text_area::Wrap = |x| x;
+    let _: fn(widgets::ListHeader<u8>) -> list::ListHeader<u8> = |x| x;
+    let _: fn(widgets::KeyCapture) -> macon_ui::components::KeyCapture = |x| x;
+    let _: fn(widgets::CursorIcon) -> engine::input::CursorIcon = |x| x;
+    let _: fn(theme::SurfaceRole) -> macon_ui::components::SurfaceRole = |x| x;
+    let _: fn(theme::BorderRole) -> macon_ui::components::BorderRole = |x| x;
+    let _: fn(theme::ThemeMode) -> macon_ui::themes::ThemeMode = |x| x;
+    let _: fn(app::Proxy) -> engine::scheduler::Proxy = |x| x;
+    let _: fn(app::ClipboardError) -> engine::clipboard::ClipboardError = |x| x;
+
+    let _: prelude::Element<u8> = prelude::label("")
+        .surface(theme::SurfaceRole::Surface)
+        .border(theme::BorderRole::Outline)
+        .cursor_icon(widgets::CursorIcon::Pointer)
+        .key_capture(widgets::KeyCapture::NONE.with_tab(true));
+    let _ = widgets::Modal::<u8>::new(prelude::label(""))
+        .placement(widgets::Placement::TopCenter { offset: 48.0 });
+    let _ = widgets::TextArea::new("", |_| 0u8).wrap(widgets::Wrap::None);
+    let _ = widgets::VirtualRow::<u8>::Header(widgets::ListHeader::new("group", "Group"));
+    assert_eq!(prelude::Theme::dark().mode, theme::ThemeMode::Dark);
+    let _: for<'a, 'b> fn(&'a app::UiCx<'b>) -> Option<app::Proxy> = |cx| cx.proxy();
+    let _: for<'a, 'b> fn(&'a mut app::UiCx<'b>) -> Result<(), app::ClipboardError> =
+        |cx| cx.set_clipboard_text("");
+}
+
 /// The names for checkboxes, images and the textures in them.
 #[test]
 fn checkbox_and_image_names_are_the_upstream_items() {

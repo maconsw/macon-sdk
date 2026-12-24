@@ -9,6 +9,12 @@
 //! [`Ui::on_platform_event`]. [`Key`] is a key of the keyboard, not the key of an element. [`WidgetId`] is the path to
 //! a widget, for an application that moves the focus with [`UiCx::focus`].
 //!
+//! Work outside the view needs a [`UiCx`], which [`Ui::on_message`] and [`Ui::on_platform_event`] get.
+//! [`UiCx::set_timer_after`] sends one [`PlatformEvent::Timer`]. A thread wakes the application with the [`Proxy`] of
+//! [`UiCx::proxy`], which arrives as [`PlatformEvent::Woken`]. [`UiCx::request_clipboard_text`] is answered with
+//! [`PlatformEvent::ClipboardText`]. None of these events draws a frame: call [`UiCx::request_redraw`] when the state
+//! changed. The example `todo` does all of it.
+//!
 //! An application that draws its own title bar opens its window with [`run`] and [`WindowConfig::with_frame`], and moves,
 //! minimizes or maximizes the window with [`UiCx::window_command`]. The example `header` shows a complete one.
 //! [`Application`] has no option for the frame.
@@ -68,6 +74,16 @@ pub use macon_ui::engine::input::NamedKey;
 pub use macon_ui::engine::platform::PlatformEvent;
 #[doc(inline)]
 pub use macon_ui::engine::scheduler::TimerId;
+
+// What `UiCx::proxy` returns. An application that starts a thread later keeps it in its state, so it has to name the type.
+// Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::scheduler::Proxy;
+
+// What `UiCx::set_clipboard_text` returns and `PlatformEvent::ClipboardText` holds: an application tells "there is no text"
+// from "not allowed" by it. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::clipboard::ClipboardError;
 
 // A table of shortcuts for an `on_key` that does more than `Application::shortcut`; and what is wrong with a chord, in
 // `Error::Shortcut`.

@@ -8,13 +8,25 @@ pub use macon_ui::components::Element;
 #[doc(inline)]
 pub use macon_ui::widgets::text_input::TextInput;
 
-// The argument of `Element::text_area`.
+// The argument of `Element::text_area`, and that of `TextArea::wrap`.
 #[doc(inline)]
 pub use macon_ui::widgets::text_area::TextArea;
+#[doc(inline)]
+pub use macon_ui::widgets::text_area::Wrap;
 
-// The argument of `Element::modal`.
+// The argument of `Element::modal`, and that of `Modal::placement`.
 #[doc(inline)]
 pub use macon_ui::widgets::modal::Modal;
+#[doc(inline)]
+pub use macon_ui::widgets::modal::Placement;
+
+// The argument of `Element::key_capture` and `Canvas::key_capture`: the keys that a widget with the focus keeps.
+#[doc(inline)]
+pub use macon_ui::components::KeyCapture;
+
+// The argument of `Element::cursor_icon` and `Canvas::cursor`. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::input::CursorIcon;
 
 // The argument of `Element::tab_bar`, and what it is made of.
 #[doc(inline)]
@@ -113,7 +125,10 @@ pub use macon_ui::widgets::table::table_rows_id;
 #[doc(inline)]
 pub use macon_ui::widgets::table::SortOrder;
 
-// `Table::new` takes its rows as a `VirtualList`, which is made of the other two.
+// `Table::new` takes its rows as a `VirtualList`, which is made of the others. `ListHeader` is what `VirtualRow::Header`
+// holds.
+#[doc(inline)]
+pub use macon_ui::widgets::list::ListHeader;
 #[doc(inline)]
 pub use macon_ui::widgets::virtual_list::RowHeight;
 #[doc(inline)]

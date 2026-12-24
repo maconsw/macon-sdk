@@ -13,7 +13,7 @@ runs on Linux, in a copy of the repository without `.git`:
 python3 tools/mutations/run.py > mutations.log; rc=$?; cat mutations.log; exit $rc
 ```
 
-CI does not run it. Run it again after a change of the constructors, of `ElementExt`, of `src/app/`, of the examples or
+CI runs only the tests of the kit, not the mutants. Run it again after a change of the constructors, of `ElementExt`, of `src/app/`, of the examples or
 of their tests, and replace the table with the output of `python3 tools/mutations/run.py --report mutations.log`.
 
 ## Results

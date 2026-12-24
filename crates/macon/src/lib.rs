@@ -45,6 +45,9 @@
 //! }
 //! ```
 //!
+//! `docs/GUIDE.md` at the root of the repository builds a larger application step by step: a list that scrolls, tabs, a
+//! dialog, themes, a timer, a thread and the clipboard.
+//!
 //! [`constructors`] and [`fluent`] are short ways to write the [`Element`](widgets::Element) of `macon-ui`. They
 //! build the same tree as its own constructors and builders, and both can be mixed. An application with several screens
 //! puts each into [`screen`](constructors::screen).
@@ -73,3 +76,8 @@ extern crate self as macon;
 #[cfg(doctest)]
 #[doc = include_str!("../../../README.md")]
 struct ReadmeDoctests;
+
+// The same for the guide.
+#[cfg(doctest)]
+#[doc = include_str!("../../../docs/GUIDE.md")]
+struct GuideDoctests;

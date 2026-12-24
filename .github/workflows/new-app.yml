@@ -1,0 +1,55 @@
+name: New application
+
+# An application outside this repository, as a new user has it. It has no Cargo.lock, so Cargo takes the newest versions
+# of all dependencies that support this compiler, and a release of one of them that breaks new users shows here. The locked jobs of CI cannot see that.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: new application (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      # rust-toolchain.toml does not reach the application, so name its compiler for the steps that follow.
+      - run: |
+          rustup show
+          echo "RUSTUP_TOOLCHAIN=$(rustup show active-toolchain | cut -d' ' -f1)" >> "$GITHUB_ENV"
+      - name: Create the application
+        run: |
+          app="$RUNNER_TEMP/tasks"
+          cargo new --vcs none "$app"
+          echo "macon-sdk = { path = '$GITHUB_WORKSPACE/crates/macon' }" >> "$app/Cargo.toml"
+          # The quick start is the first Rust block of the README. The guide says that `todo` can be copied too.
+          awk '/^```/ { if (on) exit; on = /^```rust/; next } on' README.md > "$app/src/main.rs"
+          grep -q '^fn main' "$app/src/main.rs" || { echo "::error::no quick start in README.md"; exit 1; }
+          mkdir "$app/src/bin"
+          cp crates/macon/examples/todo.rs "$app/src/bin/todo.rs"
+      - name: Build it with the newest dependencies
+        run: |
+          cd "$RUNNER_TEMP/tasks"
+          test ! -e Cargo.lock
+          cargo build
