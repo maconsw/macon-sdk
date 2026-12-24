@@ -138,7 +138,10 @@ of a scroll, physical keys, the outcome of a frame).
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
 `dump_display_list` reads. The rest of `macon_ui::testing` is not exported: golden files, audits of sizes and contrast, and
-the fake host with its clipboard, which `Harness` reaches with methods of its own.
+the fake host with its clipboard, which `Harness` reaches with methods of its own. One of them cannot be called with names
+of the SDK: `Harness::set_clipboard_write` takes a `FakeClipboardWrite`, which has none. So a test cannot simulate a system
+that drops or changes what is written to the clipboard. `Harness::set_clipboard_available(false)` simulates one without
+a clipboard, where a write returns an error.
 
 ### What a canvas can draw
 

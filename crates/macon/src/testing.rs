@@ -31,7 +31,7 @@
 //!
 //! | To | Call |
 //! |---|---|
-//! | use the mouse | `click(&id)`, `scroll_at(point, lines)` |
+//! | use the mouse | `click(&id)`, `scroll_at(point, lines)` with a [`Point`](crate::drawing::Point) |
 //! | use the keyboard | `type_text("Milk")`, `press("Ctrl+S")`, `key(NamedKey::Tab)` |
 //! | let time pass, so that timers fire | `advance(duration)`; it does not wait |
 //! | send a message, or any event | `post([msg])`, `send(event)` |
@@ -52,7 +52,8 @@
 //! or a colour and to read when a test fails. The form of the lines is not part of the API and can change with any commit
 //! of macon-ui.
 
-// Runs an application in a test. Its methods take names of `macon::app` and `macon::layout`.
+// Runs an application in a test. Its methods take names of `macon::app` and `macon::layout`, and `scroll_at` takes
+// `macon::drawing::Point`.
 #[doc(inline)]
 pub use macon_ui::testing::Harness;
 
