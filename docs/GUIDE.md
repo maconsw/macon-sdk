@@ -356,8 +356,10 @@ for dark in [false, true] {
   sRGB values from 0 to 1, and `Color::new` also the opacity. Do not convert them to linear values; the renderer does.
 - `primary` is the background of a primary button and `on_primary` the text on it. The outline of the focus is a
   colour of its own, `focus_ring`, and stays blue unless you change it.
-- `contrast_checks` compares the pairs of colours that the widgets use with the limits of WCAG AA: 4.5 for text, 3 for
-  icons and outlines. The name of a pair is `"on_primary/primary"`: the colour in front, then the one behind it.
+- `contrast_checks` compares the main pairs of colours with the limits of WCAG AA: 4.5 for text, 3 for icons and
+  outlines. `primary` on `selection` is not among them, and a selected row of a list has it. The name of a pair is
+  `"on_primary/primary"`: the colour in front, then the one behind it. `"icon:primary/surface"` is the same for icons.
+- Keep the colours opaque when you rely on these checks: they ignore the opacity of the colour behind.
 - One colour is rarely right for both themes. `#0B6E4F` is too dark for the dark one, as text on a surface and below the
   dark `on_primary`. Take a lighter one there, as above, or change `on_primary` too.
 
