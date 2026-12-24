@@ -6,6 +6,7 @@ use macon::prelude::*;
 use macon::widgets::{SortOrder, dock_panel_key, dock_tabs_key, splitter_key};
 use macon_ui::engine::display_list::{DisplayList, Primitive};
 use macon_ui::engine::geometry::{Color, Point, Rect};
+use macon_ui::engine::input::ScrollDelta;
 use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
 
@@ -68,6 +69,18 @@ where
 {
     let Rect { origin, size } = ui.rect_of(id).expect("a widget with this id");
     Point::new(origin.x + size.width * x, origin.y + size.height * y)
+}
+
+/// Everything that is drawn, also what is inside a clip.
+fn primitives(list: &DisplayList) -> Vec<&Primitive> {
+    let mut all = Vec::new();
+    for primitive in list.iter() {
+        match primitive {
+            Primitive::Clip(group) => all.extend(primitives(group.content())),
+            _ => all.push(primitive),
+        }
+    }
+    all
 }
 
 /// Presses the primary button at `from`, moves the pointer to `to` and releases the button there.
@@ -314,6 +327,33 @@ fn rows(ui: &Harness<files::Files>) -> Vec<usize> {
         .collect()
 }
 
+/// The files whose rows are drawn as selected, and those whose boxes are drawn with a mark.
+fn highlighted(ui: &mut Harness<files::Files>) -> [Vec<usize>; 2] {
+    let selection = Theme::light().colors.selection;
+    let (mut fills, mut marks) = (Vec::new(), Vec::new());
+    for primitive in primitives(ui.render()) {
+        match primitive {
+            Primitive::Rect(rect) if rect.fill == selection => fills.push(rect.rect),
+            Primitive::Path(path) => marks.push(path.offset),
+            _ => {}
+        }
+    }
+    let place = |key: String| ui.rect_of(&find(ui, &key)).expect("a place");
+    let shown = rows(ui).into_iter();
+    let selected = |at: &usize| fills.contains(&place(format!("file-{at}")));
+    let marked = |at: &usize| {
+        let Rect { origin, size } = place(format!("mark-{at}"));
+        marks.iter().any(|mark| {
+            (origin.x..origin.x + size.width).contains(&mark.x)
+                && (origin.y..origin.y + size.height).contains(&mark.y)
+        })
+    };
+    [
+        shown.clone().filter(selected).collect(),
+        shown.filter(marked).collect(),
+    ]
+}
+
 #[test]
 fn the_files_are_sorted_by_a_click_on_a_title() {
     use files::{MODIFIED, NAME, SIZE};
@@ -367,14 +407,23 @@ fn the_selection_and_the_marks_stay_on_their_files() {
     assert!(ui.app().marked.iter().eq([&marked]));
     assert_eq!(ui.app().selected, Some(selected));
     assert!(painted(&mut ui).contains("1 marked"));
+    let expected = [vec![selected], vec![marked]];
+    assert_eq!(highlighted(&mut ui), expected);
 
     let titles = inside(&ui, &find(&ui, "files"), "button");
     ui.click(&titles[files::NAME]);
     assert_ne!(rows(&ui)[2], selected, "not sorted");
     assert_eq!(ui.app().selected, Some(selected));
     assert!(ui.app().marked.iter().eq([&marked]));
+    // The first files are the last ones now. No row at the top took over their colour or their mark.
+    assert_eq!(highlighted(&mut ui), [vec![], vec![]]);
+    let table = point(&ui, &find(&ui, "files"), 0.5, 0.5);
+    ui.scroll_at(table, -1e6);
+    assert_eq!(highlighted(&mut ui), expected);
+    ui.scroll_at(table, 1e6);
 
     ui.click(&titles[files::NAME]);
+    assert_eq!(highlighted(&mut ui), expected);
     let mark = find(&ui, &format!("mark-{marked}"));
     ui.click(&mark);
     assert!(ui.app().marked.is_empty(), "the second click marks again");
@@ -410,6 +459,28 @@ fn the_columns_and_the_panes_keep_the_sizes_that_the_user_drags() {
     assert_eq!(ui.app().panes, first.panes);
 }
 
+/// In a narrow window the columns keep their widths, and the last one is reached by scrolling to the side.
+#[test]
+fn the_table_of_the_files_scrolls_to_the_side() {
+    let mut ui = Harness::new(files::Files::default(), Size::new(480.0, 520.0));
+    let table = find(&ui, "files");
+    let node = |ui: &Harness<files::Files>| {
+        let node = ui.layout().get(&table).expect("the table");
+        (node.rect, node.clip.expect("a pane that cuts it off"))
+    };
+    let (whole, seen) = node(&ui);
+    assert!(whole.size.width > seen.size.width, "{whole:?} in {seen:?}");
+
+    let position = Point::new(seen.origin.x + 20.0, 200.0);
+    let delta = ScrollDelta::Lines { x: -1e3, y: 0.0 };
+    ui.send(PlatformEvent::Scroll { delta, position });
+    let right = node(&ui).0.origin.x + whole.size.width;
+    assert!(
+        (right - 480.0).abs() < 1.0,
+        "the last column ends at {right}"
+    );
+}
+
 fn start_workspace() -> Harness<workspace::Workspace> {
     let workspace = workspace::Workspace::new().expect("the first layout");
     Harness::new(workspace, Size::new(960.0, 600.0))
@@ -417,18 +488,12 @@ fn start_workspace() -> Harness<workspace::Workspace> {
 
 /// Every text that is drawn, and where.
 fn drawn_texts(ui: &mut Harness<workspace::Workspace>) -> Vec<(String, Point)> {
-    fn collect(list: &DisplayList, texts: &mut Vec<(String, Point)>) {
-        for primitive in list.iter() {
-            match primitive {
-                Primitive::Text(text) => texts.push((text.text.to_string(), text.origin)),
-                Primitive::Clip(group) => collect(group.content(), texts),
-                _ => {}
-            }
-        }
-    }
-    let mut texts = Vec::new();
-    collect(ui.render(), &mut texts);
-    texts
+    let all = primitives(ui.render()).into_iter();
+    all.filter_map(|primitive| match primitive {
+        Primitive::Text(text) => Some((text.text.to_string(), text.origin)),
+        _ => None,
+    })
+    .collect()
 }
 
 /// A point on the tab with this title.
