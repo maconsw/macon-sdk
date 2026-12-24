@@ -118,6 +118,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
   requests are served less and less often, from 8 up to every 128 ms.
 - A text event makes 3 heap allocations more than with macon-ui `833af13` (the form of `tools/allocations`, on Linux).
   The facade itself still adds nothing.
+- macon-ui added `Menu`, `Select`, `Popup` and `Anchor`; macon-sdk does not re-export them yet, so the menu items below
+  matter only to an application that depends on macon-ui directly.
 - `Element::on_context_menu`, and `on_context_menu` of `ListItem` and `TableRow`, send a message with the position of a
   right click, or of the ContextMenu key or Shift+F10; the application opens a `Menu` at that `Anchor::Point`. Where an
   element has one, `Ui::on_platform_event` no longer gets that press and release, and a focused widget no longer gets
