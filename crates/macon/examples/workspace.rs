@@ -94,17 +94,22 @@ impl Ui for Workspace {
     }
 
     fn view(&self) -> Element<Msg> {
-        let bar = row([
+        // In a narrow window the buttons scroll to the side, and the status has a line of its own.
+        let buttons = Element::scroll_row(vec![
             button("Reset layout", Msg::Reset).with_key("reset"),
             button("Save layout", Msg::Save).with_key("save"),
             button("Load layout", Msg::Load)
                 .disabled(self.saved.is_none())
                 .with_key("load"),
-            label(&self.status).caption(),
         ])
-        .align_center()
+        .fill_width()
         .padding(Insets::all(8.0))
         .gap(8.0);
+        let status = label(&self.status)
+            .caption()
+            .wrap(true)
+            .fill_width()
+            .padding(Insets::symmetric(8.0, 4.0));
         // Shown when the user closed every panel.
         let empty = column([
             label("All panels are closed"),
@@ -120,7 +125,8 @@ impl Ui for Workspace {
             |panel| self.panel(panel),
             Msg::Dock,
         );
-        column([bar, Element::dock(dock.empty(empty)).with_key("dock")]).fill()
+        let dock = Element::dock(dock.empty(empty)).with_key("dock");
+        column([buttons, status, dock]).fill()
     }
 }
 
@@ -185,11 +191,14 @@ impl Workspace {
             "Move to the right",
             Msg::Dock(DockAction::Move { panel, to }),
         );
-        // The dock cuts its panels off at their edge. The padding leaves room for the focus ring.
-        column([content, right.with_key("right")])
+        // The dock cuts its panels off at their edge, so a panel that is too small for its content scrolls, down and to
+        // the side. The padding leaves room for the focus ring.
+        let content = Element::scroll_view(vec![content, right.with_key("right")])
             .align(Align::Start)
             .padding(Insets::all(12.0))
             .gap(12.0)
+            .fill();
+        Element::scroll_row(vec![content])
     }
 }
 

@@ -3,7 +3,9 @@
 
 use macon::app::{ButtonState, NamedKey, PlatformEvent, PointerButton, WidgetId};
 use macon::prelude::*;
-use macon::widgets::{SortOrder, dock_panel_key, dock_tabs_key, splitter_key};
+use macon::widgets::{
+    DockAction, SortOrder, SplitAxis, dock_panel_key, dock_tabs_key, splitter_key,
+};
 use macon_ui::engine::display_list::{DisplayList, Primitive};
 use macon_ui::engine::geometry::{Color, Point, Rect};
 use macon_ui::engine::input::ScrollDelta;
@@ -509,6 +511,12 @@ fn content(ui: &Harness<workspace::Workspace>, panel: &str) -> WidgetId {
     find(ui, "dock").keyed_child(dock_panel_key(&panel.into()))
 }
 
+/// The button that moves a panel. It is in the two areas that scroll the panel.
+fn move_right(ui: &Harness<workspace::Workspace>, panel: &str) -> WidgetId {
+    let scrolled = content(ui, panel).positional_child(0);
+    scrolled.keyed_child("right".into())
+}
+
 #[test]
 fn a_tab_of_the_workspace_is_dragged_and_the_layout_is_reset() {
     let mut ui = start_workspace();
@@ -573,7 +581,7 @@ fn the_layout_of_the_workspace_is_saved_and_loaded() {
     assert_eq!(ui.app().status, "", "there is nothing to load");
 
     // The button moves the panel without a drag.
-    ui.click(&content(&ui, "main").keyed_child("right".into()));
+    ui.click(&move_right(&ui, "main"));
     let changed = ui.app().tree.to_spec();
     assert_ne!(changed, first);
     ui.click(&find(&ui, "save"));
@@ -581,6 +589,54 @@ fn the_layout_of_the_workspace_is_saved_and_loaded() {
     assert_eq!(ui.app().tree.to_spec(), first);
     ui.click(&find(&ui, "load"));
     assert_eq!(ui.app().tree.to_spec(), changed);
+}
+
+/// Every button is in the window, or the areas around it scroll far enough to show all of it.
+#[test]
+fn every_button_of_the_workspace_is_reached_in_a_small_window() {
+    for (width, height) in [(960.0, 600.0), (480.0, 400.0), (320.0, 400.0)] {
+        for panel in ["main", "lib", "notes"] {
+            let workspace = workspace::Workspace::new().expect("the first layout");
+            let mut ui = Harness::new(workspace, Size::new(width, height));
+            let show = DockAction::Activate(panel.into());
+            ui.post([workspace::Msg::Dock(show), workspace::Msg::Save]);
+            // The status is in the window, whatever the buttons beside it need.
+            let texts = drawn_texts(&mut ui);
+            let status = texts.iter().find(|(text, _)| text == "Layout saved");
+            let (_, at) = status.expect("the status");
+            assert!(at.x < 20.0, "{width}x{height}: the status is at {at:?}");
+
+            let buttons = inside(&ui, &WidgetId::root(), "button");
+            assert_eq!(buttons.len(), 7, "{buttons:?}");
+            for id in buttons {
+                let node = ui.layout().get(&id).expect("a button");
+                let all = Rect::new(Point::new(0.0, 0.0), Size::new(width, height));
+                let (rect, clip) = (node.rect, node.clip.unwrap_or(all));
+                // How far the areas can scroll back, and how far on: across, then down.
+                let (mut back, mut on) = ([0.0; 2], [0.0; 2]);
+                for area in ui.layout().nodes() {
+                    if let Some(scroll) = area.scroll.filter(|_| id.is_descendant_of(&area.id)) {
+                        let axis = usize::from(scroll.axis == SplitAxis::Column);
+                        back[axis] += scroll.offset;
+                        on[axis] += scroll.max_offset - scroll.offset;
+                    }
+                }
+                let sides = |rect: Rect| {
+                    let Rect { origin, size } = rect;
+                    [(origin.x, size.width), (origin.y, size.height)]
+                };
+                let window = [width, height];
+                for (axis, (at, length)) in sides(rect).into_iter().enumerate() {
+                    let (from, seen) = sides(clip)[axis];
+                    let to = (from + seen).min(window[axis]);
+                    assert!(
+                        at + back[axis] >= from && at + length - on[axis] <= to,
+                        "{width}x{height}: {id} at {rect:?} is cut off by {clip:?}"
+                    );
+                }
+            }
+        }
+    }
 }
 
 #[test]
