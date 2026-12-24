@@ -138,7 +138,8 @@ where
     ///     }
     ///
     ///     fn view(&self) -> Element<Msg> {
-    ///         row([label("Editor"), button("Close", Msg::Close)])
+    ///         let title = if self.asking { "Close without saving?" } else { "Editor" };
+    ///         row([label(title), button("Close", Msg::Close)])
     ///     }
     /// }
     ///
@@ -153,6 +154,9 @@ where
     /// The system still asks to close such a window, for example with Alt+F4. The button does not go that way, and
     /// [`UiCx::exit`](super::UiCx::exit) closes the window without a request, so only the shared message asks about
     /// unsaved work both times. The example `header` shows a complete title bar.
+    ///
+    /// On macOS the system keeps its three buttons, over the top left corner of the view: leave room for them and draw none
+    /// of your own there. This was not checked on a Mac.
     pub fn frame(mut self, frame: WindowFrame) -> Self {
         self.window.frame = frame;
         self
