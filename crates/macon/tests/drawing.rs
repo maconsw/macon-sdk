@@ -1,9 +1,11 @@
 //! Drawing in a canvas with names of the SDK: the example `meter`, and when a painter runs again.
 
 use macon::app::WidgetId;
-use macon::drawing::{DisplayList, Rect, TextPrimitive};
+use macon::drawing::{DisplayList, Point, Rect, TextPrimitive};
 use macon::prelude::*;
 use macon::widgets::{Canvas, CanvasPaint};
+use macon_ui::engine::display_list::{ClipShape, Primitive};
+use macon_ui::layouts::{FixedAdvanceMeasure, TextMeasure};
 use macon_ui::testing::{Harness, dump_display_list};
 
 // A test cannot open the window that `main` opens, so `main` is unused here.
@@ -24,6 +26,57 @@ where
 fn canvas(ui: &Harness<meter::Meter>) -> Rect {
     let id = WidgetId::from_keys(["meter"]);
     ui.rect_of(&id).expect("the canvas")
+}
+
+/// The texts of a picture that do not fit into `area` or into a clip around them, and how many texts there are. The
+/// widths are those of the harness, which has no fonts.
+fn cut_texts(list: &DisplayList, area: Rect, cut: &mut Vec<String>) -> usize {
+    let mut texts = 0;
+    for primitive in list.iter() {
+        match primitive {
+            Primitive::Text(text) => {
+                texts += 1;
+                let size = FixedAdvanceMeasure::default().measure(&text.text, &text.style);
+                let (right, bottom) = (text.origin.x + size.width, text.origin.y + size.height);
+                if text.origin.x < area.origin.x
+                    || text.origin.y < area.origin.y
+                    || right > area.origin.x + area.size.width + 0.01
+                    || bottom > area.origin.y + area.size.height + 0.01
+                {
+                    cut.push(format!("{:?} to {right},{bottom} in {area:?}", text.text));
+                }
+            }
+            Primitive::Clip(group) => {
+                let ClipShape::Rect(clip) = group.shape() else {
+                    panic!("a clip that is not a rectangle");
+                };
+                let left = clip.origin.x.max(area.origin.x);
+                let top = clip.origin.y.max(area.origin.y);
+                let right = (clip.origin.x + clip.size.width).min(area.origin.x + area.size.width);
+                let bottom =
+                    (clip.origin.y + clip.size.height).min(area.origin.y + area.size.height);
+                let clip = Rect::new(Point::new(left, top), Size::new(right - left, bottom - top));
+                texts += cut_texts(group.content(), clip, cut);
+            }
+            _ => {}
+        }
+    }
+    texts
+}
+
+#[test]
+fn a_narrow_window_cuts_no_text_of_the_meter() {
+    let window = Size::new(180.0, 240.0);
+    let area = Rect::new(Point::new(0.0, 0.0), window);
+    // One, two and three digits in the title.
+    for percent in [0, 60, 100] {
+        let mut ui = Harness::new(meter::Meter { percent }, window);
+        let mut cut = Vec::new();
+        let texts = cut_texts(ui.render(), area, &mut cut);
+        // The title, the limit and the two buttons.
+        assert_eq!(texts, 4, "{}", painted(&mut ui));
+        assert!(cut.is_empty(), "{cut:#?} in:\n{}", painted(&mut ui));
+    }
 }
 
 #[test]
@@ -50,7 +103,15 @@ fn the_meter_draws_its_state_in_the_colours_of_the_theme() {
         );
         let painted = painted(&mut ui);
         assert!(painted.contains(&bar), "{bar} is not in:\n{painted}");
-        assert!(painted.contains("\"80 %\""), "no text in:\n{painted}");
+        // Around the whole bar, and 2 wide at 80 % of 448, from the top of the bar to 8 below it.
+        let border = format!(
+            "rect 16.00,{:.2} 448.00x24.00 fill=#FFFFFFFF r=0.00 border=1.00/#767676FF",
+            origin.y
+        );
+        let limit = format!("rect 374.40,{:.2} 2.00x32.00 fill=#767676FF ", origin.y);
+        for part in [border.as_str(), &limit, "\"Limit: 80 %\""] {
+            assert!(painted.contains(part), "{part} is not in:\n{painted}");
+        }
         ui.click(&more);
     }
 }

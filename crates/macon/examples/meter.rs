@@ -50,8 +50,9 @@ fn paint(percent: u8, canvas: &CanvasPaint<'_>) -> DisplayList {
     list.push_rect(RectPrimitive::new(line, colors.outline));
 
     let style = canvas.theme.typography.style_for(TextRole::Caption);
-    let place = Point::new(limit + 6.0, y + BAR + 2.0);
-    let text = format!("{LIMIT} %");
+    // From the left edge: beside the line there is no room for it in a narrow window.
+    let place = Point::new(x, y + BAR + 2.0);
+    let text = format!("Limit: {LIMIT} %");
     list.push_text(TextPrimitive::new(place, text, colors.on_background, style));
     list
 }
@@ -72,7 +73,9 @@ impl Ui for Meter {
             Canvas::new(move |canvas| paint(percent, canvas)).paint_key(u64::from(percent));
         column([
             // Also as text: a screen reader gets nothing from a canvas.
-            label(format!("The disk is {percent} % full")).title(),
+            label(format!("The disk is {percent} % full"))
+                .title()
+                .wrap(true),
             Element::canvas(canvas)
                 .height(Length::Fixed(48.0))
                 .with_key("meter"),
