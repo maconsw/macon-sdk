@@ -48,6 +48,9 @@ mod settings_example;
 #[allow(dead_code)]
 #[path = "../../examples/todo.rs"]
 mod todo_example;
+#[allow(dead_code)]
+#[path = "../../examples/workspace.rs"]
+mod workspace_example;
 
 const WINDOW: Size = Size::new(400.0, 300.0);
 
@@ -1770,6 +1773,25 @@ fn the_screens_example_has_a_shortcut_for_each_screen_and_for_the_theme() {
     stage.key(Key::Named(NamedKey::F2));
     assert!(stage.state().dark, "F2 changed nothing");
     assert_eq!(stage.state().screen, Settings);
+}
+
+#[test]
+fn the_workspace_example_has_a_shortcut_to_save_reset_and_load_the_layout() {
+    use crate::widgets::DockAction::Close;
+    let application = workspace_example::application().expect("the first layout");
+    let mut stage = Stage::of(application);
+    stage.open();
+    let first = stage.state().tree.to_spec();
+    let close = workspace_example::Msg::Dock(Close("build".into()));
+    stage.state().update(close);
+    let changed = stage.state().tree.to_spec();
+    assert_ne!(changed, first);
+
+    stage.chord(character("s"), CTRL);
+    stage.chord(character("r"), CTRL);
+    assert_eq!(stage.state().tree.to_spec(), first, "after Ctrl+R");
+    stage.chord(character("l"), CTRL);
+    assert_eq!(stage.state().tree.to_spec(), changed, "after Ctrl+L");
 }
 
 // --- The clipboard ------------------------------------------------------------------------------------------------

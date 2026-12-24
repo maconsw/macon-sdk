@@ -152,6 +152,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Names for what an application keeps or compares, also experimental and not in the prelude: `macon::app::Proxy`, which
   `UiCx::proxy` returns and a background thread wakes the application with; `macon::app::ClipboardError`, the error of the
   clipboard calls and of `PlatformEvent::ClipboardText`; and `macon::theme::ThemeMode`, the type of `Theme::mode`.
+- Example `files`: a split pane and a table of 5000 files, with columns that the user sizes and sorts, a selection, and
+  a checkbox in each row. Not checked on a real window.
+- Example `workspace`: a dock with tabs that the user drags, splits and closes, a status badge, and a layout that is
+  saved in memory, loaded and reset. Not checked on a real window.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and
