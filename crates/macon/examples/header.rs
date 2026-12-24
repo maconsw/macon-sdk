@@ -151,11 +151,12 @@ impl Header {
         ])
         .fill();
         // The margin keeps the buttons out of the edge of the window, where the mouse changes its size.
+        // A button does not shrink, and with the padding of the theme the three are wider than a window of 200 dp.
+        let window_button =
+            |text: &'static str, msg| button(text, msg).ghost().padding_xy(4.0, 4.0);
         let buttons = row([
-            button("Minimize", Msg::Minimize)
-                .ghost()
-                .with_key("minimize"),
-            button(
+            window_button("Minimize", Msg::Minimize).with_key("minimize"),
+            window_button(
                 if self.maximized {
                     "Restore"
                 } else {
@@ -163,9 +164,8 @@ impl Header {
                 },
                 Msg::Maximize,
             )
-            .ghost()
             .with_key("maximize"),
-            button("Close", Msg::Close).ghost().with_key("close"),
+            window_button("Close", Msg::Close).with_key("close"),
         ])
         .padding(Insets::all(4.0))
         .gap(4.0)

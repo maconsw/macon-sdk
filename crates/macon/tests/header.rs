@@ -223,6 +223,26 @@ fn both_ways_to_close_ask_about_changes() {
     assert!(window.exited(), "the changes were not discarded");
 }
 
+#[test]
+fn the_buttons_stay_inside_a_narrow_window() {
+    let mut window = Window::open();
+    // "Maximize" is wider than "Restore", so the window is not maximized.
+    window.send(PlatformEvent::Resized {
+        size: Size::new(200.0, 120.0),
+        scale_factor: 1.0,
+    });
+    for key in ["minimize", "maximize", "close"] {
+        let id = WidgetId::from_keys(["title-bar", "buttons", key]);
+        let rect = window.ui.layout().get(&id).expect(key).rect;
+        let right = rect.origin.x + rect.size.width;
+        assert!(
+            rect.origin.x >= 0.0 && right <= 200.0,
+            "{key} reaches from {} to {right}",
+            rect.origin.x
+        );
+    }
+}
+
 /// The horizontal parts of the title that reach the screen, cut by every clip around the text: the left edge, the right
 /// edge and the width of the whole text.
 fn title_spans(
