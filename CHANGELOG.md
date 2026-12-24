@@ -138,6 +138,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
   not checked on a real window.
 - Names for the status badge of a tab, which `Tab::status` and `DockTab::status` take: `macon::widgets::StatusBadge` and
   `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
+- Example `files`: a split pane and a table of 5000 files, with columns that the user sizes and sorts, a selection, and
+  a checkbox in each row. Not checked on a real window.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

@@ -1,10 +1,11 @@
 //! The examples work: their widgets change the state and the picture. What is in their `main` (title, shortcuts, close)
 //! needs the private runner of `Application`, so `src/app/tests.rs` tests it.
 
-use macon::app::WidgetId;
+use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId};
 use macon::prelude::*;
+use macon::widgets::{SortOrder, splitter_key};
 use macon_ui::engine::display_list::Primitive;
-use macon_ui::engine::geometry::Color;
+use macon_ui::engine::geometry::{Color, Point, Rect};
 use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
 
@@ -12,6 +13,9 @@ use macon_ui::testing::{Harness, dump_display_list};
 #[allow(dead_code)]
 #[path = "../examples/counter.rs"]
 mod counter;
+#[allow(dead_code)]
+#[path = "../examples/files.rs"]
+mod files;
 #[allow(dead_code)]
 #[path = "../examples/form.rs"]
 mod form;
@@ -37,6 +41,42 @@ where
     let mut ids = ui.layout().nodes().iter().map(|node| &node.id);
     let id = ids.find(|id| id.path().last() == Some(&Segment::Keyed(key.into())));
     id.expect("a widget with this key").clone()
+}
+
+/// The ids of the widgets of one kind inside `parent`, in the order of the tree.
+fn inside<A: Ui>(ui: &Harness<A>, parent: &WidgetId, tag: &str) -> Vec<WidgetId>
+where
+    A::Msg: Clone + 'static,
+{
+    let nodes = ui.layout().nodes().iter();
+    nodes
+        .filter(|node| node.tag == tag && node.id.is_descendant_of(parent))
+        .map(|node| node.id.clone())
+        .collect()
+}
+
+/// The point at these parts of the width and the height of a widget.
+fn point<A: Ui>(ui: &Harness<A>, id: &WidgetId, x: f32, y: f32) -> Point
+where
+    A::Msg: Clone + 'static,
+{
+    let Rect { origin, size } = ui.rect_of(id).expect("a widget with this id");
+    Point::new(origin.x + size.width * x, origin.y + size.height * y)
+}
+
+/// Presses the primary button at `from`, moves the pointer to `to` and releases the button there.
+fn drag<A: Ui>(ui: &mut Harness<A>, from: Point, to: Point)
+where
+    A::Msg: Clone + 'static,
+{
+    let button = |state, position| PlatformEvent::PointerButton {
+        button: PointerButton::Primary,
+        state,
+        position,
+    };
+    ui.hover(from).send(button(ButtonState::Pressed, from));
+    ui.hover(Point::new((from.x + to.x) / 2.0, (from.y + to.y) / 2.0));
+    ui.hover(to).send(button(ButtonState::Released, to));
 }
 
 #[test]
@@ -244,10 +284,122 @@ fn the_settings_create_the_picture_again_when_the_gpu_is_back() {
     let mut ui = Harness::new(Settings::default(), Size::new(320.0, 360.0));
     assert_eq!(ui.app().picture, Picture::Loading);
 
-    ui.send(macon::app::PlatformEvent::GpuRestored);
+    ui.send(PlatformEvent::GpuRestored);
     assert!(
         matches!(ui.app().picture, Picture::Failed(_)),
         "{:?}",
         ui.app().picture
     );
+}
+
+fn start_files() -> Harness<files::Files> {
+    Harness::new(files::Files::default(), Size::new(820.0, 520.0))
+}
+
+/// The files whose rows are built, from the top.
+fn rows(ui: &Harness<files::Files>) -> Vec<usize> {
+    let rows = inside(ui, &find(ui, "files"), "list_entry");
+    let file = |id: &WidgetId| match id.path().last() {
+        Some(Segment::Keyed(key)) => key.as_str().strip_prefix("file-")?.parse().ok(),
+        _ => None,
+    };
+    rows.iter()
+        .map(|id| file(id).expect("the row of a file"))
+        .collect()
+}
+
+#[test]
+fn the_files_are_sorted_by_a_click_on_a_title() {
+    use files::{MODIFIED, NAME, SIZE};
+
+    let mut ui = start_files();
+    let titles = inside(&ui, &find(&ui, "files"), "button");
+    assert_eq!(titles.len(), 3, "the marks cannot be sorted");
+    let all = ui.app().files.clone();
+    let sizes = |ui: &Harness<files::Files>| -> Vec<usize> {
+        rows(ui).iter().map(|&at| all[at].size).collect()
+    };
+
+    let first = rows(&ui);
+    assert!((10..40).contains(&first.len()), "{} rows", first.len());
+    assert!(first.iter().map(|&at| &all[at].name).is_sorted());
+    assert!(painted(&mut ui).contains("Name \u{25B4}"));
+
+    ui.click(&titles[SIZE]);
+    let ascending = sizes(&ui);
+    assert!(ascending.is_sorted(), "{ascending:?}");
+    assert_eq!(ascending.first(), all.iter().map(|file| &file.size).min());
+    assert!(painted(&mut ui).contains("Size \u{25B4}"));
+
+    ui.click(&titles[SIZE]);
+    let descending = sizes(&ui);
+    assert!(descending.is_sorted_by(|a, b| a >= b), "{descending:?}");
+    assert_eq!(descending.first(), all.iter().map(|file| &file.size).max());
+    assert!(painted(&mut ui).contains("Size \u{25BE}"));
+
+    // Another title starts from the lowest again.
+    ui.click(&titles[MODIFIED]);
+    assert_eq!(ui.app().sorted, (MODIFIED, SortOrder::Ascending));
+    assert!(rows(&ui).iter().map(|&at| all[at].modified).is_sorted());
+    ui.click(&titles[NAME]);
+    // The first frame does not know the height of the table yet and builds a few more rows.
+    assert_eq!(rows(&ui)[..10], first[..10]);
+}
+
+#[test]
+fn the_selection_and_the_marks_stay_on_their_files() {
+    let mut ui = start_files();
+    assert!(painted(&mut ui).contains("No file selected"));
+    let shown = rows(&ui);
+    let (selected, marked) = (shown[2], shown[4]);
+    ui.click(&find(&ui, &format!("file-{selected}")));
+    assert_eq!(ui.app().selected, Some(selected));
+    assert!(!painted(&mut ui).contains("No file selected"));
+
+    // The checkbox takes the click, so its row is not selected.
+    ui.click(&find(&ui, &format!("mark-{marked}")));
+    assert!(ui.app().marked.iter().eq([&marked]));
+    assert_eq!(ui.app().selected, Some(selected));
+    assert!(painted(&mut ui).contains("1 marked"));
+
+    let titles = inside(&ui, &find(&ui, "files"), "button");
+    ui.click(&titles[files::NAME]);
+    assert_ne!(rows(&ui)[2], selected, "not sorted");
+    assert_eq!(ui.app().selected, Some(selected));
+    assert!(ui.app().marked.iter().eq([&marked]));
+
+    ui.click(&titles[files::NAME]);
+    let mark = find(&ui, &format!("mark-{marked}"));
+    ui.click(&mark);
+    assert!(ui.app().marked.is_empty(), "the second click marks again");
+    ui.click(&mark);
+    assert!(!ui.app().marked.is_empty(), "nothing to clear");
+    ui.click(&find(&ui, "clear"));
+    assert!(ui.app().marked.is_empty(), "not cleared");
+}
+
+#[test]
+fn the_columns_and_the_panes_keep_the_sizes_that_the_user_drags() {
+    let mut ui = start_files();
+    let columns = inside(&ui, &find(&ui, "files"), "splitter");
+    assert_eq!(columns.len(), 3);
+    let panes = WidgetId::root().keyed_child(splitter_key(0));
+
+    for (splitter, by) in [(&columns[0], -50.0), (&panes, 60.0)] {
+        let from = point(&ui, splitter, 0.5, 0.5);
+        let to = Point::new(from.x + by, from.y);
+        drag(&mut ui, from, to);
+        // The widget forgets the drag at its end, so the splitter is there only when the application kept the sizes.
+        let now = point(&ui, splitter, 0.5, 0.5);
+        assert!((now.x - to.x).abs() < 1.0, "{now:?} and not {to:?}");
+    }
+    let width = ui.app().columns[files::SIZE];
+    assert!((width - 140.0).abs() < 1.0, "{width}");
+    let width = ui.app().panes[0];
+    assert!((width - 260.0).abs() < 1.0, "{width}");
+
+    ui.click(&find(&ui, "sizes"));
+    let first = files::Files::default();
+    assert_eq!(ui.app().columns, first.columns);
+    assert_eq!(ui.app().panes, first.panes);
 }
