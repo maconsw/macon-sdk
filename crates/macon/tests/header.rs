@@ -7,7 +7,7 @@ use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId, WindowComm
 use macon::prelude::Size;
 use macon_ui::app::{UiApp, UiHost};
 use macon_ui::engine::Error;
-use macon_ui::engine::display_list::DisplayList;
+use macon_ui::engine::display_list::{ClipShape, DisplayList, Primitive};
 use macon_ui::engine::geometry::{Point, Rect};
 use macon_ui::engine::input::CursorIcon;
 use macon_ui::engine::platform::RedrawMode;
@@ -221,4 +221,69 @@ fn both_ways_to_close_ask_about_changes() {
     assert!(window.ui.app().asking && !window.exited());
     window.click(&["content", "discard"]);
     assert!(window.exited(), "the changes were not discarded");
+}
+
+/// The horizontal parts of the title that reach the screen, cut by every clip around the text: the left edge, the right
+/// edge and the width of the whole text.
+fn title_spans(
+    list: &DisplayList,
+    clip: (f32, f32),
+    host: &mut FakeHost,
+    spans: &mut Vec<(f32, f32, f32)>,
+) {
+    for primitive in list.iter_flat() {
+        match primitive {
+            Primitive::Text(text) if text.text == "Header" => {
+                let width = host.measure_text(&text.text, &text.style).width;
+                let span = (
+                    text.origin.x.max(clip.0),
+                    (text.origin.x + width).min(clip.1),
+                );
+                if span.0 < span.1 {
+                    spans.push((span.0, span.1, width));
+                }
+            }
+            Primitive::Clip(group) => {
+                let rect = match group.shape() {
+                    ClipShape::Rect(rect) => *rect,
+                    other => panic!("unexpected clip {other:?}"),
+                };
+                let inner = (
+                    clip.0.max(rect.origin.x),
+                    clip.1.min(rect.origin.x + rect.size.width),
+                );
+                title_spans(group.content(), inner, host, spans);
+            }
+            _ => {}
+        }
+    }
+}
+
+#[test]
+fn the_title_ends_before_the_buttons_in_a_narrow_window() {
+    // 200 is the width of the report; the others leave a part of the title and all of it.
+    for width in [200.0, 280.0, 640.0] {
+        let mut window = Window::open();
+        window.send(PlatformEvent::Resized {
+            size: Size::new(width, 120.0),
+            scale_factor: 1.0,
+        });
+        let id = WidgetId::from_keys(["title-bar", "buttons", "minimize"]);
+        let minimize = window.ui.layout().get(&id).expect("minimize").rect.origin.x;
+        let list = window.host.inner.take_draw().expect("a frame");
+        let mut spans = Vec::new();
+        let all = (0.0, width);
+        title_spans(&list, all, &mut window.host.inner, &mut spans);
+        for &(_, right, _) in &spans {
+            assert!(
+                right <= minimize,
+                "width {width}: the title reaches {right}, Minimize starts at {minimize}"
+            );
+        }
+        if width == 640.0 {
+            assert_eq!(spans.len(), 1, "the title is shown");
+            let (left, right, whole) = spans[0];
+            assert_eq!(right - left, whole, "and is not cut");
+        }
+    }
 }
