@@ -13,9 +13,18 @@ paste in text fields). Window options such as a minimum size, and following the 
 The clipboard has been tested without a window only, not with the clipboard of an operating system. See
 [ROADMAP.md](ROADMAP.md).
 
+## Requirements
+
+- Rust 1.96.0, the only version that is tested, with edition 2024.
+- A GPU driver for Vulkan, DirectX 12 or Metal, or a software adapter, and fonts of the system. For Linux without a GPU,
+  [the guide](docs/GUIDE.md#before-you-start) lists the packages that CI installs.
+
 ## Quick start
 
-Add the SDK by commit:
+New here? [docs/GUIDE.md](docs/GUIDE.md) goes from `cargo new` to an application with tabs, a list that scrolls, a dialog,
+a timer and a thread.
+
+Add the SDK by commit, the newest one of `main` with green CI:
 
 ```toml
 [dependencies]
@@ -87,9 +96,9 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
 | [`files`](crates/macon/examples/files.rs) | A table of 5000 files with columns that the user sizes and sorts, beside a pane with details |
 | [`workspace`](crates/macon/examples/workspace.rs) | Panels in tabs that the user drags, splits and closes, and a layout that is saved and reset |
+| [`todo`](crates/macon/examples/todo.rs) | The application of [the guide](docs/GUIDE.md): tabs, a list that scrolls, a dialog, a timer, a thread and the clipboard |
 
-The tests run `counter`, `form`, `screens`, `header`, `settings`, `files` and `workspace` without a window. None of the
-examples was checked in a real window yet.
+The tests run all of them but `hello` without a window. None of the examples was checked in a real window yet.
 
 ## Application
 
@@ -307,9 +316,10 @@ fn view(tree: &DockTree) -> Element<Msg> {
 }
 ```
 
-The user selects and closes tabs and moves splitters; dragging a tab to another place is not supported yet. `to_spec` and
-`from_spec` of the tree save and read the layout, and `dock_tabs_key` and `dock_panel_key` lead to the tabs and panels,
-for `cx.focus`.
+The user selects and closes tabs, moves splitters, and moves a tab to another place, by dragging it or, with a tab bar
+focused, with Ctrl+Shift+Left/Right or Alt+Shift+arrow. A move arrives as `DockAction::Move`, and `apply` does it like the
+others. Not checked on a real window. `to_spec` and `from_spec` of the tree save and read the layout, and `dock_tabs_key`
+and `dock_panel_key` lead to the tabs and panels, for `cx.focus`.
 
 ### Status badges
 
@@ -429,6 +439,7 @@ CI builds and tests on Windows and Linux. macOS and Android are a direction, not
 
 ## Documents
 
+- [docs/GUIDE.md](docs/GUIDE.md): your first application, step by step.
 - [ROADMAP.md](ROADMAP.md): milestones and their state.
 - [API-POLICY.md](API-POLICY.md): stability, deprecation, re-exports, upstream pins and the compatibility table.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and what belongs in each.

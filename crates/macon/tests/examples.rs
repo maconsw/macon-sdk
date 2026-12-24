@@ -1,7 +1,7 @@
 //! The examples work: their widgets change the state and the picture. What is in their `main` (title, shortcuts, close)
 //! needs the private runner of `Application`, so `src/app/tests.rs` tests it.
 
-use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId};
+use macon::app::{ButtonState, NamedKey, PlatformEvent, PointerButton, WidgetId};
 use macon::prelude::*;
 use macon::widgets::{SortOrder, dock_panel_key, dock_tabs_key, splitter_key};
 use macon_ui::engine::display_list::{DisplayList, Primitive};
@@ -25,6 +25,9 @@ mod screens;
 #[allow(dead_code)]
 #[path = "../examples/settings.rs"]
 mod settings;
+#[allow(dead_code)]
+#[path = "../examples/todo.rs"]
+mod todo;
 #[allow(dead_code)]
 #[path = "../examples/workspace.rs"]
 mod workspace;
@@ -413,7 +416,7 @@ fn start_workspace() -> Harness<workspace::Workspace> {
 }
 
 /// Every text that is drawn, and where.
-fn texts(ui: &mut Harness<workspace::Workspace>) -> Vec<(String, Point)> {
+fn drawn_texts(ui: &mut Harness<workspace::Workspace>) -> Vec<(String, Point)> {
     fn collect(list: &DisplayList, texts: &mut Vec<(String, Point)>) {
         for primitive in list.iter() {
             match primitive {
@@ -430,7 +433,7 @@ fn texts(ui: &mut Harness<workspace::Workspace>) -> Vec<(String, Point)> {
 
 /// A point on the tab with this title.
 fn tab(ui: &mut Harness<workspace::Workspace>, title: &str) -> Point {
-    let texts = texts(ui);
+    let texts = drawn_texts(ui);
     let found = texts.iter().find(|(text, _)| text == title);
     let (_, at) = found.unwrap_or_else(|| panic!("no tab `{title}` in {texts:?}"));
     Point::new(at.x + 3.0, at.y + 3.0)
@@ -519,7 +522,7 @@ fn the_layout_of_the_workspace_is_saved_and_loaded() {
 fn the_workspace_shows_the_state_of_the_build_and_keeps_the_notes() {
     let mut ui = start_workspace();
     let shows = |ui: &mut Harness<workspace::Workspace>, badge: &str| {
-        texts(ui).iter().any(|(text, _)| text == badge)
+        drawn_texts(ui).iter().any(|(text, _)| text == badge)
     };
     assert!(shows(&mut ui, "2 errors") && !shows(&mut ui, "done"));
     ui.click(&find(&ui, "again"));
@@ -535,4 +538,118 @@ fn the_workspace_shows_the_state_of_the_build_and_keeps_the_notes() {
     let at = tab(&mut ui, "Notes");
     ui.click_at(at);
     assert!(painted(&mut ui).contains("Buy milk"));
+}
+
+fn start_todo(lines: &[&str]) -> Harness<todo::Todo> {
+    let mut ui = Harness::new(todo::Todo::default(), Size::new(560.0, 480.0));
+    for line in lines {
+        ui.post([todo::Msg::Draft((*line).to_owned()), todo::Msg::Add]);
+    }
+    ui
+}
+
+fn texts(ui: &Harness<todo::Todo>) -> Vec<&str> {
+    ui.app()
+        .tasks
+        .iter()
+        .map(|task| task.text.as_str())
+        .collect()
+}
+
+/// The button and Enter add the text of the field, and the tabs show the tasks that they name.
+#[test]
+fn the_todo_adds_tasks_and_filters_them_with_tabs() {
+    let mut ui = start_todo(&[]);
+    let (field, add) = (find(&ui, "draft"), find(&ui, "add"));
+    ui.click(&field).type_text("Milk");
+    ui.click(&add);
+    ui.click(&field).type_text("Bread").key(NamedKey::Enter);
+    ui.click(&add); // an empty field adds nothing
+    assert_eq!(texts(&ui), ["Milk", "Bread"]);
+    assert_eq!(ui.app().draft, "");
+
+    let milk = find(&ui, "0");
+    ui.click(&milk);
+    let shown = |ui: &mut Harness<todo::Todo>| {
+        let picture = painted(ui);
+        ["Milk", "Bread"].map(|text| picture.contains(text))
+    };
+    assert_eq!(shown(&mut ui), [true, true]);
+    // The arrow keys move between the tabs: Open, then Done.
+    let tabs = find(&ui, "tabs");
+    ui.click(&tabs);
+    ui.post([todo::Msg::Show(todo::Filter::All)]);
+    ui.key(NamedKey::ArrowRight);
+    assert_eq!(shown(&mut ui), [false, true]);
+    ui.key(NamedKey::ArrowRight);
+    assert_eq!(shown(&mut ui), [true, false]);
+}
+
+/// The list has the height that is left, so a long one scrolls and leaves the buttons in the window.
+#[test]
+fn the_todo_scrolls_a_long_list() {
+    let lines: Vec<_> = (0..100).map(|i| format!("Task {i}")).collect();
+    let lines: Vec<_> = lines.iter().map(String::as_str).collect();
+    let mut ui = start_todo(&lines);
+    let bottom = |ui: &Harness<todo::Todo>, key| {
+        let rect = ui.rect_of(&find(ui, key)).expect("a place");
+        rect.origin.y + rect.size.height
+    };
+    assert!(bottom(&ui, "actions") < 480.0);
+    assert!(bottom(&ui, "99") > 480.0);
+    let list = ui.rect_of(&find(&ui, "list")).expect("a place");
+    ui.scroll_at(list.origin, -1000.0);
+    assert!(bottom(&ui, "99") <= list.origin.y + list.size.height);
+}
+
+/// Escape keeps the tasks, and the red button removes those that are done.
+#[test]
+fn the_todo_asks_before_it_removes_tasks() {
+    let mut ui = start_todo(&["Milk", "Bread"]);
+    ui.post([todo::Msg::Toggle(0)]);
+    let clear = find(&ui, "clear");
+    ui.click(&clear);
+    assert!(painted(&mut ui).contains("that are done (1)?"));
+    ui.key(NamedKey::Escape);
+    assert!(!ui.app().asking);
+    assert_eq!(texts(&ui), ["Milk", "Bread"]);
+
+    ui.click(&clear);
+    let remove = find(&ui, "remove");
+    ui.click(&remove);
+    assert!(!ui.app().asking);
+    assert_eq!(texts(&ui), ["Bread"]);
+}
+
+/// A notice goes away by itself, and a new one starts its time again.
+#[test]
+fn the_todo_copies_pastes_and_shows_notices_for_a_while() {
+    let mut ui = start_todo(&["Milk", "Bread"]);
+    let (copy, paste) = (find(&ui, "copy"), find(&ui, "paste"));
+    ui.click(&paste);
+    assert_eq!(ui.app().notice, "There is no text to paste");
+    ui.advance(todo::NOTICE_TIME / 2);
+    ui.click(&copy);
+    assert_eq!(ui.host().clipboard(), Some("Milk\nBread"));
+    ui.advance(todo::NOTICE_TIME / 2);
+    assert!(
+        painted(&mut ui).contains("Copied"),
+        "the old timer ended it"
+    );
+    ui.advance(todo::NOTICE_TIME / 2);
+    assert!(!painted(&mut ui).contains("Copied"));
+
+    ui.put_clipboard("Eggs\n\nTea");
+    ui.click(&paste);
+    assert_eq!(texts(&ui), ["Milk", "Bread", "Eggs", "Tea"]);
+    assert!(painted(&mut ui).contains("New tasks: 2"));
+}
+
+#[test]
+fn the_todo_changes_its_theme() {
+    let mut ui = start_todo(&[]);
+    assert!(ui.app().theme() == Theme::light());
+    let theme = find(&ui, "theme");
+    ui.click(&theme);
+    assert!(ui.app().theme() == Theme::dark());
 }

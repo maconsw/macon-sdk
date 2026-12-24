@@ -43,6 +43,9 @@ mod screens_example;
 #[path = "../../examples/settings.rs"]
 mod settings_example;
 #[allow(dead_code)]
+#[path = "../../examples/todo.rs"]
+mod todo_example;
+#[allow(dead_code)]
 #[path = "../../examples/workspace.rs"]
 mod workspace_example;
 
@@ -2153,6 +2156,52 @@ fn the_examples_run_on_the_event_loop_of_the_engine() {
     ];
     assert_eq!(screens, expected);
     assert_eq!(*reports.borrow(), []);
+}
+
+/// A runner that ends the event loop when its list has tasks, and counts the wake-ups.
+struct UntilImported<'a> {
+    runner: Runner<todo_example::Todo>,
+    woken: &'a mut usize,
+    notice: &'a mut String,
+}
+
+impl App for UntilImported<'_> {
+    fn event(&mut self, event: PlatformEvent, cx: &mut Context<'_>) {
+        *self.woken += usize::from(event == PlatformEvent::Woken);
+        self.runner.event(event, cx);
+        let state = &self.runner.ui.app().state;
+        if !state.tasks.is_empty() {
+            state.notice.clone_into(self.notice);
+            cx.exit();
+        }
+    }
+}
+
+/// The `todo` example reads its file on a thread, which wakes the event loop of the engine. In real time, because virtual
+/// time does not wait for a thread. Skipped like the tests above.
+#[test]
+fn the_todo_example_imports_a_file_on_a_thread() {
+    let file = std::env::temp_dir().join(format!("macon-sdk-todo-{}.txt", std::process::id()));
+    std::fs::write(&file, "Milk\n\nBread\n").expect("a temporary file");
+    let import = todo_example::application(&file).on_start(todo_example::Msg::Import);
+    let (_, mut runner) = parts(import);
+    runner.ui = runner.ui.with_draw(false);
+    let (mut woken, mut notice) = (0, String::new());
+    let app = UntilImported {
+        runner,
+        woken: &mut woken,
+        notice: &mut notice,
+    };
+    let config = HeadlessConfig::new(WINDOW)
+        .with_time(TimeMode::Real)
+        .with_duration(Some(Duration::from_secs(30)));
+    let ended = HeadlessRunner::new(config).run(app, |_| {});
+    std::fs::remove_file(&file).expect("the temporary file");
+    if let Err(engine::Error::Font(reason)) = &ended {
+        return skip("no system fonts", reason);
+    }
+    assert_eq!(ended, Ok(()));
+    assert_eq!((woken, notice.as_str()), (1, "New tasks: 2"));
 }
 
 /// The clipboard of the engine's headless loop is in memory and starts empty. Each answer to a read comes right after

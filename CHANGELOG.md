@@ -138,6 +138,18 @@ No name of the SDK changed. What an application can see (the one SDK code change
   not checked on a real window.
 - Names for the status badge of a tab, which `Tab::status` and `DockTab::status` take: `macon::widgets::StatusBadge` and
   `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
+- [docs/GUIDE.md](docs/GUIDE.md), "Your first application": from `cargo new` to a list of tasks with tabs, a list that
+  scrolls, a dialog, themes, a timer, a thread and the clipboard, and what to do when something goes wrong. The tests
+  compile its Rust blocks. The README lists the requirements.
+- Example `todo`: the finished application of the guide. Tested without a window only.
+- Names for arguments that a builder of an exported type takes and that had no name in the SDK, experimental and not in the
+  prelude. In `macon::widgets`: `Placement` for `Modal::placement`, `Wrap` for `TextArea::wrap`, `ListHeader` for
+  `VirtualRow::Header`, `CursorIcon` for `Element::cursor_icon` and `Canvas::cursor`, and `KeyCapture` for
+  `Element::key_capture` and `Canvas::key_capture`. In `macon::theme`: `SurfaceRole` for `Element::surface` and
+  `BorderRole` for `Element::border`.
+- Names for what an application keeps or compares, also experimental and not in the prelude: `macon::app::Proxy`, which
+  `UiCx::proxy` returns and a background thread wakes the application with; `macon::app::ClipboardError`, the error of the
+  clipboard calls and of `PlatformEvent::ClipboardText`; and `macon::theme::ThemeMode`, the type of `Theme::mode`.
 - Example `files`: a split pane and a table of 5000 files, with columns that the user sizes and sorts, a selection, and
   a checkbox in each row. Not checked on a real window.
 - Example `workspace`: a dock with tabs that the user drags, splits and closes, a status badge, and a layout that is
@@ -176,6 +188,12 @@ No name of the SDK changed. What an application can see (the one SDK code change
   `macon::widgets`: `Modal`, `TabBar`, `Tab`. None of them is in the prelude.
 - `Application` reports failures that were silent before, such as a view with a duplicate key: one line on standard
   error for each, also in release builds, with line breaks in the text escaped. `on_error` replaces that.
+
+### Fixed
+
+- The README said that the tabs of a dock cannot be dragged. They can, and the application gets `DockAction::Move`.
+- `docs/FLUENT-GAP.md` described earlier commits of macon-ui and macon-engine. Its line numbers and statements are now
+  those of the pinned commits.
 
 ### Changed (incompatible)
 

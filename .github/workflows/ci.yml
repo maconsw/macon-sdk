@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request stops the run of the one before. A run on `main` has a group of its own and is never stopped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   CARGO_TERM_COLOR: always
 
@@ -15,6 +20,7 @@ jobs:
   check:
     name: check (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -78,9 +84,24 @@ jobs:
           [ "$ran" -gt 0 ] || { echo "::error::no offscreen_ test ran and passed"; exit 1; }
           [ "$skipped" -eq 0 ] || { echo "::error::a test was skipped"; exit 1; }
 
+  # What the other jobs do not reach: the tests of the mutation kit (not the mutants, which take long), and the allocation
+  # counter, a package outside the workspace. The counter fails when the facade is not on its budget.
+  tools:
+    name: tools (mutation kit, allocations)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup show
+      - run: python3 -B -m unittest discover -s tools/mutations
+      # The commands of tools/allocations/Cargo.toml.
+      - run: cp Cargo.lock tools/allocations/Cargo.lock
+      - run: cargo run --manifest-path tools/allocations/Cargo.toml --target-dir target
+
   deny:
     name: licenses, advisories and sources
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: EmbarkStudios/cargo-deny-action@v2
