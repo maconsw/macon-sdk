@@ -314,9 +314,10 @@ fn view(tree: &DockTree) -> Element<Msg> {
 }
 ```
 
-The user selects and closes tabs and moves splitters; dragging a tab to another place is not supported yet. `to_spec` and
-`from_spec` of the tree save and read the layout, and `dock_tabs_key` and `dock_panel_key` lead to the tabs and panels,
-for `cx.focus`.
+The user selects and closes tabs, moves splitters, and moves a tab to another place, by dragging it or, with a tab bar
+focused, with Ctrl+Shift+Left/Right or Alt+Shift+arrow. A move arrives as `DockAction::Move`, and `apply` does it like the
+others. Not checked on a real window. `to_spec` and `from_spec` of the tree save and read the layout, and `dock_tabs_key`
+and `dock_panel_key` lead to the tabs and panels, for `cx.focus`.
 
 ### Status badges
 

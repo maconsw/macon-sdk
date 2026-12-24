@@ -2,8 +2,8 @@
 
 What each target of the fluent API needs (nothing, SDK code, a macon-ui change, or an engine change) and its state.
 
-Read against macon-ui [`1124a11`](https://github.com/maconsw/macon-ui/tree/1124a1153518334065f688e3dd2ac5797928704f)
-and macon-engine [`b77f1d0`](https://github.com/maconsw/macon-engine/tree/b77f1d0e69329029afcd4a032f868d235b50ba9b).
+Read against macon-ui [`833af13`](https://github.com/maconsw/macon-ui/tree/833af1394691a6c53feac95167eb091825e36a4f)
+and macon-engine [`ec27f47`](https://github.com/maconsw/macon-engine/tree/ec27f477a5231829a3f86b92512b07242a967676).
 `file:line` is under `crates/macon-ui/src/` unless it starts with `engine:`, which is `crates/macon-engine/src/`.
 
 ## Summary
@@ -45,14 +45,14 @@ Free functions. Each has an associated function on `Element` behind it, so there
 
 | Target | Status | Calls |
 |---|---|---|
-| `column(children)` | Done | `Element::column` (components.rs:402) |
-| `row(children)` | Done | `Element::row` (components.rs:397) |
-| `stack(children)` | Done | `Element::stack` (components.rs:407) |
-| `panel(children)` | Done | `Element::panel` (components.rs:390), which also sets the `Surface` background |
-| `label(text)` | Done | `Element::label` (components.rs:375) |
-| `button(text, msg)` | Done | `Element::button` (components.rs:380) |
-| `input(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextInput::new` (widgets/text_input.rs:116), `Element::text_input` (widgets/text_input.rs:239) |
-| `textarea(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextArea::new` (widgets/text_area.rs:134), `Element::text_area` (widgets/text_area.rs:250) |
+| `column(children)` | Done | `Element::column` (components.rs:423) |
+| `row(children)` | Done | `Element::row` (components.rs:418) |
+| `stack(children)` | Done | `Element::stack` (components.rs:428) |
+| `panel(children)` | Done | `Element::panel` (components.rs:411), which also sets the `Surface` background |
+| `label(text)` | Done | `Element::label` (components.rs:396) |
+| `button(text, msg)` | Done | `Element::button` (components.rs:401) |
+| `input(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextInput::new` (components/kinds/text_input.rs:26), `Element::text_input` (widgets/text_input.rs:135) |
+| `textarea(&state, msg)` | Done, see [Q1](#q1-input-and-textarea-what-is-state-and-where-do-the-options-go) | `TextArea::new` (components/kinds/text_area.rs:53), `Element::text_area` (widgets/text_area.rs:105) |
 
 ### What the arguments accept
 
@@ -81,22 +81,22 @@ The children were the only arguments where the SDK was narrower than a target an
 
 | Target | Status | Today, or the calls to make |
 |---|---|---|
-| `.width(320.0)` | **Needs macon-ui** | `Element::width(Length)` (components.rs:463) takes only a `Length` |
-| `.height(48.0)` | **Needs macon-ui** | `Element::height(Length)` (components.rs:470), same |
+| `.width(320.0)` | **Needs macon-ui** | `Element::width(Length)` (components.rs:513) takes only a `Length` |
+| `.height(48.0)` | **Needs macon-ui** | `Element::height(Length)` (components.rs:520), same |
 | `.size(w, h)` | Done | `.width(Length::Fixed(w)).height(Length::Fixed(h))` |
-| `.fill()` | Exists | `Element::fill` (components.rs:480): `Fill(1.0)` on both axes |
+| `.fill()` | Exists | `Element::fill` (components.rs:530): `Fill(1.0)` on both axes |
 | `.fill_width()` | Done | `.width(Length::Fill(1.0))` |
 | `.fill_height()` | Done | `.height(Length::Fill(1.0))` |
-| `.padding(16.0)` | **Needs macon-ui** | `Element::padding(Insets)` (components.rs:489) takes only an `Insets` |
-| `.padding_xy(x, y)` | Done | `.padding(Insets::symmetric(x, y))` (layouts.rs:167) |
-| `.gap(8.0)` | Exists | `Element::gap(f32)` (components.rs:497) |
-| `.center()` | **Waits for a decision**, see [Q2](#q2-what-does-center-centre) | If it centres the children: `.align(Align::Center).justify(Justify::Center)` (components.rs:504, 511) |
+| `.padding(16.0)` | **Needs macon-ui** | `Element::padding(Insets)` (components.rs:539) takes only an `Insets` |
+| `.padding_xy(x, y)` | Done | `.padding(Insets::symmetric(x, y))` (layout_types.rs:87) |
+| `.gap(8.0)` | Exists | `Element::gap(f32)` (components.rs:547) |
+| `.center()` | **Waits for a decision**, see [Q2](#q2-what-does-center-centre) | If it centres the children: `.align(Align::Center).justify(Justify::Center)` (components.rs:554, 561) |
 | `.align_center()` | Done, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.align(Align::Center)` |
 | `.justify_center()` | Done, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.justify(Justify::Center)` |
 | `.justify_between()` | Done, see [Q3](#q3-are-align_-and-justify_-axis-relative) | `.justify(Justify::SpaceBetween)` |
 
 Each SDK builder goes through `Element::padding`, `width` and so on, so it also sets the private `padding_set`
-flag (components.rs:349) that turns off the default padding of panels and buttons.
+flag (components.rs:370) that turns off the default padding of panels and buttons.
 
 ### Why the SDK cannot do `.width(320.0)` and `.padding(16.0)`
 
@@ -124,7 +124,7 @@ existing `.width(Length::Fill(1.0))`. It is a change of the public API of macon-
 - An integer literal, `.width(320)`, does not compile (E0277) unless integer conversions are added too.
 - `Element::width` used as a function value, as in `.map(Element::width)`, needs a type annotation (E0283), and a
   call that passes `x.into()` becomes ambiguous.
-- `Modal::width` (widgets/modal.rs:141) takes a `Length` as well and should change with them.
+- `Modal::width` (widgets/modal.rs:128) takes a `Length` as well and should change with them.
 
 If the change is declined, the SDK can only offer other names, for example `.size(w, h)` or a helper that returns a
 `Length`.
@@ -133,13 +133,13 @@ If the change is declined, the SDK can only offer other names, for example `.siz
 
 | Target | Status | Calls |
 |---|---|---|
-| `.headline()` | Done | `.text_role(TextRole::Headline)` (components.rs:614) |
+| `.headline()` | Done | `.text_role(TextRole::Headline)` (components.rs:672) |
 | `.title()` | Done | `.text_role(TextRole::Title)` |
 | `.body()` | Done | `.text_role(TextRole::Body)`, the default |
 | `.caption()` | Done | `.text_role(TextRole::Caption)` |
 | `.mono()` | Done | `.text_role(TextRole::Mono)` |
 
-The variants are at components.rs:26 and their sizes at themes.rs:433. There is one role per element, so the last call
+The variants are at themes/roles.rs:7 and their sizes at themes.rs:435. There is one role per element, so the last call
 wins: `.title().mono()` is `Mono` at its own size, not a monospace title. A role is not inherited, so `.title()` on a
 column does not change the labels inside it. The documentation of `ElementExt` says both, and the tests check them.
 
@@ -147,12 +147,12 @@ column does not change the labels inside it. The documentation of `ElementExt` s
 
 | Target | Status | Calls |
 |---|---|---|
-| `.primary()` | Done | `.tone(Tone::Primary)` (components.rs:649) |
+| `.primary()` | Done | `.tone(Tone::Primary)` (components.rs:707) |
 | `.secondary()` | Done | `.tone(Tone::Secondary)`, the default |
 | `.danger()` | Done | `.tone(Tone::Danger)` |
 | `.ghost()` | Done | `.tone(Tone::Ghost)` |
 
-Only buttons read the tone (`StyleProps::tone`, components.rs:104). On any other element the call does nothing, and the
+Only buttons read the tone (`StyleProps::tone`, components.rs:96). On any other element the call does nothing, and the
 type system cannot say so while there is one `Element` type. The documentation of `ElementExt` does, and the tests check
 it.
 
@@ -162,33 +162,31 @@ The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
 
 | Target | Status | Today, or what is missing |
 |---|---|---|
-| `Ui` | Exists | runtime.rs:345 |
-| `Msg` | Exists | `Ui::Msg`; `run` and `Application` ask for `Clone + 'static` (app.rs:1960) |
+| `Ui` | Exists | runtime.rs:320 |
+| `Msg` | Exists | `Ui::Msg`; `run` and `Application` ask for `Clone + 'static` (app.rs:2728) |
 | `update()` | Exists | `Ui::update` |
 | `view()` | Exists | `Ui::view` |
-| Simpler start-up | Done | `Application::new(title, state).size(w, h).run()`: `UiApp::new` (app.rs:834) with `engine::platform::run` (engine:platform/mod.rs:128) |
-| Window options | **Needs engine** | `WindowConfig` has a title and a size (engine:runtime/event.rs:45). Minimum size, resizability, icon, position and maximised start do not exist. |
+| Simpler start-up | Done | `Application::new(title, state).size(w, h).run()`: `UiApp::new` (app.rs:1012) with `engine::platform::run` (engine:platform/mod.rs:323) |
+| Window options | **Needs engine** | `WindowConfig` has a title, a size, a frame and the sample count `msaa` (engine:runtime/event.rs:49). Minimum size, resizability, icon, position and maximised start do not exist. |
 | Theme | Exists | `Ui::theme`, asked again on every rebuild. Following the light or dark setting of the system needs an engine event that does not exist. |
-| Runtime behaviour | Done | `Application::title`, a title that follows the state. `Application::shortcut`, with `KeyChord` (shortcuts.rs:202) before the widgets see the key, in `Ui::on_key` (app.rs:1266). `Application::on_start`, at the first `Resized` (app.rs:1177). `Application::on_close`, where `Handled` keeps the window open (app.rs:1205) |
-| Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1003), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |
-| Several screens | Done | `screen(key, content)`: `Element::stack` around `content.fill().with_key(key)`, filled. A key on the root is ignored (runtime.rs:4, :1356), so two screens of one shape would share the focus and the scroll position. A router with history and `Element::map` are not part of P2 |
+| Runtime behaviour | Done | `Application::title`, a title that follows the state. `Application::shortcut`, with `KeyChord` (shortcuts.rs:202) before the widgets see the key, in `Ui::on_key` (app.rs:1746). `Application::on_start`, at the first `Resized` (app.rs:1646). `Application::on_close`, where `Handled` keeps the window open (app.rs:1674) |
+| Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1228), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |
+| Several screens | Done | `screen(key, content)`: `Element::stack` around `content.fill().with_key(key)`, filled. A key on the root is ignored (runtime.rs:4, :1503), so two screens of one shape would share the focus and the scroll position. A router with history and `Element::map` are not part of P2 |
 
 The milestone asks for Counter, Form and an application with several screens. `examples/counter.rs`, `examples/form.rs`
 and `examples/screens.rs` are these three. They run in the tests, without a window.
 Behind `Application` is a private type that implements `engine::platform::App` and forwards to `UiApp::handle`
-(app.rs:1017), so it sees the engine `Context`. It runs in the tests on the event loop of the engine without a window. It
+(app.rs:1243), so it sees the engine `Context`. It runs in the tests on the event loop of the engine without a window. It
 has not been run in a window.
 
-Two P2 items are better served by macon-ui than by that type:
+Two P2 items touch macon-ui:
 
-- **Window title at run time.** The engine has `Context::set_title` (engine:runtime/context.rs:181), but `UiCx` does not
-  offer it and the macon-ui documentation still says it is waiting for the engine (app.rs:1959). `on_message` is where
-  an application wants to call it, so it belongs in `UiCx` and `UiHost`. A title computed from the state needs only
-  the SDK ([P2-DESIGN.md](P2-DESIGN.md#3-proposed-api)).
-- **Clipboard.** The engine has `set_clipboard_text` and `request_clipboard_text` (engine:runtime/context.rs:241, 307).
-  macon-ui connects neither, so its text widgets have no copy, cut or paste. The SDK could only imitate them by
-  repeating rules of macon-ui ([P2-DESIGN.md](P2-DESIGN.md#why-not-clipboard-in-the-sdk)). macon-ui has added them
-  since, and the SDK pins that commit (P2-b, [P2-DESIGN.md](P2-DESIGN.md#p2-b2)).
+- **Window title at run time.** The engine has `Context::set_title` (engine:runtime/context.rs:413). `UiCx` does not offer
+  it, and the macon-ui documentation says that this stays so (app.rs:2725). `Application::title` computes the title from
+  the state and needs only the SDK ([P2-DESIGN.md](P2-DESIGN.md#3-proposed-api)).
+- **Clipboard.** `UiCx::set_clipboard_text` and `UiCx::request_clipboard_text` (app.rs:298, 313) reach the calls of the
+  engine (engine:runtime/context.rs:482, 548), and the text widgets copy, cut and paste by themselves. Both came with P2-b
+  ([P2-DESIGN.md](P2-DESIGN.md#p2-b2)).
 
 ## Developer surface
 
@@ -225,12 +223,12 @@ Today: A. `input` and `textarea` take the arguments of `TextInput::new` and `Tex
 | Option | Mapping |
 |---|---|
 | A. The children of the element | `.align(Align::Center).justify(Justify::Center)`, SDK only |
-| B. The element inside its parent | `LayoutProps` (layouts.rs:227) has no per-child alignment; needs macon-ui |
+| B. The element inside its parent | `LayoutProps` (layout_types.rs:147) has no per-child alignment; needs macon-ui |
 
 Recommendation: A, with its limits documented:
 
 - It shows nothing when the container hugs its content, because there is no free space. It usually goes with `.fill()`.
-- Centring along the main axis has no effect while a child has a `Fill` length on that axis (layouts.rs:980).
+- Centring along the main axis has no effect while a child has a `Fill` length on that axis (layouts.rs:1007).
 - It does not centre the text of a label: label text starts at the corner of its box (widgets/label.rs:18). That would
   need text alignment in macon-ui. Button text is always centred.
 
@@ -241,7 +239,7 @@ compiler error, so it waits for the decision.
 
 In macon-ui `align` is the cross axis and `justify` the main axis, so `.align_center()` centres horizontally in a column
 and vertically in a row. In a `stack`, `align` is horizontal, `justify` is vertical, and `SpaceBetween` acts like
-`Start` (layouts.rs:987).
+`Start` (layouts.rs:1014).
 
 Recommendation: keep that meaning and the names. A screen-relative reading, as in "centre horizontally", would need
 different names and a different mapping for each container.
@@ -291,11 +289,10 @@ Details that decide whether the check means anything:
 
 ## Risks
 
-- **macon-ui is moving its internals.** A refactoring in progress there moves types to new private modules and keeps the
-  old public paths with `pub use`. The SDK must use only public paths, and every pin change must compare the public API
-  (see [API-POLICY.md](../API-POLICY.md#upstream-pins)). The type identity tests fail to compile if a path disappears.
-- **The `From<f32>` change touches the same files** as that refactoring (`Length` and `Insets` are among the types it
-  moves). It should land after it.
+- **macon-ui moves its internals.** It has moved types such as `Length`, `Insets` and the widget descriptions to
+  private modules and kept the old public paths with `pub use`. The SDK must use only public paths, and every pin
+  change must compare the public API (see [API-POLICY.md](../API-POLICY.md#upstream-pins)). The type identity tests
+  fail to compile if a path disappears.
 - **A later inherent method can take over an SDK helper.** If macon-ui adds its own `Element::center`, calls switch to it
   with no error. The equivalence tests and the API comparison at each pin change are what would catch it.
 - **The whole macon-ui API is documented as experimental**, so any row here can change with the pin.

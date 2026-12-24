@@ -185,6 +185,12 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - `Application` reports failures that were silent before, such as a view with a duplicate key: one line on standard
   error for each, also in release builds, with line breaks in the text escaped. `on_error` replaces that.
 
+### Fixed
+
+- The README said that the tabs of a dock cannot be dragged. They can, and the application gets `DockAction::Move`.
+- `docs/FLUENT-GAP.md` described earlier commits of macon-ui and macon-engine. Its line numbers and statements are now
+  those of the pinned commits.
+
 ### Changed (incompatible)
 
 - `macon::Error` is an enum of the SDK, with the variants `Platform`, `View`, `Shortcut` and `PlainShortcut`. It was the
