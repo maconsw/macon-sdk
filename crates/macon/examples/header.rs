@@ -140,10 +140,16 @@ impl Header {
                 _ => None,
             })
             .focusable(false);
-        let title = row([label("Header")])
-            .fill()
-            .padding_xy(12.0, 0.0)
-            .align_center();
+        // A label does not cut its own text, a `ScrollView` cuts its content: in a narrow window the title ends where the
+        // buttons begin. The content is as high as the bar, so there is nothing to scroll.
+        let title = Element::scroll_view(vec![
+            row([label("Header")])
+                .fill_width()
+                .height(Length::Fixed(BAR))
+                .padding_xy(12.0, 0.0)
+                .align_center(),
+        ])
+        .fill();
         // The margin keeps the buttons out of the edge of the window, where the mouse changes its size.
         let buttons = row([
             button("Minimize", Msg::Minimize)
