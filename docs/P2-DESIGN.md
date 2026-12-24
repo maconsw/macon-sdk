@@ -533,7 +533,9 @@ make it cheaper, for example with a shared string in `Key`.
 10. **Which engine changes, in which order?** *Recommendation: minimum size and resizable, then icon, then the system
     theme, then E3. Position and maximised when someone asks.*
 11. **Are these out of P2?** A router with history, `Element::map`, a way to send messages from a thread, several
-    windows, a public `macon::testing`. *Recommendation: yes, all of them; `Element::map` first in P4.*
+    windows, a public `macon::testing`. *Recommendation: yes, all of them; `Element::map` first in P4.* Since then a small,
+    experimental `macon::testing` was added, as a part of P4: `Harness` and `dump_display_list` of macon-ui. It runs a `Ui`,
+    not an `Application`.
 
 ## 9. Risks
 

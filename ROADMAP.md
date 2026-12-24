@@ -9,7 +9,7 @@ playground, and closing the engine source.
 | P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
 | P2 Application SDK | 0.1.0-alpha.3 | Done but for P2-c: `Application`, `screen`, the examples, and the clipboard in text fields and for application code. Window options and the theme of the system wait for macon-engine ([plan](docs/P2-DESIGN.md)) |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Started: the native gallery depends on a pinned commit of the SDK |
-| P4 Advanced API | | Not started |
+| P4 Advanced API | | Started ([what is done](#p4-advanced-api)) |
 | P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
 | P6 Engine Isolation | | Not started |
 
@@ -75,6 +75,13 @@ come from tested code.
 Margin, custom typography, password input, form validation, design tokens, custom themes. Some of it needs work in
 macon-ui or macon-engine.
 
+- [x] `macon::testing`: an application runs in a test without a window. Experimental. It runs a `Ui`, so the options of
+  `Application`, such as shortcuts, cannot be tested with it yet.
+- [x] Custom themes, the colours: an application sets the fields of `Theme::colors` and checks their contrast. The fonts of a
+  theme have no names yet.
+- [x] Drawing in a `Canvas`: rectangles, horizontal and vertical lines, and text. The example `meter` uses them. Paths and the
+  rest are [left out for now](docs/ARCHITECTURE.md#what-a-canvas-can-draw).
+
 ## P5 SDK Distribution
 
 Versioning, release automation, distribution, compatibility matrix, sample application.
@@ -96,7 +103,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [x] CI on Windows and Linux
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World, Counter, Form, Screens, Header, Settings and Todo examples
+- [x] Hello World, Counter, Form, Screens, Header, Settings, Meter, Files, Workspace and Todo examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [x] Native gallery on the SDK (P3; the rest of the milestone is open)
 - [ ] First SDK alpha release

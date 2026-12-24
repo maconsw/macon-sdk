@@ -22,6 +22,13 @@ pub use macon_ui::components::SurfaceRole;
 #[doc(inline)]
 pub use macon_ui::themes::ThemeMode;
 
+// The type of the fields of `Theme::colors`, and the short way to write one: `hex(0x0B6E4F)`. The channels are sRGB, like
+// the colours of a design tool. `Color` is defined by the engine. Experimental.
+#[doc(inline)]
+pub use macon_ui::engine::geometry::Color;
+#[doc(inline)]
+pub use macon_ui::styles::hex;
+
 // `StatusBadge::new`: the colour of a status badge, by its role in the theme. Experimental.
 #[doc(inline)]
 pub use macon_ui::themes::ColorRole;

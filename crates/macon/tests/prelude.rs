@@ -221,6 +221,21 @@ fn dock_names_are_the_upstream_items() {
     assert_eq!(widgets::dock_tabs_key(group), dock::dock_tabs_key(group));
 }
 
+/// The names to draw in a canvas with.
+#[test]
+fn drawing_names_are_the_upstream_items() {
+    use macon::drawing;
+
+    let _: fn(drawing::DisplayList) -> engine::display_list::DisplayList = |x| x;
+    let _: fn(drawing::RectPrimitive) -> engine::display_list::RectPrimitive = |x| x;
+    let _: fn(drawing::TextPrimitive) -> engine::display_list::TextPrimitive = |x| x;
+    let _: fn(drawing::Point) -> engine::geometry::Point = |x| x;
+    let _: fn(drawing::Rect) -> engine::geometry::Rect = |x| x;
+    let _: for<'a> fn(
+        macon::widgets::CanvasPaint<'a>,
+    ) -> macon_ui::widgets::canvas::CanvasPaint<'a> = |x| x;
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {
@@ -244,6 +259,8 @@ fn argument_names_are_the_upstream_items() {
     let _: fn(theme::SurfaceRole) -> macon_ui::components::SurfaceRole = |x| x;
     let _: fn(theme::BorderRole) -> macon_ui::components::BorderRole = |x| x;
     let _: fn(theme::ThemeMode) -> macon_ui::themes::ThemeMode = |x| x;
+    let _: fn(theme::Color) -> engine::geometry::Color = |x| x;
+    assert_eq!(theme::hex(0x0B6E4F), macon_ui::styles::hex(0x0B6E4F));
     let _: fn(app::Proxy) -> engine::scheduler::Proxy = |x| x;
     let _: fn(app::ClipboardError) -> engine::clipboard::ClipboardError = |x| x;
 
@@ -322,6 +339,19 @@ fn an_application_can_tell_texture_failures_apart() {
     assert_eq!(explain(&not_a_png), "file");
     let too_few_pixels = DecodedImage::from_rgba8(2, 2, vec![0; 4]).unwrap_err();
     assert_eq!(explain(&too_few_pixels), "size");
+}
+
+/// The names for the tests of an application.
+#[test]
+fn testing_names_are_the_upstream_items() {
+    use macon::testing;
+
+    let _: fn(testing::Harness<Probe>) -> macon_ui::testing::Harness<Probe> = |x| x;
+    let empty = engine::display_list::DisplayList::new();
+    assert_eq!(
+        testing::dump_display_list(&empty),
+        macon_ui::testing::dump_display_list(&empty)
+    );
 }
 
 #[test]

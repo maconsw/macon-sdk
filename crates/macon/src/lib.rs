@@ -52,15 +52,19 @@
 //! build the same tree as its own constructors and builders, and both can be mixed. An application with several screens
 //! puts each into [`screen`](constructors::screen).
 //!
+//! [`testing`] runs an application in a test, without a window.
+//!
 //! The SDK re-exports items of `macon-ui` one by one; it does not wrap or copy them, so each of them is the same
 //! type as upstream. The SDK has two types of its own: [`Application`](app::Application) and [`Error`].
 //! The rules are in `API-POLICY.md` at the root of the repository.
 
 pub mod app;
 pub mod constructors;
+pub mod drawing;
 pub mod fluent;
 pub mod layout;
 pub mod prelude;
+pub mod testing;
 pub mod theme;
 pub mod widgets;
 
