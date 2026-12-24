@@ -591,6 +591,15 @@ fn the_layout_of_the_workspace_is_saved_and_loaded() {
     assert_eq!(ui.app().tree.to_spec(), changed);
 }
 
+#[test]
+fn the_layout_of_the_workspace_stays_after_an_error() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    ui.post([workspace::Msg::Dock(DockAction::Close("nothing".into()))]);
+    assert_eq!(ui.app().tree.to_spec(), first);
+    assert!(painted(&mut ui).contains("The layout did not change: UnknownPanel"));
+}
+
 /// Every button is in the window, or the areas around it scroll far enough to show all of it.
 #[test]
 fn every_button_of_the_workspace_is_reached_in_a_small_window() {
