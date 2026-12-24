@@ -75,6 +75,8 @@ come from tested code.
 Margin, custom typography, password input, form validation, design tokens, custom themes. Some of it needs work in
 macon-ui or macon-engine.
 
+- [x] `macon::testing`: an application runs in a test without a window. Experimental. It runs a `Ui`, so the options of
+  `Application`, such as shortcuts, cannot be tested with it yet.
 - [x] Custom themes, the colours: an application sets the fields of `Theme::colors` and checks their contrast. The fonts of a
   theme have no names yet.
 - [x] Drawing in a `Canvas`: rectangles, horizontal and vertical lines, and text. The example `meter` uses them. Paths and the

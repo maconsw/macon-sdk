@@ -93,6 +93,7 @@ solves it.
 | `crates/macon/src/drawing.rs` | What the painter of a `Canvas` draws with |
 | `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
+| `crates/macon/src/testing.rs` | `Harness`, which runs an application in a test |
 | `crates/macon/src/theme.rs` | `Theme`, its colours, text roles, button tones |
 | `crates/macon/src/widgets.rs` | `Element` and widget descriptions |
 | `crates/macon/src/prelude.rs` | The subset almost every application needs |
@@ -134,6 +135,10 @@ More engine types are reachable through signatures without being re-exported: fo
 of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the style of a text
 in a `Canvas` (`text::TextStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance
 of a scroll, physical keys, the outcome of a frame).
+
+The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
+`dump_display_list` reads. The rest of `macon_ui::testing` is not exported: golden files, audits of sizes and contrast, and
+the fake host with its clipboard, which `Harness` reaches with methods of its own.
 
 ### What a canvas can draw
 

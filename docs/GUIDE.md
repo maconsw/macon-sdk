@@ -17,6 +17,7 @@ checked it in a real window yet.
 - [Step 5: a question in front of the page](#step-5-a-question-in-front-of-the-page)
 - [Step 6: a light and a dark theme](#step-6-a-light-and-a-dark-theme)
 - [Outside the view](#outside-the-view): timers, threads and the clipboard
+- [Test your application](#test-your-application)
 - [When something goes wrong](#when-something-goes-wrong)
 
 ## Before you start
@@ -486,7 +487,7 @@ impl Ui for App {
 
 - `Woken` carries no data and does not say who sent it, so look into the channel. Several calls of `wake` can arrive
   as one `Woken`: take everything that is there, as the `while let` does.
-- `cx.proxy()` is `None` when the application does not run on the engine, for example in the test harness of macon-ui.
+- `cx.proxy()` is `None` when the application does not run on the engine, for example [in a test](#test-your-application).
   In a window it is always there.
 - `wake` returns an error when the application has ended. A thread can ignore that.
 - To start threads later, keep the proxy in the state. Its type is `macon::app::Proxy`, and it can be cloned.
@@ -553,6 +554,77 @@ The text comes later, as an event. You can ask for it only while a key or a mous
 a button or a shortcut works, and that of a timer or of `on_start` gets `ClipboardError::NotAllowed`. The clipboard
 was tested without a window only, not with that of an operating system.
 
+## Test your application
+
+`macon::testing` runs an application without a window, a GPU or fonts, so its tests run with `cargo test` on any machine.
+A `Harness` clicks and types like a user, and you look at the state and at the picture:
+
+```rust
+use macon::app::WidgetId;
+use macon::prelude::*;
+use macon::testing::{Harness, dump_display_list};
+
+#[derive(Clone)]
+enum Msg {
+    Draft(String),
+    Add,
+}
+
+#[derive(Default)]
+struct Todo {
+    draft: String,
+    tasks: Vec<String>,
+}
+
+impl Ui for Todo {
+    type Msg = Msg;
+
+    fn update(&mut self, msg: Msg) {
+        match msg {
+            Msg::Draft(text) => self.draft = text,
+            Msg::Add => self.tasks.push(std::mem::take(&mut self.draft)),
+        }
+    }
+
+    fn view(&self) -> Element<Msg> {
+        column([
+            row([
+                input(&self.draft, Msg::Draft).with_key("draft"),
+                button("Add", Msg::Add).with_key("add"),
+            ])
+            .with_key("new"),
+            column(self.tasks.iter().map(label)),
+        ])
+    }
+}
+
+// The test:
+let mut ui = Harness::new(Todo::default(), Size::new(560.0, 480.0));
+ui.click(&WidgetId::from_keys(["new", "draft"]));
+ui.type_text("Buy milk");
+ui.click(&WidgetId::from_keys(["new", "add"]));
+
+assert_eq!(ui.app().tasks, ["Buy milk"]);
+assert_eq!(ui.app().draft, "");
+let picture = dump_display_list(ui.render());
+assert!(picture.contains("\"Buy milk\""), "not in the picture:\n{picture}");
+```
+
+In your project the lines below `// The test:` go into a function with `#[test]`, for example at the end of `src/main.rs`.
+
+- `WidgetId::from_keys` takes the keys on the way from the root to the widget. The element that `view` returns has none.
+  `click` fails the test when the widget is not there or cannot be seen.
+- `ui.press("Ctrl+S")` presses keys, `ui.advance(Duration::from_secs(4))` lets a timer fire without waiting, and
+  `ui.focused()` is the widget with the focus.
+- **The harness runs your `Ui`, not the `Application` around it.** There are no shortcuts, no `on_start` and `on_close`, no
+  title and no error reports. Send the message of a shortcut yourself, `ui.post([Msg::Add])`, and check with
+  `ui.ui_app().last_error()` that no view was rejected.
+- Every character has the same width, so positions that depend on text differ from those in a window. `cx.proxy()` is
+  `None`: test the function that takes the result of a thread, not the thread.
+- Look in the picture for a text or a colour, and do not compare all of it: the form of `dump_display_list` can change.
+
+This part of the SDK is experimental.
+
 ## When something goes wrong
 
 **The window does not change any more, and standard error says `two children of .. have the key ..`.** Two children of
@@ -584,7 +656,7 @@ To show the user a sentence and not this, handle the error yourself: `println!("
 
 **A name from an error message or from a signature is not in `macon`.** The SDK exports names one by one. The modules
 are `macon::app`, `macon::widgets`, `macon::layout`, `macon::theme` and `macon::drawing`; the prelude has only the most
-common ones. If a type that you need is in none of them, please open an issue.
+common ones. If a type that you need is in none of them, please open an issue. For tests there is `macon::testing`.
 
 Much of the documentation of `Element` and of the widgets comes from macon-ui and is in Vietnamese. The
 [examples](../README.md#examples) and the [README](../README.md) are in English.

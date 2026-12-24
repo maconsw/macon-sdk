@@ -341,6 +341,19 @@ fn an_application_can_tell_texture_failures_apart() {
     assert_eq!(explain(&too_few_pixels), "size");
 }
 
+/// The names for the tests of an application.
+#[test]
+fn testing_names_are_the_upstream_items() {
+    use macon::testing;
+
+    let _: fn(testing::Harness<Probe>) -> macon_ui::testing::Harness<Probe> = |x| x;
+    let empty = engine::display_list::DisplayList::new();
+    assert_eq!(
+        testing::dump_display_list(&empty),
+        macon_ui::testing::dump_display_list(&empty)
+    );
+}
+
 #[test]
 fn list_descriptors_build_a_tree_using_sdk_names() {
     use macon::widgets::{Element, ListItem, ListSection, ListView};

@@ -11,7 +11,8 @@
 An item is never more stable than the upstream item it re-exports. macon-ui documents its whole API as
 experimental today, so no SDK item can be anything else yet.
 
-Items marked `#[doc(hidden)]`, the contents of `tests/`, and the exact pixels an application draws are not API.
+Items marked `#[doc(hidden)]`, the contents of `tests/`, the exact pixels an application draws, and the form of the text
+that `macon::testing::dump_display_list` returns are not API.
 
 ## Versioning
 
