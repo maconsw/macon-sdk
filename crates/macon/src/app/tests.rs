@@ -37,6 +37,9 @@ use super::{Application, Error};
 #[path = "../../examples/form.rs"]
 mod form_example;
 #[allow(dead_code)]
+#[path = "../../examples/header.rs"]
+mod header_example;
+#[allow(dead_code)]
 #[path = "../../examples/screens.rs"]
 mod screens_example;
 #[allow(dead_code)]
@@ -1697,6 +1700,62 @@ fn the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes() {
     assert!(!stage.state().asking, "still asks after saving");
     stage.send(PlatformEvent::CloseRequested);
     assert!(stage.window.host.exited(), "nothing to lose, still open");
+}
+
+#[test]
+fn the_header_example_opens_a_window_without_the_title_bar_of_the_system() {
+    let (config, _) = parts(header_example::application());
+    assert_eq!(config.title, "Header");
+    assert_eq!(config.size, Size::new(640.0, 400.0));
+    assert_eq!(config.frame, WindowFrame::Custom);
+}
+
+/// The button in the title bar and the request of the system end in the same message.
+#[test]
+fn both_ways_to_close_the_header_example_ask_about_changes() {
+    type Header = Stage<Runner<header_example::Header>>;
+    type Close = fn(&mut Header);
+    fn click(stage: &mut Header, path: &[&str]) {
+        let id = WidgetId::from_keys(path.iter().copied());
+        let node = stage.driver.ui.layout().get(&id);
+        let rect = node.unwrap_or_else(|| panic!("no widget {path:?}")).rect;
+        let middle = Point::new(
+            rect.origin.x + rect.size.width / 2.0,
+            rect.origin.y + rect.size.height / 2.0,
+        );
+        for event in pointer(middle) {
+            stage.send(event);
+        }
+    }
+    let ways: [(&str, Close); 2] = [
+        ("the button", |stage| {
+            click(stage, &["title-bar", "buttons", "close"]);
+        }),
+        ("the system", |stage| {
+            stage.send(PlatformEvent::CloseRequested);
+        }),
+    ];
+    for (way, close) in ways {
+        let mut stage = Stage::of(header_example::application());
+        close(stage.open());
+        assert!(stage.window.host.exited(), "{way}: nothing to lose");
+
+        let mut stage = Stage::of(header_example::application());
+        click(stage.open(), &["content", "edit"]);
+        assert!(stage.state().unsaved);
+        close(&mut stage);
+        assert!(!stage.window.host.exited(), "{way}: the changes are lost");
+        let painted = dump_display_list(stage.painted.as_ref().expect("a frame"));
+        assert!(painted.contains("Discard the changes?"), "{way}");
+        click(&mut stage, &["content", "keep"]);
+        assert!(!stage.state().asking && !stage.window.host.exited());
+
+        // It asks again, and the answer closes the window.
+        close(&mut stage);
+        assert!(stage.state().asking && !stage.window.host.exited(), "{way}");
+        click(&mut stage, &["content", "discard"]);
+        assert!(stage.window.host.exited(), "{way}: not discarded");
+    }
 }
 
 #[test]

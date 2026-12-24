@@ -116,7 +116,7 @@ No name of the SDK changed. What an application can see (the one SDK code change
   `CanvasEvent`, because only a canvas tells the application that the user drags. Not checked on a real window.
 - `Application::frame(WindowFrame::Custom)`: opens the window without the title bar of the system, and keeps the shortcuts,
   `on_close`, the title and the error reports. Without it nothing changes. Give `on_close` the message of the close button,
-  because `UiCx::exit` does not send it.
+  because `UiCx::exit` does not send it. The example `header` does.
 - Names for tables, in `macon::widgets`: `Table`, `TableColumn`, `TableRow`, `TableCell` and `table_rows_id` for
   `Element::table`, and `VirtualList`, `VirtualRow` and `RowHeight` for its rows. `SortOrder` for `TableColumn::sort`,
   also not in the prelude.

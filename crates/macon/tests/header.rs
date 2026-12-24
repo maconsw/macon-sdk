@@ -1,9 +1,10 @@
 //! The example `header`: what the user does in the title bar becomes the right commands for the window. The host of the
-//! test records them, so no window opens; what the system makes of a command is not tested here.
+//! test records them, so no window opens; what the system makes of a command is not tested here. The window itself and
+//! `on_close` belong to `Application`: `src/app/tests.rs` tests them with this example.
 
 use std::time::Duration;
 
-use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId, WindowCommand, WindowFrame};
+use macon::app::{ButtonState, PlatformEvent, PointerButton, WidgetId, WindowCommand};
 use macon::prelude::Size;
 use macon_ui::app::{UiApp, UiHost};
 use macon_ui::engine::Error;
@@ -20,6 +21,8 @@ use macon_ui::testing::FakeHost;
 #[path = "../examples/header.rs"]
 mod header;
 
+/// The size of the window that the example opens.
+const WINDOW: Size = Size::new(640.0, 400.0);
 /// A place in the empty part of the title bar.
 const BAR: Point = Point { x: 200.0, y: 20.0 };
 
@@ -81,7 +84,7 @@ impl Window {
             host: WindowHost::default(),
         };
         window.send(PlatformEvent::Resized {
-            size: header::window().size,
+            size: WINDOW,
             scale_factor: 1.0,
         });
         window
@@ -135,11 +138,6 @@ impl Window {
     fn exited(&self) -> bool {
         self.host.inner.exited()
     }
-}
-
-#[test]
-fn the_window_has_no_title_bar_of_the_system() {
-    assert_eq!(header::window().frame, WindowFrame::Custom);
 }
 
 #[test]
@@ -200,14 +198,10 @@ fn the_buttons_minimize_and_maximize() {
 }
 
 #[test]
-fn both_ways_to_close_ask_about_changes() {
+fn the_close_button_asks_about_changes() {
     let close = ["title-bar", "buttons", "close"];
     let mut window = Window::open();
     window.click(&close);
-    assert!(window.exited(), "nothing to lose, but the window is open");
-
-    let mut window = Window::open();
-    window.send(PlatformEvent::CloseRequested);
     assert!(window.exited(), "nothing to lose, but the window is open");
 
     let mut window = Window::open();
@@ -217,10 +211,21 @@ fn both_ways_to_close_ask_about_changes() {
     assert!(window.ui.app().asking && !window.exited());
     window.click(&["content", "keep"]);
     assert!(!window.ui.app().asking && !window.exited());
-    window.send(PlatformEvent::CloseRequested);
+    window.click(&close);
     assert!(window.ui.app().asking && !window.exited());
     window.click(&["content", "discard"]);
     assert!(window.exited(), "the changes were not discarded");
+}
+
+/// This window has no `Application` around the state, so nobody sends the message of `on_close`. A state that answered the
+/// request itself would have a second way to close, beside the message of the button.
+#[test]
+fn the_state_leaves_the_close_request_of_the_system_to_on_close() {
+    let mut window = Window::open();
+    window.click(&["content", "edit"]);
+    window.send(PlatformEvent::CloseRequested);
+    assert!(!window.ui.app().asking, "the state answered the request");
+    assert!(window.exited());
 }
 
 #[test]
