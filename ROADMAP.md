@@ -8,7 +8,7 @@ playground, and closing the engine source.
 | P0 SDK Foundation | 0.1.0-alpha.1 | Merged, not released |
 | P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
 | P2 Application SDK | 0.1.0-alpha.3 | Done but for P2-c: `Application`, `screen`, the examples, and the clipboard in text fields and for application code. Window options and the theme of the system wait for macon-engine ([plan](docs/P2-DESIGN.md)) |
-| P3 Gallery Integration | 0.1.0-alpha.4 | Started: the native gallery, a private repository, depends on a pinned commit of the SDK |
+| P3 Gallery Integration | 0.1.0-alpha.4 | Started: the native gallery depends on a pinned commit of the SDK |
 | P4 Advanced API | | Not started |
 | P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
 | P6 Engine Isolation | | Not started |
