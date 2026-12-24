@@ -92,7 +92,7 @@ solves it.
 | `crates/macon/src/constructors.rs` | `column`, `row`, `label` and the other free constructors, and `screen` |
 | `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
-| `crates/macon/src/theme.rs` | `Theme`, text roles, button tones |
+| `crates/macon/src/theme.rs` | `Theme`, its colours, text roles, button tones |
 | `crates/macon/src/widgets.rs` | `Element` and widget descriptions |
 | `crates/macon/src/prelude.rs` | The subset almost every application needs |
 | `crates/macon/examples/` | Applications that use only `macon` |
@@ -123,9 +123,10 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
+| `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |
 | `Error` | `macon::app::EngineError`, experimental. Also the content of `macon::Error::Platform` | What the texture calls of `UiCx` and `decode_png` return, so an application can tell their failures apart; and the cause when an application cannot start, or the GPU fails |
 
-More engine types are reachable through signatures without being re-exported: colours and font families in the fields
+More engine types are reachable through signatures without being re-exported: font families in the fields
 of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), what a `Canvas`
 draws and where it wants the window of an input method (`display_list::DisplayList`, `geometry::Rect`), the place of a
 system menu (`geometry::Point`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (positions,

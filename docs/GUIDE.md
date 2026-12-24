@@ -327,6 +327,39 @@ Without `theme` an application is light. The SDK cannot tell yet which one the s
 and not a colour, and it is right in both themes: `.color(ColorRole::Error)` for text,
 `.surface(SurfaceRole::Surface)` and `.border(BorderRole::Outline)` for an element. These names are in `macon::theme`.
 
+### A colour of your own
+
+Start from one of the two themes and set the fields of `theme.colors` that you want to change:
+
+```rust
+use macon::prelude::*;
+use macon::theme::hex;
+
+// Call it from `Ui::theme`.
+fn theme(dark: bool) -> Theme {
+    let mut theme = if dark { Theme::dark() } else { Theme::light() };
+    theme.colors.primary = if dark { hex(0x6FDDB6) } else { hex(0x0B6E4F) };
+    theme.colors.focus_ring = theme.colors.primary;
+    theme
+}
+
+// Put this into a test.
+for dark in [false, true] {
+    for check in theme(dark).colors.contrast_checks() {
+        assert!(check.passes(), "{}: {:.2} instead of {}", check.name, check.ratio(), check.min);
+    }
+}
+```
+
+- `hex(0x0B6E4F)` is the colour `#0B6E4F` of a design tool or a web page. `Color::rgb(0.04, 0.43, 0.31)` takes the same
+  sRGB values from 0 to 1, and `Color::new` also the opacity. Do not convert them to linear values; the renderer does.
+- `primary` is the background of a primary button and `on_primary` the text on it. The outline of the focus is a
+  colour of its own, `focus_ring`, and stays blue unless you change it.
+- `contrast_checks` compares the pairs of colours that the widgets use with the limits of WCAG AA: 4.5 for text, 3 for
+  icons and outlines. The name of a pair is `"on_primary/primary"`: the colour in front, then the one behind it.
+- One colour is rarely right for both themes. `#0B6E4F` is too dark for the dark one, as text on a surface and below the
+  dark `on_primary`. Take a lighter one there, as above, or change `on_primary` too.
+
 ## Outside the view
 
 `update` sees only the state. For anything that needs the window there are two more methods of `Ui`, and both get a

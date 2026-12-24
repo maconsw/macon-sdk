@@ -152,6 +152,9 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Names for what an application keeps or compares, also experimental and not in the prelude: `macon::app::Proxy`, which
   `UiCx::proxy` returns and a background thread wakes the application with; `macon::app::ClipboardError`, the error of the
   clipboard calls and of `PlatformEvent::ClipboardText`; and `macon::theme::ThemeMode`, the type of `Theme::mode`.
+- Names to set a colour of a theme, experimental and not in the prelude: `macon::theme::Color`, the type of the fields of
+  `Theme::colors`, and `macon::theme::hex`, which writes one as `hex(0x0B6E4F)`. The guide shows both, and how to check the
+  contrast of the result.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and

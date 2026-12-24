@@ -244,6 +244,8 @@ fn argument_names_are_the_upstream_items() {
     let _: fn(theme::SurfaceRole) -> macon_ui::components::SurfaceRole = |x| x;
     let _: fn(theme::BorderRole) -> macon_ui::components::BorderRole = |x| x;
     let _: fn(theme::ThemeMode) -> macon_ui::themes::ThemeMode = |x| x;
+    let _: fn(theme::Color) -> engine::geometry::Color = |x| x;
+    assert_eq!(theme::hex(0x0B6E4F), macon_ui::styles::hex(0x0B6E4F));
     let _: fn(app::Proxy) -> engine::scheduler::Proxy = |x| x;
     let _: fn(app::ClipboardError) -> engine::clipboard::ClipboardError = |x| x;
 
