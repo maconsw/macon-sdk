@@ -167,7 +167,7 @@ To move the pin, in a pull request of its own:
 | SDK | macon-ui | macon-engine | Rust |
 |---|---|---|---|
 | 0.1.0-alpha.1 (unreleased) | 0.0.1 at `1124a1153518334065f688e3dd2ac5797928704f` | 0.1.0-alpha.1 at `b77f1d0e69329029afcd4a032f868d235b50ba9b` | 1.96.0 |
-| 0.1.0-alpha.3 (unreleased) | 0.0.1 at `01b4bf671aa3a6b8b7cb75258d5ea38ce45f80d4` | 0.1.0-beta.1 at `fe26f9dabd60f438a0e67c2ca42c7cf6f1278281` | 1.96.0 |
+| 0.1.0-alpha.3 (unreleased) | 0.0.1 at `833af1394691a6c53feac95167eb091825e36a4f` | 0.1.0-beta.1 at `ec27f477a5231829a3f86b92512b07242a967676` | 1.96.0 |
 
 The Rust column is the toolchain in `rust-toolchain.toml`, the only one tested. A minimum supported version is not
 defined yet.

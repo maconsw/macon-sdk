@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `01b4bf671aa3a6b8b7cb75258d5ea38ce45f80d4`, macon-engine
-`fe26f9dabd60f438a0e67c2ca42c7cf6f1278281`.
+Upstream: macon-ui `833af1394691a6c53feac95167eb091825e36a4f`, macon-engine
+`ec27f477a5231829a3f86b92512b07242a967676`.
 
 ### Changed by the upstream pins
 
@@ -31,17 +31,33 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - A list row whose text cannot be measured is laid out without that part, also when only the primary text fails.
 - `macon::app::WindowConfig` has a new field `msaa`, off by default. The SDK does not re-export its type.
 - A frame makes 7 or 8 heap allocations fewer (the form of `tools/allocations`, on Linux).
-- A text event and a frame that rebuilds the view make 2 or 3 heap allocations more than with macon-ui `9d0f699` (the form
-  of `tools/allocations`, on Linux). The facade itself still adds nothing.
 - The window stays hidden until the first frame, so it no longer opens white. The first `RedrawRequested` comes before
   the first `FocusChanged`.
 - While the window is minimized or covered, redraw requests are held and become one `RedrawRequested` when it shows
   again. Use a timer or a wake-up for background work.
 - On Windows, timers keep running while the user drags or resizes the window, and also while a system menu opened by
   `WindowCommand::show_menu` is open. The menu opens right after the current event, and a new request for it while it
-  is open is dropped. Known limits of the engine: `UiCx::exit` from a timer while that menu is open takes effect only
-  when the user closes it, and a menu requested while the Alt+Space menu is open or the window is being dragged appears
-  later.
+  is open is dropped. `UiCx::exit` while a system menu is open or the window is being dragged (from a timer, for
+  example) closes the menu or ends the drag and quits at once. A menu requested while the Alt+Space menu is open or the
+  window is being dragged is dropped.
+- A key release that comes from a window always has `repeat: false`, also in the key events of a `Canvas`.
+- If releasing a lost GPU device panics, the application does not crash: the engine reports
+  `PlatformEvent::GpuUnavailable`. A surface that is lost after the window was covered or timed out several times no
+  longer replaces the whole renderer at once.
+- The user moves the tabs of a dock: by dragging one to another tab bar, to a side of a group or to an outer edge, or,
+  with a tab bar focused, with Ctrl+Shift+Left/Right or Alt+Shift+arrow. The dock sends `DockAction::Move` for both, so
+  **an application that applies only some of the actions now receives `Move` from the user**. Ctrl+Shift+Left/Right and
+  Alt+Shift+arrow on a tab bar reach `Ui::on_key` and the shortcuts first. Escape while a tab is being dragged cancels
+  the drag and reaches neither of them. Not checked on a real window.
+- `Element::scroll_row` lays its children out in a row and scrolls them sideways. A table inside it scrolls sideways,
+  header and rows together, instead of shrinking its columns; in it, the text of a list row is clipped in the middle of
+  a letter at the left edge instead of being dropped. Where the row is so low that its scroll bar would cover the
+  table header, it has no thumb; wheel and keys still scroll. Not checked with a real touchpad or window.
+- `TableRow::widget` puts any element, for example a button or a checkbox, in a cell of a table. Tab reaches only the
+  widgets of the active row. Not checked on a real window.
+- A splitter of a split pane or of a table header that is dragged or scrolled out of view keeps the drag.
+- `TableRow` and `VirtualRow` are no longer `UnwindSafe` or `RefUnwindSafe`, because a row can now hold an element.
+  Only code that carries a row across `std::panic::catch_unwind` notices.
 - Tab, Shift+Tab and `UiCx::focus` reach a widget that a scroll view clips out entirely and scroll it into view; before,
   they skipped or refused it. A focused widget that is scrolled out keeps the focus, its keys and the text being
   composed. Tested with simulated events only.
