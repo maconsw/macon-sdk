@@ -1,10 +1,14 @@
 //! The examples work: their widgets change the state and the picture. What is in their `main` (title, shortcuts, close)
 //! needs the private runner of `Application`, so `src/app/tests.rs` tests it.
 
-use macon::app::{NamedKey, WidgetId};
+use macon::app::{ButtonState, NamedKey, PlatformEvent, PointerButton, WidgetId};
 use macon::prelude::*;
-use macon_ui::engine::display_list::Primitive;
-use macon_ui::engine::geometry::Color;
+use macon::widgets::{
+    DockAction, SortOrder, SplitAxis, dock_panel_key, dock_tabs_key, splitter_key,
+};
+use macon_ui::engine::display_list::{DisplayList, Primitive};
+use macon_ui::engine::geometry::{Color, Point, Rect};
+use macon_ui::engine::input::ScrollDelta;
 use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
 
@@ -12,6 +16,9 @@ use macon_ui::testing::{Harness, dump_display_list};
 #[allow(dead_code)]
 #[path = "../examples/counter.rs"]
 mod counter;
+#[allow(dead_code)]
+#[path = "../examples/files.rs"]
+mod files;
 #[allow(dead_code)]
 #[path = "../examples/form.rs"]
 mod form;
@@ -24,6 +31,9 @@ mod settings;
 #[allow(dead_code)]
 #[path = "../examples/todo.rs"]
 mod todo;
+#[allow(dead_code)]
+#[path = "../examples/workspace.rs"]
+mod workspace;
 
 fn painted<A: Ui>(ui: &mut Harness<A>) -> String
 where
@@ -40,6 +50,54 @@ where
     let mut ids = ui.layout().nodes().iter().map(|node| &node.id);
     let id = ids.find(|id| id.path().last() == Some(&Segment::Keyed(key.into())));
     id.expect("a widget with this key").clone()
+}
+
+/// The ids of the widgets of one kind inside `parent`, in the order of the tree.
+fn inside<A: Ui>(ui: &Harness<A>, parent: &WidgetId, tag: &str) -> Vec<WidgetId>
+where
+    A::Msg: Clone + 'static,
+{
+    let nodes = ui.layout().nodes().iter();
+    nodes
+        .filter(|node| node.tag == tag && node.id.is_descendant_of(parent))
+        .map(|node| node.id.clone())
+        .collect()
+}
+
+/// The point at these parts of the width and the height of a widget.
+fn point<A: Ui>(ui: &Harness<A>, id: &WidgetId, x: f32, y: f32) -> Point
+where
+    A::Msg: Clone + 'static,
+{
+    let Rect { origin, size } = ui.rect_of(id).expect("a widget with this id");
+    Point::new(origin.x + size.width * x, origin.y + size.height * y)
+}
+
+/// Everything that is drawn, also what is inside a clip.
+fn primitives(list: &DisplayList) -> Vec<&Primitive> {
+    let mut all = Vec::new();
+    for primitive in list.iter() {
+        match primitive {
+            Primitive::Clip(group) => all.extend(primitives(group.content())),
+            _ => all.push(primitive),
+        }
+    }
+    all
+}
+
+/// Presses the primary button at `from`, moves the pointer to `to` and releases the button there.
+fn drag<A: Ui>(ui: &mut Harness<A>, from: Point, to: Point)
+where
+    A::Msg: Clone + 'static,
+{
+    let button = |state, position| PlatformEvent::PointerButton {
+        button: PointerButton::Primary,
+        state,
+        position,
+    };
+    ui.hover(from).send(button(ButtonState::Pressed, from));
+    ui.hover(Point::new((from.x + to.x) / 2.0, (from.y + to.y) / 2.0));
+    ui.hover(to).send(button(ButtonState::Released, to));
 }
 
 #[test]
@@ -247,12 +305,369 @@ fn the_settings_create_the_picture_again_when_the_gpu_is_back() {
     let mut ui = Harness::new(Settings::default(), Size::new(320.0, 360.0));
     assert_eq!(ui.app().picture, Picture::Loading);
 
-    ui.send(macon::app::PlatformEvent::GpuRestored);
+    ui.send(PlatformEvent::GpuRestored);
     assert!(
         matches!(ui.app().picture, Picture::Failed(_)),
         "{:?}",
         ui.app().picture
     );
+}
+
+fn start_files() -> Harness<files::Files> {
+    Harness::new(files::Files::default(), Size::new(820.0, 520.0))
+}
+
+/// The files whose rows are built, from the top.
+fn rows(ui: &Harness<files::Files>) -> Vec<usize> {
+    let rows = inside(ui, &find(ui, "files"), "list_entry");
+    let file = |id: &WidgetId| match id.path().last() {
+        Some(Segment::Keyed(key)) => key.as_str().strip_prefix("file-")?.parse().ok(),
+        _ => None,
+    };
+    rows.iter()
+        .map(|id| file(id).expect("the row of a file"))
+        .collect()
+}
+
+/// The files whose rows are drawn as selected, and those whose boxes are drawn with a mark.
+fn highlighted(ui: &mut Harness<files::Files>) -> [Vec<usize>; 2] {
+    let selection = Theme::light().colors.selection;
+    let (mut fills, mut marks) = (Vec::new(), Vec::new());
+    for primitive in primitives(ui.render()) {
+        match primitive {
+            Primitive::Rect(rect) if rect.fill == selection => fills.push(rect.rect),
+            Primitive::Path(path) => marks.push(path.offset),
+            _ => {}
+        }
+    }
+    let place = |key: String| ui.rect_of(&find(ui, &key)).expect("a place");
+    let shown = rows(ui).into_iter();
+    let selected = |at: &usize| fills.contains(&place(format!("file-{at}")));
+    let marked = |at: &usize| {
+        let Rect { origin, size } = place(format!("mark-{at}"));
+        marks.iter().any(|mark| {
+            (origin.x..origin.x + size.width).contains(&mark.x)
+                && (origin.y..origin.y + size.height).contains(&mark.y)
+        })
+    };
+    [
+        shown.clone().filter(selected).collect(),
+        shown.filter(marked).collect(),
+    ]
+}
+
+#[test]
+fn the_files_are_sorted_by_a_click_on_a_title() {
+    use files::{MODIFIED, NAME, SIZE};
+
+    let mut ui = start_files();
+    let titles = inside(&ui, &find(&ui, "files"), "button");
+    assert_eq!(titles.len(), 3, "the marks cannot be sorted");
+    let all = ui.app().files.clone();
+    let sizes = |ui: &Harness<files::Files>| -> Vec<usize> {
+        rows(ui).iter().map(|&at| all[at].size).collect()
+    };
+
+    let first = rows(&ui);
+    assert!((10..40).contains(&first.len()), "{} rows", first.len());
+    assert!(first.iter().map(|&at| &all[at].name).is_sorted());
+    assert!(painted(&mut ui).contains("Name \u{25B4}"));
+
+    ui.click(&titles[SIZE]);
+    let ascending = sizes(&ui);
+    assert!(ascending.is_sorted(), "{ascending:?}");
+    assert_eq!(ascending.first(), all.iter().map(|file| &file.size).min());
+    assert!(painted(&mut ui).contains("Size \u{25B4}"));
+
+    ui.click(&titles[SIZE]);
+    let descending = sizes(&ui);
+    assert!(descending.is_sorted_by(|a, b| a >= b), "{descending:?}");
+    assert_eq!(descending.first(), all.iter().map(|file| &file.size).max());
+    assert!(painted(&mut ui).contains("Size \u{25BE}"));
+
+    // Another title starts from the lowest again.
+    ui.click(&titles[MODIFIED]);
+    assert_eq!(ui.app().sorted, (MODIFIED, SortOrder::Ascending));
+    assert!(rows(&ui).iter().map(|&at| all[at].modified).is_sorted());
+    ui.click(&titles[NAME]);
+    // The first frame does not know the height of the table yet and builds a few more rows.
+    assert_eq!(rows(&ui)[..10], first[..10]);
+}
+
+#[test]
+fn the_selection_and_the_marks_stay_on_their_files() {
+    let mut ui = start_files();
+    assert!(painted(&mut ui).contains("No file selected"));
+    let shown = rows(&ui);
+    let (selected, marked) = (shown[2], shown[4]);
+    ui.click(&find(&ui, &format!("file-{selected}")));
+    assert_eq!(ui.app().selected, Some(selected));
+    assert!(!painted(&mut ui).contains("No file selected"));
+
+    // The checkbox takes the click, so its row is not selected.
+    ui.click(&find(&ui, &format!("mark-{marked}")));
+    assert!(ui.app().marked.iter().eq([&marked]));
+    assert_eq!(ui.app().selected, Some(selected));
+    assert!(painted(&mut ui).contains("1 marked"));
+    let expected = [vec![selected], vec![marked]];
+    assert_eq!(highlighted(&mut ui), expected);
+
+    let titles = inside(&ui, &find(&ui, "files"), "button");
+    ui.click(&titles[files::NAME]);
+    assert_ne!(rows(&ui)[2], selected, "not sorted");
+    assert_eq!(ui.app().selected, Some(selected));
+    assert!(ui.app().marked.iter().eq([&marked]));
+    // The first files are the last ones now. No row at the top took over their colour or their mark.
+    assert_eq!(highlighted(&mut ui), [vec![], vec![]]);
+    let table = point(&ui, &find(&ui, "files"), 0.5, 0.5);
+    ui.scroll_at(table, -1e6);
+    assert_eq!(highlighted(&mut ui), expected);
+    ui.scroll_at(table, 1e6);
+
+    ui.click(&titles[files::NAME]);
+    assert_eq!(highlighted(&mut ui), expected);
+    let mark = find(&ui, &format!("mark-{marked}"));
+    ui.click(&mark);
+    assert!(ui.app().marked.is_empty(), "the second click marks again");
+    ui.click(&mark);
+    assert!(!ui.app().marked.is_empty(), "nothing to clear");
+    ui.click(&find(&ui, "clear"));
+    assert!(ui.app().marked.is_empty(), "not cleared");
+}
+
+#[test]
+fn the_columns_and_the_panes_keep_the_sizes_that_the_user_drags() {
+    let mut ui = start_files();
+    let columns = inside(&ui, &find(&ui, "files"), "splitter");
+    assert_eq!(columns.len(), 3);
+    let panes = WidgetId::root().keyed_child(splitter_key(0));
+
+    for (splitter, by) in [(&columns[0], -50.0), (&panes, 60.0)] {
+        let from = point(&ui, splitter, 0.5, 0.5);
+        let to = Point::new(from.x + by, from.y);
+        drag(&mut ui, from, to);
+        // The widget forgets the drag at its end, so the splitter is there only when the application kept the sizes.
+        let now = point(&ui, splitter, 0.5, 0.5);
+        assert!((now.x - to.x).abs() < 1.0, "{now:?} and not {to:?}");
+    }
+    let width = ui.app().columns[files::SIZE];
+    assert!((width - 140.0).abs() < 1.0, "{width}");
+    let width = ui.app().panes[0];
+    assert!((width - 260.0).abs() < 1.0, "{width}");
+
+    ui.click(&find(&ui, "sizes"));
+    let first = files::Files::default();
+    assert_eq!(ui.app().columns, first.columns);
+    assert_eq!(ui.app().panes, first.panes);
+}
+
+/// In a narrow window the columns keep their widths, and the last one is reached by scrolling to the side.
+#[test]
+fn the_table_of_the_files_scrolls_to_the_side() {
+    let mut ui = Harness::new(files::Files::default(), Size::new(480.0, 520.0));
+    let table = find(&ui, "files");
+    let node = |ui: &Harness<files::Files>| {
+        let node = ui.layout().get(&table).expect("the table");
+        (node.rect, node.clip.expect("a pane that cuts it off"))
+    };
+    let (whole, seen) = node(&ui);
+    assert!(whole.size.width > seen.size.width, "{whole:?} in {seen:?}");
+
+    let position = Point::new(seen.origin.x + 20.0, 200.0);
+    let delta = ScrollDelta::Lines { x: -1e3, y: 0.0 };
+    ui.send(PlatformEvent::Scroll { delta, position });
+    let right = node(&ui).0.origin.x + whole.size.width;
+    assert!(
+        (right - 480.0).abs() < 1.0,
+        "the last column ends at {right}"
+    );
+}
+
+fn start_workspace() -> Harness<workspace::Workspace> {
+    let workspace = workspace::Workspace::new().expect("the first layout");
+    Harness::new(workspace, Size::new(960.0, 600.0))
+}
+
+/// Every text that is drawn, and where.
+fn drawn_texts(ui: &mut Harness<workspace::Workspace>) -> Vec<(String, Point)> {
+    let all = primitives(ui.render()).into_iter();
+    all.filter_map(|primitive| match primitive {
+        Primitive::Text(text) => Some((text.text.to_string(), text.origin)),
+        _ => None,
+    })
+    .collect()
+}
+
+/// A point on the tab with this title.
+fn tab(ui: &mut Harness<workspace::Workspace>, title: &str) -> Point {
+    let texts = drawn_texts(ui);
+    let found = texts.iter().find(|(text, _)| text == title);
+    let (_, at) = found.unwrap_or_else(|| panic!("no tab `{title}` in {texts:?}"));
+    Point::new(at.x + 3.0, at.y + 3.0)
+}
+
+/// The id of the content of a panel.
+fn content(ui: &Harness<workspace::Workspace>, panel: &str) -> WidgetId {
+    find(ui, "dock").keyed_child(dock_panel_key(&panel.into()))
+}
+
+/// The button that moves a panel. It is in the two areas that scroll the panel.
+fn move_right(ui: &Harness<workspace::Workspace>, panel: &str) -> WidgetId {
+    let scrolled = content(ui, panel).positional_child(0);
+    scrolled.keyed_child("right".into())
+}
+
+#[test]
+fn a_tab_of_the_workspace_is_dragged_and_the_layout_is_reset() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    let group = |ui: &Harness<workspace::Workspace>, panel: &str| {
+        let group = ui.app().tree.group_of(&panel.into());
+        group.expect("the group of a panel")
+    };
+    assert_eq!(group(&ui, "lib"), group(&ui, "main"));
+
+    // Near the right side of another panel: that group is split.
+    let from = tab(&mut ui, "lib.rs");
+    let to = point(&ui, &content(&ui, "build"), 0.85, 0.5);
+    drag(&mut ui, from, to);
+    assert_ne!(
+        group(&ui, "lib"),
+        group(&ui, "main"),
+        "the tab did not move"
+    );
+    let build = point(&ui, &content(&ui, "build"), 1.0, 0.0);
+    let lib = point(&ui, &content(&ui, "lib"), 0.0, 0.0);
+    assert!(lib.x >= build.x && lib.y == build.y, "{lib:?}, {build:?}");
+    assert!(painted(&mut ui).contains("Layout changed"));
+
+    // On the tabs of another group: the tab joins them.
+    let from = tab(&mut ui, "Notes");
+    let folder = find(&ui, "dock").keyed_child(dock_tabs_key(group(&ui, "folder")));
+    let to = point(&ui, &folder, 0.9, 0.5);
+    drag(&mut ui, from, to);
+    assert_eq!(group(&ui, "notes"), group(&ui, "folder"));
+
+    ui.click(&find(&ui, "reset"));
+    assert_eq!(ui.app().tree.to_spec(), first);
+    assert!(painted(&mut ui).contains("Layout reset"));
+}
+
+#[test]
+fn the_tabs_of_the_workspace_close_and_open_again() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    for (panel, title) in [
+        ("lib", "lib.rs"),
+        ("main", "main.rs"),
+        ("notes", "Notes"),
+        ("folder", "Folder"),
+        ("build", "Build"),
+    ] {
+        let at = tab(&mut ui, title);
+        ui.click_at(at).press("Delete");
+        assert_eq!(ui.app().tree.group_of(&panel.into()), None, "{title}");
+    }
+    assert!(painted(&mut ui).contains("All panels are closed"));
+    ui.click(&find(&ui, "open"));
+    assert_eq!(ui.app().tree.to_spec(), first);
+}
+
+#[test]
+fn the_layout_of_the_workspace_is_saved_and_loaded() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    ui.click(&find(&ui, "load"));
+    assert_eq!(ui.app().status, "", "there is nothing to load");
+
+    // The button moves the panel without a drag.
+    ui.click(&move_right(&ui, "main"));
+    let changed = ui.app().tree.to_spec();
+    assert_ne!(changed, first);
+    ui.click(&find(&ui, "save"));
+    ui.click(&find(&ui, "reset"));
+    assert_eq!(ui.app().tree.to_spec(), first);
+    ui.click(&find(&ui, "load"));
+    assert_eq!(ui.app().tree.to_spec(), changed);
+}
+
+#[test]
+fn the_layout_of_the_workspace_stays_after_an_error() {
+    let mut ui = start_workspace();
+    let first = ui.app().tree.to_spec();
+    ui.post([workspace::Msg::Dock(DockAction::Close("nothing".into()))]);
+    assert_eq!(ui.app().tree.to_spec(), first);
+    assert!(painted(&mut ui).contains("The layout did not change: UnknownPanel"));
+}
+
+/// Every button is in the window, or the areas around it scroll far enough to show all of it.
+#[test]
+fn every_button_of_the_workspace_is_reached_in_a_small_window() {
+    for (width, height) in [(960.0, 600.0), (480.0, 400.0), (320.0, 400.0)] {
+        for panel in ["main", "lib", "notes"] {
+            let workspace = workspace::Workspace::new().expect("the first layout");
+            let mut ui = Harness::new(workspace, Size::new(width, height));
+            let show = DockAction::Activate(panel.into());
+            ui.post([workspace::Msg::Dock(show), workspace::Msg::Save]);
+            // The status is in the window, whatever the buttons beside it need.
+            let texts = drawn_texts(&mut ui);
+            let status = texts.iter().find(|(text, _)| text == "Layout saved");
+            let (_, at) = status.expect("the status");
+            assert!(at.x < 20.0, "{width}x{height}: the status is at {at:?}");
+
+            let buttons = inside(&ui, &WidgetId::root(), "button");
+            assert_eq!(buttons.len(), 7, "{buttons:?}");
+            for id in buttons {
+                let node = ui.layout().get(&id).expect("a button");
+                let all = Rect::new(Point::new(0.0, 0.0), Size::new(width, height));
+                let (rect, clip) = (node.rect, node.clip.unwrap_or(all));
+                // How far the areas can scroll back, and how far on: across, then down.
+                let (mut back, mut on) = ([0.0; 2], [0.0; 2]);
+                for area in ui.layout().nodes() {
+                    if let Some(scroll) = area.scroll.filter(|_| id.is_descendant_of(&area.id)) {
+                        let axis = usize::from(scroll.axis == SplitAxis::Column);
+                        back[axis] += scroll.offset;
+                        on[axis] += scroll.max_offset - scroll.offset;
+                    }
+                }
+                let sides = |rect: Rect| {
+                    let Rect { origin, size } = rect;
+                    [(origin.x, size.width), (origin.y, size.height)]
+                };
+                let window = [width, height];
+                for (axis, (at, length)) in sides(rect).into_iter().enumerate() {
+                    let (from, seen) = sides(clip)[axis];
+                    let to = (from + seen).min(window[axis]);
+                    assert!(
+                        at + back[axis] >= from && at + length - on[axis] <= to,
+                        "{width}x{height}: {id} at {rect:?} is cut off by {clip:?}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn the_workspace_shows_the_state_of_the_build_and_keeps_the_notes() {
+    let mut ui = start_workspace();
+    let shows = |ui: &mut Harness<workspace::Workspace>, badge: &str| {
+        drawn_texts(ui).iter().any(|(text, _)| text == badge)
+    };
+    assert!(shows(&mut ui, "2 errors") && !shows(&mut ui, "done"));
+    ui.click(&find(&ui, "again"));
+    assert!(shows(&mut ui, "done") && !shows(&mut ui, "2 errors"));
+
+    // The field is gone while another tab is selected.
+    let at = tab(&mut ui, "Notes");
+    ui.click_at(at);
+    ui.click(&find(&ui, "text")).type_text("Buy milk");
+    let at = tab(&mut ui, "main.rs");
+    ui.click_at(at);
+    assert!(!painted(&mut ui).contains("Buy milk"));
+    let at = tab(&mut ui, "Notes");
+    ui.click_at(at);
+    assert!(painted(&mut ui).contains("Buy milk"));
 }
 
 fn start_todo(lines: &[&str]) -> Harness<todo::Todo> {

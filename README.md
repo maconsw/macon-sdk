@@ -95,6 +95,8 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
 | [`meter`](crates/macon/examples/meter.rs) | A meter that the application draws itself, in a `Canvas` |
+| [`files`](crates/macon/examples/files.rs) | A table of 5000 files with columns that the user sizes and sorts, beside a pane with details |
+| [`workspace`](crates/macon/examples/workspace.rs) | Panels in tabs that the user drags, splits and closes, and a layout that is saved and reset |
 | [`todo`](crates/macon/examples/todo.rs) | The application of [the guide](docs/GUIDE.md): tabs, a list that scrolls, a dialog, a timer, a thread and the clipboard |
 
 The tests run all of them but `hello` without a window. None of the examples was checked in a real window yet.

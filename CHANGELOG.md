@@ -161,6 +161,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Names to set a colour of a theme, experimental and not in the prelude: `macon::theme::Color`, the type of the fields of
   `Theme::colors`, and `macon::theme::hex`, which writes one as `hex(0x0B6E4F)`. The guide shows both, and how to check the
   contrast of the result.
+- Example `files`: a split pane and a table of 5000 files, with columns that the user sizes and sorts, a selection, and
+  a checkbox in each row. Not checked on a real window.
+- Example `workspace`: a dock with tabs that the user drags, splits and closes, a status badge, and a layout that is
+  saved in memory, loaded and reset. Not checked on a real window.
 
 - Copy, cut and paste in text fields, from macon-ui: `Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete` and
   `Shift+Insert` in `input`, `textarea`, `TextInput` and `TextArea`. Pasted text goes through the same filters and
