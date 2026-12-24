@@ -136,9 +136,15 @@ pub use macon_ui::widgets::virtual_list::VirtualList;
 #[doc(inline)]
 pub use macon_ui::widgets::virtual_list::VirtualRow;
 
-// The area by which the user drags a window without a title bar of the system. Only a canvas tells the application that
-// the primary button went down and that the pointer moves, and `WindowCommand::Drag` needs both.
+// The argument of `Element::canvas`, an area that the application draws itself, and what its events hold. It is also the
+// area by which the user drags a window without a title bar of the system: only a canvas tells the application that the
+// primary button went down and that the pointer moves, and `WindowCommand::Drag` needs both.
 #[doc(inline)]
 pub use macon_ui::widgets::canvas::Canvas;
 #[doc(inline)]
 pub use macon_ui::widgets::canvas::CanvasEvent;
+
+// The argument of the painter of a canvas, for a painter that is a function with a name. What it returns is in
+// `macon::drawing`. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::canvas::CanvasPaint;

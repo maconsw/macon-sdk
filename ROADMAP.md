@@ -77,6 +77,8 @@ macon-ui or macon-engine.
 
 - [x] Custom themes, the colours: an application sets the fields of `Theme::colors` and checks their contrast. The fonts of a
   theme have no names yet.
+- [x] Drawing in a `Canvas`: rectangles, horizontal and vertical lines, and text. The example `meter` uses them. Paths and the
+  rest are [left out for now](docs/ARCHITECTURE.md#what-a-canvas-can-draw).
 
 ## P5 SDK Distribution
 
@@ -99,7 +101,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [x] CI on Windows and Linux
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World, Counter, Form, Screens, Header, Settings and Todo examples
+- [x] Hello World, Counter, Form, Screens, Header, Settings, Todo and Meter examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [x] Native gallery on the SDK (P3; the rest of the milestone is open)
 - [ ] First SDK alpha release

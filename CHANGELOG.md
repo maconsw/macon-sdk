@@ -132,6 +132,9 @@ No name of the SDK changed. What an application can see (the one SDK code change
   application owns its textures and destroys them. `UiCx::max_texture_dimension` is new too.
 - Example `settings`: checkboxes, and a picture that follows them. None of these names is in the prelude, and none of
   this was checked on a real window.
+- `macon::drawing`, experimental: names to draw rectangles, lines and text in a `Canvas` with: `DisplayList`,
+  `RectPrimitive`, `TextPrimitive`, `Point` and `Rect`. And `macon::widgets::CanvasPaint`, the argument of the painter. None
+  is in the prelude. The new example `meter` uses them, and it was not checked on a real window.
 - `macon::app::EngineError`, experimental and not in the prelude: the name of the error that the texture calls of `UiCx`
   and `decode_png` return and that `Error::Platform` holds, so that an application can tell their failures apart.
 - Names for docks, experimental, in `macon::widgets`: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`,

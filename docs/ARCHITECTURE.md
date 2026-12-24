@@ -90,6 +90,7 @@ solves it.
 | `crates/macon/src/app/error.rs` | `Error` |
 | `crates/macon/src/app/tests.rs` | Unit tests of the facade, whose parts are private |
 | `crates/macon/src/constructors.rs` | `column`, `row`, `label` and the other free constructors, and `screen` |
+| `crates/macon/src/drawing.rs` | What the painter of a `Canvas` draws with |
 | `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
 | `crates/macon/src/theme.rs` | `Theme`, its colours, text roles, button tones |
@@ -121,17 +122,31 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::image::decode_png`, `graphics::image::DecodeLimits` | `macon::app`, same names | Make a `DecodedImage` from a PNG file; an application would need a decoder of its own without them |
 | `graphics::texture::TextureHandle` | `macon::app::TextureHandle` | What `UiCx::create_texture` returns, the application keeps and `ImageSource::new` takes |
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
+| `display_list::DisplayList` | `macon::drawing::DisplayList`, experimental | What the painter of a `Canvas` returns |
+| `display_list::RectPrimitive`, `display_list::TextPrimitive` | `macon::drawing`, same names, experimental | Arguments of `DisplayList::push_rect` and `DisplayList::push_text`: rectangles, horizontal and vertical lines, and text |
+| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the two above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, and that of the window of an input method |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |
 | `Error` | `macon::app::EngineError`, experimental. Also the content of `macon::Error::Platform` | What the texture calls of `UiCx` and `decode_png` return, so an application can tell their failures apart; and the cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: font families in the fields
-of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), what a `Canvas`
-draws and where it wants the window of an input method (`display_list::DisplayList`, `geometry::Rect`), the place of a
-system menu (`geometry::Point`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (positions,
-physical keys, the outcome of a frame).
+of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the style of a text
+in a `Canvas` (`text::TextStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance
+of a scroll, physical keys, the outcome of a frame).
 
-`Canvas` is exported for its events. An application can write one that draws nothing,
-`Canvas::new(|_| Default::default())`, and put it over other widgets. Drawing in it needs the types of the display list,
-which have no name in the SDK.
+### What a canvas can draw
+
+`macon::drawing` has the names for rectangles, thin rectangles as lines, and text, in the colours and text styles of the
+theme. That is enough for a meter or a bar chart. The rest of the display list has no name in the SDK, on purpose:
+
+| Left out | Why |
+|---|---|
+| Paths (`PathPrimitive`, `PathBuilder`, `StrokeStyle`, `FillRule`): slanted lines, curves, pie charts | At least four names, and building a path can fail, which a painter has no way to report. They come together, when an application needs them |
+| Gradients and shadows (`Paint`, `BoxShadow`) | The theme has no values for them, so each would be a look of its own |
+| `ClipGroup` | macon-ui already cuts a canvas off at its edge. A second area inside needs `ClipShape` and an error to handle as well |
+| `ImagePrimitive` | `Element::image` draws pictures, and a `stack` puts a canvas over one |
+| `ViewportPrimitive`, `SegmentPrimitive` | A display list inside another, with coordinates or a key of its own. macon-ui already keeps the picture of a canvas until something changes |
+| `Border`, `TextStyle` | No name is needed: `RectPrimitive::bordered` makes the first, and `Typography::style_for` returns the second |
+| `Span`: several styles in one text | Nobody asked for it yet, and it brings an error type of its own |
+| The width of a text | A painter has no way to ask for it. That needs a change in macon-ui, and until then text cannot be centred or aligned to the right |

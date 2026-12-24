@@ -221,6 +221,21 @@ fn dock_names_are_the_upstream_items() {
     assert_eq!(widgets::dock_tabs_key(group), dock::dock_tabs_key(group));
 }
 
+/// The names to draw in a canvas with.
+#[test]
+fn drawing_names_are_the_upstream_items() {
+    use macon::drawing;
+
+    let _: fn(drawing::DisplayList) -> engine::display_list::DisplayList = |x| x;
+    let _: fn(drawing::RectPrimitive) -> engine::display_list::RectPrimitive = |x| x;
+    let _: fn(drawing::TextPrimitive) -> engine::display_list::TextPrimitive = |x| x;
+    let _: fn(drawing::Point) -> engine::geometry::Point = |x| x;
+    let _: fn(drawing::Rect) -> engine::geometry::Rect = |x| x;
+    let _: for<'a> fn(
+        macon::widgets::CanvasPaint<'a>,
+    ) -> macon_ui::widgets::canvas::CanvasPaint<'a> = |x| x;
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {

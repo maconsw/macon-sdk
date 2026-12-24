@@ -583,8 +583,8 @@ macon::Error>` prints it. The word inside `Platform(..)` says which part failed:
 To show the user a sentence and not this, handle the error yourself: `println!("{error}")` prints a text in English.
 
 **A name from an error message or from a signature is not in `macon`.** The SDK exports names one by one. The modules
-are `macon::app`, `macon::widgets`, `macon::layout` and `macon::theme`; the prelude has only the most common ones. If
-a type that you need is in none of them, please open an issue.
+are `macon::app`, `macon::widgets`, `macon::layout`, `macon::theme` and `macon::drawing`; the prelude has only the most
+common ones. If a type that you need is in none of them, please open an issue.
 
 Much of the documentation of `Element` and of the widgets comes from macon-ui and is in Vietnamese. The
 [examples](../README.md#examples) and the [README](../README.md) are in English.

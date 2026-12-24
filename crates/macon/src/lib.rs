@@ -58,6 +58,7 @@
 
 pub mod app;
 pub mod constructors;
+pub mod drawing;
 pub mod fluent;
 pub mod layout;
 pub mod prelude;

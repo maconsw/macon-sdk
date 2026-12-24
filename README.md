@@ -94,6 +94,7 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`screens`](crates/macon/examples/screens.rs) | Two screens, reached with buttons and shortcuts, and a theme that the user changes |
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
+| [`meter`](crates/macon/examples/meter.rs) | A meter that the application draws itself, in a `Canvas` |
 | [`todo`](crates/macon/examples/todo.rs) | The application of [the guide](docs/GUIDE.md): tabs, a list that scrolls, a dialog, a timer, a thread and the clipboard |
 
 The tests run all of them but `hello` without a window. None of the examples was checked in a real window yet.
@@ -421,6 +422,42 @@ fn show(picture: Option<&Picture>) -> Element<()> {
   to `decode_png`. A `match` needs an arm for the other variants.
 - Decode a large picture on a thread of its own, and wake the application with `cx.proxy()`.
 - Only PNG files can be decoded here. For other formats, give the pixels of your decoder to `DecodedImage::from_rgba8`.
+
+### Drawing of your own
+
+For a chart or a meter, `Element::canvas` takes a function that draws rectangles, lines and text with the names of
+`macon::drawing`:
+
+```rust
+use macon::drawing::{DisplayList, Point, Rect, RectPrimitive};
+use macon::prelude::*;
+use macon::widgets::Canvas;
+
+/// One bar for each value, from 0 to 100.
+fn chart(values: [u8; 4]) -> Element<()> {
+    let canvas = Canvas::new(move |canvas| {
+        let Rect { origin, size } = canvas.rect;
+        let step = size.width / values.len() as f32;
+        let mut list = DisplayList::new();
+        for (i, value) in values.into_iter().enumerate() {
+            let height = size.height * f32::from(value) / 100.0;
+            let corner = Point::new(origin.x + i as f32 * step, origin.y + size.height - height);
+            let bar = Rect::new(corner, Size::new(step - 4.0, height));
+            list.push_rect(RectPrimitive::new(bar, canvas.theme.colors.primary));
+        }
+        list
+    });
+    Element::canvas(canvas.paint_key(u32::from_be_bytes(values).into())).height(Length::Fixed(120.0))
+}
+```
+
+- Coordinates belong to the window, so start from `canvas.rect.origin`.
+- **Give `paint_key` a number that changes with the state you draw.** The function does not run for each frame, and without
+  a new key the old picture stays. It runs by itself when the size, the place or the theme changes, for example.
+- There are no slanted lines or curves yet, and text cannot be measured, so it cannot be centred.
+  [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says why. Not checked on a real window.
+- Nothing in a canvas reaches a screen reader. Say what matters in a label too, as the example
+  [`meter`](crates/macon/examples/meter.rs) does.
 
 ## Fluent API
 
