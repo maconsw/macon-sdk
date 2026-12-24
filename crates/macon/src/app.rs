@@ -9,6 +9,12 @@
 //! [`Ui::on_platform_event`]. [`Key`] is a key of the keyboard, not the key of an element. [`WidgetId`] is the path to
 //! a widget, for an application that moves the focus with [`UiCx::focus`].
 //!
+//! Work outside the view needs a [`UiCx`], which [`Ui::on_message`] and [`Ui::on_platform_event`] get.
+//! [`UiCx::set_timer_after`] sends one [`PlatformEvent::Timer`]. A thread wakes the application with the [`Proxy`] of
+//! [`UiCx::proxy`], which arrives as [`PlatformEvent::Woken`]. [`UiCx::request_clipboard_text`] is answered with
+//! [`PlatformEvent::ClipboardText`]. None of these events draws a frame: call [`UiCx::request_redraw`] when the state
+//! changed. The example `todo` does all of it.
+//!
 //! An application that draws its own title bar opens its window with [`run`] and [`WindowConfig::with_frame`], and moves,
 //! minimizes or maximizes the window with [`UiCx::window_command`]. The example `header` shows a complete one.
 //! [`Application`] has no option for the frame.

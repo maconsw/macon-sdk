@@ -138,6 +138,10 @@ No name of the SDK changed. What an application can see (the one SDK code change
   not checked on a real window.
 - Names for the status badge of a tab, which `Tab::status` and `DockTab::status` take: `macon::widgets::StatusBadge` and
   `Icon`, and `macon::theme::ColorRole`, experimental. None is in the prelude.
+- [docs/GUIDE.md](docs/GUIDE.md), "Your first application": from `cargo new` to a list of tasks with tabs, a list that
+  scrolls, a dialog, themes, a timer, a thread and the clipboard, and what to do when something goes wrong. The tests
+  compile its Rust blocks. The README lists the requirements.
+- Example `todo`: the finished application of the guide. Tested without a window only.
 - Names for arguments that a builder of an exported type takes and that had no name in the SDK, experimental and not in the
   prelude. In `macon::widgets`: `Placement` for `Modal::placement`, `Wrap` for `TextArea::wrap`, `ListHeader` for
   `VirtualRow::Header`, `CursorIcon` for `Element::cursor_icon` and `Canvas::cursor`, and `KeyCapture` for

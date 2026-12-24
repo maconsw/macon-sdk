@@ -13,9 +13,18 @@ paste in text fields). Window options such as a minimum size, and following the 
 The clipboard has been tested without a window only, not with the clipboard of an operating system. See
 [ROADMAP.md](ROADMAP.md).
 
+## Requirements
+
+- Rust 1.96.0, the only version that is tested, with edition 2024.
+- A GPU driver for Vulkan, DirectX 12 or Metal, or a software adapter, and fonts of the system. For Linux without a GPU,
+  [the guide](docs/GUIDE.md#before-you-start) lists the packages that CI installs.
+
 ## Quick start
 
-Add the SDK by commit:
+New here? [docs/GUIDE.md](docs/GUIDE.md) goes from `cargo new` to an application with tabs, a list that scrolls, a dialog,
+a timer and a thread.
+
+Add the SDK by commit, the newest one of `main` with green CI:
 
 ```toml
 [dependencies]
@@ -85,9 +94,9 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`screens`](crates/macon/examples/screens.rs) | Two screens, reached with buttons and shortcuts, and a theme that the user changes |
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
+| [`todo`](crates/macon/examples/todo.rs) | The application of [the guide](docs/GUIDE.md): tabs, a list that scrolls, a dialog, a timer, a thread and the clipboard |
 
-The tests run `counter`, `form`, `screens`, `header` and `settings` without a window. None of the examples was checked in a real
-window yet.
+The tests run all of them but `hello` without a window. None of the examples was checked in a real window yet.
 
 ## Application
 
@@ -427,6 +436,7 @@ CI builds and tests on Windows and Linux. macOS and Android are a direction, not
 
 ## Documents
 
+- [docs/GUIDE.md](docs/GUIDE.md): your first application, step by step.
 - [ROADMAP.md](ROADMAP.md): milestones and their state.
 - [API-POLICY.md](API-POLICY.md): stability, deprecation, re-exports, upstream pins and the compatibility table.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the layers and what belongs in each.
