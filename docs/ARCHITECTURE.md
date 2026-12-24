@@ -125,7 +125,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
 | `display_list::DisplayList` | `macon::drawing::DisplayList`, experimental | What the painter of a `Canvas` returns |
 | `display_list::RectPrimitive`, `display_list::TextPrimitive` | `macon::drawing`, same names, experimental | Arguments of `DisplayList::push_rect` and `DisplayList::push_text`: rectangles, horizontal and vertical lines, and text |
-| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the two above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, and that of the window of an input method |
+| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the two above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, that of the window of an input method, and the argument of the closure of `on_context_menu` |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |

@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `84b1bb69338b3b92a0b00c065e9e419f1dec3902`, macon-engine
-`d7ffe94f632c5bff7d3e68bef5f47321f3d0d72a`.
+Upstream: macon-ui `fc06f2e50304c4279ae5e28287f7fa42a73557e7`, macon-engine
+`89e66cf16485ef0db2d5cb61a1557bc99f7b8e02`.
 
 ### Changed by the upstream pins
 
@@ -118,6 +118,32 @@ No name of the SDK changed. What an application can see (the one SDK code change
   requests are served less and less often, from 8 up to every 128 ms.
 - A text event makes 3 heap allocations more than with macon-ui `833af13` (the form of `tools/allocations`, on Linux).
   The facade itself still adds nothing.
+- `Element::on_context_menu`, and `on_context_menu` of `ListItem` and `TableRow`, send a message with the position of a
+  right click, or of the ContextMenu key or Shift+F10; the application opens a `Menu` at that `Anchor::Point`. Where an
+  element has one, `Ui::on_platform_event` no longer gets that press and release, and a focused widget no longer gets
+  those two keys; `Ui::on_key` and the shortcuts still come first, and a `Canvas` with `on_event` is unchanged. A right
+  click outside an open menu neither closes it nor opens another one. Not checked on a real window.
+- **`ListItem`, and with it `ListSection` and `ListView`, are no longer `UnwindSafe` or `RefUnwindSafe`**, because an item
+  can now hold the closure of `on_context_menu`. Only code that carries one across `std::panic::catch_unwind` notices.
+- `Element::tooltip` shows a short plain text next to an element 500 ms after the pointer rests on it or Tab focuses it.
+  It takes no focus and blocks no click. A row of a list or table and a tab cannot have one, and touch users do not see
+  it. Not checked on a real window.
+- Typing a letter in an open `Menu` or `Select` goes to the next enabled item that starts with it, and the Down key on a
+  focused `Select` button opens its list.
+- On Windows, the first finger on a touch screen, or the tip of a pen, now acts as the pointer and the primary button;
+  before, touch and pen were dropped. Other fingers are ignored, a swipe does not scroll, and a touch that Windows
+  cancels as a palm can arrive as a click. Not tried on a touch screen or with a pen.
+- **Known issue** ([macon-ui#136](https://github.com/maconsw/macon-ui/issues/136)): on Windows, a cancelled touch (focus
+  lost, Alt+Space, the window menu) can still click the pressed button or drop a dragged tab. The fix in macon-ui is
+  newer than the commit pinned here.
+- In multi-line Arabic or Hebrew text without a `max_width`, a short line is now aligned to the right edge of the text box
+  instead of the left, and the caret, the selection and the drawing follow. Measured sizes and left-to-right text do not
+  change.
+- A rectangle with a side thinner than one physical pixel now covers each pixel by its exact area, so hairlines look
+  fainter than before, and its corner radius is ignored. There is no way to get the old drawing back. This is the
+  exception to the rule above about the centre of each pixel.
+- When the window surface gives no image, or a frame fails before it is presented, several times in a row, the first
+  retry is still immediate and the later ones are spaced from 8 up to 128 ms. Not reproduced on a real window.
 
 ### Changed
 
