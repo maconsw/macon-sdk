@@ -15,9 +15,9 @@
 //! [`PlatformEvent::ClipboardText`]. None of these events draws a frame: call [`UiCx::request_redraw`] when the state
 //! changed. The example `todo` does all of it.
 //!
-//! An application that draws its own title bar opens its window with [`run`] and [`WindowConfig::with_frame`], and moves,
-//! minimizes or maximizes the window with [`UiCx::window_command`]. The example `header` shows a complete one.
-//! [`Application`] has no option for the frame.
+//! An application that draws its own title bar opens its window with [`Application::frame`], and moves, minimizes or
+//! maximizes the window with [`UiCx::window_command`]. Its close button sends the message that it gave to
+//! [`Application::on_close`], because [`UiCx::exit`] does not ask. The example `header` shows a complete one.
 //!
 //! An application that shows pictures creates a texture from a [`DecodedImage`] with [`UiCx::create_texture`], keeps its
 //! [`TextureHandle`] and shows it with [`Image`](crate::widgets::Image). It destroys the texture itself. A texture call
@@ -98,7 +98,7 @@ pub use macon_ui::shortcuts::Shortcuts;
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowConfig;
 
-// The arguments of `WindowConfig::with_frame` and `UiCx::window_command`, for a title bar that the application draws.
+// The arguments of `Application::frame` and `UiCx::window_command`, for a title bar that the application draws.
 // Defined by the engine, reached through macon-ui.
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowCommand;

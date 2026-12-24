@@ -106,7 +106,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 | Engine type | Exposed as | Why |
 |---|---|---|
-| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title and a size instead |
+| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title, a size and a frame instead |
 | `geometry::Size` | `macon::layout::Size` | Window size, `min_size` and `max_size` of an element |
 | `input::Key`, `input::NamedKey`, `input::Modifiers` | `macon::app`, same names | What `KeyPress` holds, the argument of `Ui::on_key` |
 | `platform::PlatformEvent` | `macon::app::PlatformEvent` | Argument of `Ui::on_platform_event` |
@@ -114,7 +114,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `scheduler::Proxy` | `macon::app::Proxy` | What `UiCx::proxy` returns and a background thread wakes the application with; the application keeps it in its state |
 | `clipboard::ClipboardError` | `macon::app::ClipboardError` | What `UiCx::set_clipboard_text` returns and `PlatformEvent::ClipboardText` holds; the application matches on it |
 | `input::CursorIcon` | `macon::widgets::CursorIcon` | Argument of `Element::cursor_icon` and `Canvas::cursor` |
-| `platform::WindowFrame` | `macon::app::WindowFrame` | Argument of `WindowConfig::with_frame`, for a title bar that the application draws |
+| `platform::WindowFrame` | `macon::app::WindowFrame` | Argument of `Application::frame` and `WindowConfig::with_frame`, for a title bar that the application draws |
 | `platform::WindowCommand` | `macon::app::WindowCommand` | Argument of `UiCx::window_command`, for the same title bar |
 | `input::PointerButton`, `input::ButtonState` | `macon::app`, same names | What `CanvasEvent::PointerButton` holds; the title bar tells a drag from a right click by them |
 | `graphics::image::DecodedImage` | `macon::app::DecodedImage` | Argument of `UiCx::create_texture` and `UiCx::update_texture` |

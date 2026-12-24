@@ -402,6 +402,10 @@ Each step is a pull request with the checks of CI and its mutants.
 `screens` run in the tests, without a window. Clipboard is on the list of the milestone, so P2 is complete after P2-b2.
 P2-c can move to a later release.
 
+The frame of the window did not have to wait: `WindowConfig` of the pinned engine has it, so
+`Application::frame(WindowFrame)` was added apart from P2-c. It takes the type of the engine, which `macon::app` exported
+already.
+
 The documents that change with P2-a: API-POLICY.md ("Short forms only" does not cover a facade, so it needs its own
 rules), ARCHITECTURE.md (engine types, crate layout), FLUENT-GAP.md (the application table), MUTATIONS.md,
 CHANGELOG.md.

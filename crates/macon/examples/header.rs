@@ -24,7 +24,7 @@ pub enum Msg {
     Minimize,
     /// The button that maximizes the window, or restores it.
     Maximize,
-    /// The button that closes the window.
+    /// The user wants to close the window, with the button in the title bar or in a way of the system, such as Alt+F4.
     Close,
     /// Change the document.
     Edit,
@@ -68,13 +68,10 @@ impl Ui for Header {
             Msg::Bar(event) => self.bar_event(&event, cx),
             Msg::Minimize => cx.window_command(WindowCommand::Minimize),
             Msg::Maximize => cx.window_command(WindowCommand::ToggleMaximize),
-            // `cx.exit()` alone would skip the question, because it does not send `CloseRequested`.
-            Msg::Close => {
-                if self.close() == EventFlow::Continue {
-                    cx.exit();
-                }
-            }
-            Msg::Discard => cx.exit(),
+            // Every request to close the window: the button in the title bar sends this message, and `on_close` sends it for
+            // the system. `cx.exit()` closes without asking anybody.
+            Msg::Close if self.unsaved => self.asking = true,
+            Msg::Close | Msg::Discard => cx.exit(),
             msg => self.update(msg),
         }
     }
@@ -86,10 +83,6 @@ impl Ui for Header {
                 self.maximized = *maximized;
                 cx.request_redraw();
                 EventFlow::Continue
-            }
-            PlatformEvent::CloseRequested => {
-                cx.request_redraw();
-                self.close()
             }
             _ => EventFlow::Continue,
         }
@@ -224,23 +217,16 @@ impl Header {
             _ => self.press = None,
         }
     }
-
-    /// Answers every request to close the window: from the button in the title bar, and from the system.
-    fn close(&mut self) -> EventFlow {
-        if self.unsaved {
-            self.asking = true;
-            EventFlow::Handled
-        } else {
-            EventFlow::Continue
-        }
-    }
 }
 
-/// The window, without a title bar of the system. The text is for the task bar.
-pub fn window() -> WindowConfig {
-    WindowConfig::new("Header", Size::new(640.0, 400.0)).with_frame(WindowFrame::Custom)
+/// The application in a window without the title bar of the system. The text is for the task bar.
+pub fn application() -> Application<Header> {
+    Application::new("Header", Header::default())
+        .size(640.0, 400.0)
+        .frame(WindowFrame::Custom)
+        .on_close(Msg::Close)
 }
 
 fn main() -> Result<(), macon::Error> {
-    run(window(), Header::default())
+    application().run()
 }
