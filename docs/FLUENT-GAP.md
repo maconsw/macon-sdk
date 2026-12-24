@@ -167,7 +167,7 @@ The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
 | `update()` | Exists | `Ui::update` |
 | `view()` | Exists | `Ui::view` |
 | Simpler start-up | Done | `Application::new(title, state).size(w, h).run()`: `UiApp::new` (app.rs:1012) with `engine::platform::run` (engine:platform/mod.rs:323) |
-| Window options | **Needs engine** | `WindowConfig` has a title, a size, a frame and the sample count `msaa` (engine:runtime/event.rs:49). Minimum size, resizability, icon, position and maximised start do not exist. |
+| Window options | **Needs engine** | `WindowConfig` has a title, a size, a frame and the sample count `msaa` (engine:runtime/event.rs:49). `Application` sets the first three. Minimum size, resizability, icon, position and maximised start do not exist. |
 | Theme | Exists | `Ui::theme`, asked again on every rebuild. Following the light or dark setting of the system needs an engine event that does not exist. |
 | Runtime behaviour | Done | `Application::title`, a title that follows the state. `Application::shortcut`, with `KeyChord` (shortcuts.rs:202) before the widgets see the key, in `Ui::on_key` (app.rs:1746). `Application::on_start`, at the first `Resized` (app.rs:1646). `Application::on_close`, where `Handled` keeps the window open (app.rs:1674) |
 | Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1228), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |

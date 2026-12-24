@@ -7,7 +7,7 @@ use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
 use macon_ui::components::Element;
 use macon_ui::engine::geometry::Size;
 use macon_ui::engine::input::Key;
-use macon_ui::engine::platform::{self, Context, PlatformEvent, WindowConfig};
+use macon_ui::engine::platform::{self, Context, PlatformEvent, WindowConfig, WindowFrame};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::layouts::LayoutError;
 use macon_ui::runtime::{EventFlow, KeyPress, Ui};
@@ -101,6 +101,63 @@ where
         self
     }
 
+    /// Who draws the title bar and the border of the window: the system, which is the default, or the application.
+    ///
+    /// With [`WindowFrame::Custom`](super::WindowFrame::Custom) the view draws the title bar, and
+    /// [`UiCx::window_command`](super::UiCx::window_command) moves, minimizes and maximizes the window. Everything else
+    /// stays: shortcuts, messages, reports, and the [`title`](Self::title), which the system still shows outside the
+    /// window, for example in the task bar.
+    ///
+    /// Give the message of your close button to [`on_close`](Self::on_close) too:
+    ///
+    /// ```no_run
+    /// use macon::app::{UiCx, WindowFrame};
+    /// use macon::prelude::*;
+    ///
+    /// #[derive(Default)]
+    /// struct Editor {
+    ///     unsaved: bool,
+    ///     asking: bool,
+    /// }
+    ///
+    /// #[derive(Clone)]
+    /// enum Msg {
+    ///     Close,
+    /// }
+    ///
+    /// impl Ui for Editor {
+    ///     type Msg = Msg;
+    ///
+    ///     fn update(&mut self, _: Msg) {}
+    ///
+    ///     fn on_message(&mut self, msg: Msg, cx: &mut UiCx<'_>) {
+    ///         match msg {
+    ///             Msg::Close if self.unsaved => self.asking = true,
+    ///             Msg::Close => cx.exit(),
+    ///         }
+    ///     }
+    ///
+    ///     fn view(&self) -> Element<Msg> {
+    ///         row([label("Editor"), button("Close", Msg::Close)])
+    ///     }
+    /// }
+    ///
+    /// fn main() -> Result<(), macon::Error> {
+    ///     Application::new("Editor", Editor::default())
+    ///         .frame(WindowFrame::Custom)
+    ///         .on_close(Msg::Close)
+    ///         .run()
+    /// }
+    /// ```
+    ///
+    /// The system still asks to close such a window, for example with Alt+F4. The button does not go that way, and
+    /// [`UiCx::exit`](super::UiCx::exit) closes the window without a request, so only the shared message asks about
+    /// unsaved work both times. The example `header` shows a complete title bar.
+    pub fn frame(mut self, frame: WindowFrame) -> Self {
+        self.window.frame = frame;
+        self
+    }
+
     /// Computes the title of the window from the state.
     ///
     /// The window opens with the title given to [`new`](Self::new). From the first frame on, `title` is called after
@@ -164,6 +221,9 @@ where
     /// [`CloseRequested`](super::PlatformEvent::CloseRequested), the window stays open and no message is sent. When it
     /// answers [`EventFlow::Continue`](super::EventFlow::Continue), as it does by default, `msg` is sent, or the window
     /// closes if there is no `on_close`.
+    ///
+    /// `UiCx::exit` is not a request to close and sends no message. A close button that the application draws sends `msg`
+    /// itself, see [`frame`](Self::frame).
     pub fn on_close(mut self, msg: A::Msg) -> Self {
         self.close = Some(msg);
         self

@@ -103,6 +103,8 @@ and with the key `key`. This is a commitment, because applications write paths t
    repeat a rule of macon-ui, the change belongs there.
 5. **One option, one method** that takes and returns the `Application`. The last call wins, except that each call of
    `shortcut` adds one. A new option is a compatible change and changes nothing for applications that do not use it.
+   An option for the window takes the value that `WindowConfig` takes, not a `WindowConfig`: that would set the title and
+   the size a second time. So `frame` takes a `WindowFrame`, which can also be set back.
 6. **`Error` is the only error type of the SDK.** It is `non_exhaustive`, so a new variant is compatible. Its variants
    hold upstream errors, so an incompatible change of those is one of the SDK. The texts are not API.
 7. **Failures are not silent.** What does not end the application is reported once, when it starts. A mistake in a
@@ -132,7 +134,7 @@ application comes first every time. These rules are part of the API:
 | Order | `Ui::on_key` of the application, the shortcuts, then the widgets. So shortcuts work in a text field, which gets no text, and over a modal |
 | Errors | A chord that cannot be read or is bound twice, and a character without Ctrl, Alt or the logo key. Accepting such a character later would be compatible |
 | `on_start` | Once, at the first size of the window and before the first `view`, whatever `Ui::on_platform_event` answers to that size |
-| `on_close` | Each time the user asks, unless `Ui::on_platform_event` handled the request. The window closes only by `UiCx::exit`. Without `on_close` it closes when `Ui::on_platform_event` answers `Continue`, and stays open when that handled the request |
+| `on_close` | Each time the user asks, unless `Ui::on_platform_event` handled the request. The window closes only by `UiCx::exit`. Without `on_close` it closes when `Ui::on_platform_event` answers `Continue`, and stays open when that handled the request. `UiCx::exit` is no request and sends nothing, so a close button of the application sends the message itself |
 
 Not promised: which character a keyboard layout reports. Some systems report AltGr as Ctrl and Alt, and a digit or a sign
 with Shift can arrive as another character.

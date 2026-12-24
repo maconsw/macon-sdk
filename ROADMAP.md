@@ -58,6 +58,7 @@ so the list of the milestone is complete; P2-c can move to a later release
     Tested without a window only: not with the clipboard of an operating system, a real window or a real input method.
 - [x] Names of macon-ui for a title bar that the application draws, tables and split panes, approved by the project owner on
   2026-12-23. The example `header` uses the first; nobody has used it in a real window yet.
+- [x] `Application::frame`, for a title bar that the application draws, with everything else that `Application` does.
 - [x] Names of macon-ui for checkboxes, images and their textures. The example `settings` uses them; nobody has used it in
   a real window yet.
 - [x] Names of macon-ui for docks and for the status badge of a tab. Not checked on a real window.

@@ -15,7 +15,7 @@ use macon_ui::engine::display_list::DisplayList;
 use macon_ui::engine::geometry::{Point, Rect, Size};
 use macon_ui::engine::headless::{HeadlessConfig, HeadlessRunner, InputScript, TimeMode};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButton, ScrollDelta};
-use macon_ui::engine::platform::{App, Context, PlatformEvent, WindowConfig};
+use macon_ui::engine::platform::{App, Context, PlatformEvent, WindowConfig, WindowFrame};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::id::WidgetId;
 use macon_ui::layouts::LayoutError;
@@ -305,6 +305,16 @@ fn the_window_has_the_given_title_and_a_default_size() {
 fn size_sets_the_size_of_the_window() {
     let (config, _) = parts(form().size(480.0, 320.0));
     assert_eq!(config.size, Size::new(480.0, 320.0));
+}
+
+#[test]
+fn frame_sets_who_draws_the_title_bar_and_nothing_else() {
+    let (plain, _) = parts(form());
+    assert_eq!(plain.frame, WindowFrame::System, "not the default");
+    let (custom, _) = parts(form().frame(WindowFrame::Custom));
+    assert_eq!(custom, plain.clone().with_frame(WindowFrame::Custom));
+    let twice = form().frame(WindowFrame::Custom).frame(WindowFrame::System);
+    assert_eq!(parts(twice).0, plain, "the last call does not win");
 }
 
 // --- The contract of `Ui` -----------------------------------------------------------------------------------------

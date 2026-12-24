@@ -234,13 +234,18 @@ impl Ui for App {
 }
 
 fn main() -> Result<(), macon::Error> {
-    let window = WindowConfig::new("App", Size::new(640.0, 400.0));
-    run(window.with_frame(WindowFrame::Custom), App)
+    Application::new("App", App)
+        .size(640.0, 400.0)
+        .frame(WindowFrame::Custom)
+        .on_close(Msg::Close)
+        .run()
 }
 ```
 
-- `Application` has no option for the frame, so this uses `run`: no shortcuts, no `on_close` and no error reports.
-- `cx.exit()` does not ask about unsaved work. Let the button and `PlatformEvent::CloseRequested` call the same function.
+- Give `on_close` the message of your close button. The system asks to close too, for example with Alt+F4, and both then
+  reach the same place in `on_message`. `cx.exit()` closes at once and does not send that message, so ask about unsaved
+  work before you call it.
+- `.title(..)` still sets the title that the task bar shows. Your title bar draws its own text.
 - Dragging the window needs `WindowCommand::Drag` while the mouse button is held, so not the message of a button. The
   example [`header`](crates/macon/examples/header.rs) does it with a `Canvas`, together with the double click and the menu
   of the system.
