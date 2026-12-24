@@ -125,7 +125,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
 | `display_list::DisplayList` | `macon::drawing::DisplayList`, experimental | What the painter of a `Canvas` returns |
 | `display_list::RectPrimitive`, `display_list::TextPrimitive` | `macon::drawing`, same names, experimental | Arguments of `DisplayList::push_rect` and `DisplayList::push_text`: rectangles, horizontal and vertical lines, and text |
-| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the two above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, and that of the window of an input method |
+| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the two above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, that of the window of an input method, and the argument of the closure of `on_context_menu` |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |
@@ -133,8 +133,9 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 More engine types are reachable through signatures without being re-exported: font families in the fields
 of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the style of a text
-in a `Canvas` (`text::TextStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance
-of a scroll, physical keys, the outcome of a frame).
+in a `Canvas` (`text::TextStyle`), the arguments of `Element::font_weight` and `Element::font_style` (`text::FontWeight`,
+`text::FontStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
+physical keys, the outcome of a frame).
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
 `dump_display_list` reads. The rest of `macon_ui::testing` is not exported: golden files, audits of sizes and contrast, and
@@ -146,7 +147,8 @@ a clipboard, where a write returns an error.
 ### What a canvas can draw
 
 `macon::drawing` has the names for rectangles, thin rectangles as lines, and text, in the colours and text styles of the
-theme. That is enough for a meter or a bar chart. The rest of the display list has no name in the SDK, on purpose:
+theme, and `CanvasPaint::text_size` gives the width and height of a text, to centre it or align it to the right. That is
+enough for a meter or a bar chart. The rest of the display list has no name in the SDK, on purpose:
 
 | Left out | Why |
 |---|---|
@@ -157,4 +159,3 @@ theme. That is enough for a meter or a bar chart. The rest of the display list h
 | `ViewportPrimitive`, `SegmentPrimitive` | A display list inside another, with coordinates or a key of its own. macon-ui already keeps the picture of a canvas until something changes |
 | `Border`, `TextStyle` | No name is needed: `RectPrimitive::bordered` makes the first, and `Typography::style_for` returns the second |
 | `Span`: several styles in one text | Nobody asked for it yet, and it brings an error type of its own |
-| The width of a text | A painter has no way to ask for it. That needs a change in macon-ui, and until then text cannot be centred or aligned to the right |

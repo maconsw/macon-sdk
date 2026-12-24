@@ -36,7 +36,8 @@
 //!   and the passing of time do not count: without a new key the old picture stays. For several values, hash them into
 //!   one number.
 //! - A horizontal or vertical line is a thin rectangle. There is no name for a slanted line or a curve yet.
-//! - The place of a text is its upper left corner. A painter cannot measure text, so it cannot centre it either.
+//! - The place of a text is its upper left corner. To centre a text or to align it to the right, ask for its size with
+//!   [`CanvasPaint::text_size`](crate::widgets::CanvasPaint::text_size).
 //! - Take the colours from `canvas.theme.colors`, and they fit the light and the dark theme.
 //! - Nothing in a canvas reaches a screen reader. Say what matters in a label as well.
 //!
