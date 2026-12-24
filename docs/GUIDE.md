@@ -137,6 +137,9 @@ what `view` gives it. That is why taking `draft` out of the state empties the fi
 
 ## Step 2: checkboxes with keys
 
+From here on each block shows only the new part and can be read alone; pasted one after another they are not a
+program. [`todo`](../crates/macon/examples/todo.rs) has them put together.
+
 A task gets a state of its own, and an id that no other task ever has:
 
 ```rust

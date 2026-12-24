@@ -1,7 +1,7 @@
 name: New application
 
-# An application outside this repository, as a new user has it. It has no Cargo.lock, so Cargo takes the newest versions of
-# all dependencies, and a release of one of them that breaks new users shows here. The locked jobs of CI cannot see that.
+# An application outside this repository, as a new user has it. It has no Cargo.lock, so Cargo takes the newest versions
+# of all dependencies that support this compiler, and a release of one of them that breaks new users shows here. The locked jobs of CI cannot see that.
 
 on:
   push:
