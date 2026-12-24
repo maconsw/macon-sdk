@@ -32,8 +32,9 @@
 //!   [`CanvasEvent`](crate::widgets::CanvasEvent) start at the corner of the canvas.
 //! - **Set `paint_key` to a number that changes with everything the painter takes from the state.** The painter does not
 //!   run for each frame. It runs again when the key, the place or size of the canvas, the scale or fonts of the window,
-//!   the theme, or the focus, hover or press changes. A new closure, `request_redraw` and the passing of time do not
-//!   count: without a new key the old picture stays. For several values, hash them into one number.
+//!   the theme, the focus of the canvas or the window, or the hover or press changes. A new closure, `request_redraw`
+//!   and the passing of time do not count: without a new key the old picture stays. For several values, hash them into
+//!   one number.
 //! - A horizontal or vertical line is a thin rectangle. There is no name for a slanted line or a curve yet.
 //! - The place of a text is its upper left corner. A painter cannot measure text, so it cannot centre it either.
 //! - Take the colours from `canvas.theme.colors`, and they fit the light and the dark theme.
