@@ -103,7 +103,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [x] CI on Windows and Linux
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World, Counter, Form, Screens, Header, Settings, Todo and Meter examples
+- [x] Hello World, Counter, Form, Screens, Header, Settings, Meter, Files, Workspace and Todo examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [x] Native gallery on the SDK (P3; the rest of the milestone is open)
 - [ ] First SDK alpha release
