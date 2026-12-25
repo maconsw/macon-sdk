@@ -13,7 +13,7 @@ publish = false
 [workspace.dependencies]
 # Pinned to an exact commit, never to a branch. How and why to move it: API-POLICY.md, "Upstream pins".
 # macon-engine is not listed: it only comes in through macon-ui.
-macon-ui = { git = "https://github.com/maconsw/macon-ui", rev = "fc06f2e50304c4279ae5e28287f7fa42a73557e7" }
+macon-ui = { git = "https://github.com/maconsw/macon-ui", rev = "d9b5aa39915ff08b05eeb47f15b0796508473183" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
