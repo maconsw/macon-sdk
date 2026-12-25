@@ -105,7 +105,9 @@ and with the key `key`. This is a commitment, because applications write paths t
 5. **One option, one method** that takes and returns the `Application`. The last call wins, except that each call of
    `shortcut` adds one. A new option is a compatible change and changes nothing for applications that do not use it.
    An option for the window takes the value that `WindowConfig` takes, not a `WindowConfig`: that would set the title and
-   the size a second time. So `frame` takes a `WindowFrame`, which can also be set back.
+   the size a second time. So `frame` takes a `WindowFrame`, which can also be set back, and `icon` a `DecodedImage`.
+   `min_size` takes a width and a height, like `size`. `min_size`, `resizable` and `icon` are experimental, like the
+   options of the engine behind them, and the engine decides which values are errors of `run`.
 6. **`Error` is the only error type of the SDK.** It is `non_exhaustive`, so a new variant is compatible. Its variants
    hold upstream errors, so an incompatible change of those is one of the SDK. The texts are not API.
 7. **Failures are not silent.** What does not end the application is reported once, when it starts. A mistake in a
@@ -139,6 +141,12 @@ application comes first every time. These rules are part of the API:
 
 Not promised: which character a keyboard layout reports. Some systems report AltGr as Ctrl and Alt, and a digit or a sign
 with Shift can arrive as another character.
+
+### Theme of the system
+
+`UiCx::system_theme` and `SystemTheme` are experimental. The SDK reports the mode and never changes `Ui::theme` by itself,
+so an application that ignores it looks the same in both modes. `None` means that the system does not tell, not that it is
+light. `SystemTheme` is `non_exhaustive`, so a new mode is compatible.
 
 ### Drawing in a canvas
 
@@ -177,7 +185,7 @@ To move the pin, in a pull request of its own:
 | SDK | macon-ui | macon-engine | Rust |
 |---|---|---|---|
 | 0.1.0-alpha.1 (unreleased) | 0.0.1 at `1124a1153518334065f688e3dd2ac5797928704f` | 0.1.0-alpha.1 at `b77f1d0e69329029afcd4a032f868d235b50ba9b` | 1.96.0 |
-| 0.1.0-alpha.3 (unreleased) | 0.0.1 at `d9b5aa39915ff08b05eeb47f15b0796508473183` | 0.1.0-beta.1 at `22be48ba5928c17d74102eece00a1a1611d1ade3` | 1.96.0 |
+| 0.1.0-alpha.3 (unreleased) | 0.0.1 at `ad037f3236c17a9c6359b9432158a3fd895bd7c9` | 0.1.0-beta.1 at `95481b9b907fcef935f62d4dce65149d1da1c1ff` | 1.96.0 |
 
 The Rust column is the toolchain in `rust-toolchain.toml`, the only one tested. A minimum supported version is not
 defined yet.

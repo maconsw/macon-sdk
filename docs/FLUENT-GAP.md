@@ -14,8 +14,8 @@ and macon-engine [`ec27f47`](https://github.com/maconsw/macon-engine/tree/ec27f4
 | Layout | 13 | 2 | 7 | 1 | 0 | 3 | 0 |
 | Typography | 5 | 0 | 5 | 0 | 0 | 0 | 0 |
 | Button tones | 4 | 0 | 4 | 0 | 0 | 0 | 0 |
-| Application API | 10 | 5 | 4 | 0 | 0 | 0 | 1 |
-| **Total** | **40** | **7** | **28** | **1** | **0** | **3** | **1** |
+| Application API | 10 | 5 | 5 | 0 | 0 | 0 | 0 |
+| **Total** | **40** | **7** | **29** | **1** | **0** | **3** | **0** |
 
 - **Exists**: macon-ui has the target form, and the SDK re-exports it.
 - **Done**: SDK code that calls public macon-ui API and nothing else. `crates/macon/tests/equivalence/` compares each
@@ -167,8 +167,8 @@ The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
 | `update()` | Exists | `Ui::update` |
 | `view()` | Exists | `Ui::view` |
 | Simpler start-up | Done | `Application::new(title, state).size(w, h).run()`: `UiApp::new` (app.rs:1012) with `engine::platform::run` (engine:platform/mod.rs:323) |
-| Window options | **Needs engine** | `WindowConfig` has a title, a size, a frame and the sample count `msaa` (engine:runtime/event.rs:49). `Application` sets the first three. Minimum size, resizability, icon, position and maximised start do not exist. |
-| Theme | Exists | `Ui::theme`, asked again on every rebuild. Following the light or dark setting of the system needs an engine event that does not exist. |
+| Window options | Done | `Application::size`, `min_size`, `resizable`, `icon` and `frame` set the fields of `WindowConfig`, which came with macon-engine `95481b9`. The sample count `msaa` has no option. A maximum size, a position and a maximised start do not exist in the engine |
+| Theme | Exists | `Ui::theme`, asked again on every rebuild. An application follows the light or dark mode of the system with `UiCx::system_theme` and `PlatformEvent::SystemThemeChanged`, since macon-ui `ad037f3` |
 | Runtime behaviour | Done | `Application::title`, a title that follows the state. `Application::shortcut`, with `KeyChord` (shortcuts.rs:202) before the widgets see the key, in `Ui::on_key` (app.rs:1746). `Application::on_start`, at the first `Resized` (app.rs:1646). `Application::on_close`, where `Handled` keeps the window open (app.rs:1674) |
 | Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1228), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |
 | Several screens | Done | `screen(key, content)`: `Element::stack` around `content.fill().with_key(key)`, filled. A key on the root is ignored (runtime.rs:4, :1503), so two screens of one shape would share the focus and the scroll position. A router with history and `Element::map` are not part of P2 |

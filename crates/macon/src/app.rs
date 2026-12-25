@@ -19,6 +19,13 @@
 //! maximizes the window with [`UiCx::window_command`]. Its close button sends the message that it gave to
 //! [`Application::on_close`], because [`UiCx::exit`] does not ask. The example `header` shows a complete one.
 //!
+//! An application that follows the light or dark mode of the system keeps what [`UiCx::system_theme`] returns in its state,
+//! and [`Ui::theme`] answers with it. Read it in [`Ui::on_platform_event`] at [`PlatformEvent::Resized`], which comes before
+//! the first view, and at [`PlatformEvent::SystemThemeChanged`], and then call [`UiCx::request_redraw`]. The message of
+//! [`Application::on_start`] can read it too. `None` means that the system does not say, as always on Linux: choose a
+//! theme then. The example `window` does this, with an icon and a smallest size for its window. Not checked on a real
+//! window.
+//!
 //! An application that shows pictures creates a texture from a [`DecodedImage`] with [`UiCx::create_texture`], keeps its
 //! [`TextureHandle`] and shows it with [`Image`](crate::widgets::Image). It destroys the texture itself. A texture call
 //! that fails returns an [`EngineError`]. The example `settings` shows a complete one.
@@ -105,6 +112,13 @@ pub use macon_ui::engine::platform::WindowCommand;
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowFrame;
 
+/// **Experimental.** The light or dark mode of the system: what [`UiCx::system_theme`] returns and
+/// [`PlatformEvent::SystemThemeChanged`] holds. It is `non_exhaustive`, so a `match` needs an arm for other modes. Not to
+/// be confused with [`ThemeMode`](crate::theme::ThemeMode), the mode of a [`Theme`](crate::theme::Theme).
+// An application compares it and keeps it in its state. Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::platform::SystemTheme;
+
 // What such a title bar finds in `CanvasEvent::PointerButton`, and has to compare: `WindowCommand::Drag` works only while
 // the primary button is held. Defined by the engine, reached through macon-ui.
 #[doc(inline)]
@@ -146,7 +160,8 @@ pub use macon_ui::engine::Error as EngineError;
 ///
 /// # Errors
 ///
-/// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font.
+/// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font, or with
+/// a minimum size or an icon in `config` that cannot be used.
 pub fn run<A: Ui + 'static>(config: WindowConfig, app: A) -> Result<(), Error>
 where
     A::Msg: Clone + 'static,

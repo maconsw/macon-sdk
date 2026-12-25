@@ -108,7 +108,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 | Engine type | Exposed as | Why |
 |---|---|---|
-| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title, a size and a frame instead |
+| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title, a size, a smallest size, a frame, an icon and whether the size can change instead |
 | `geometry::Size` | `macon::layout::Size` | Window size, `min_size` and `max_size` of an element |
 | `input::Key`, `input::NamedKey`, `input::Modifiers` | `macon::app`, same names | What `KeyPress` holds, the argument of `Ui::on_key` |
 | `platform::PlatformEvent` | `macon::app::PlatformEvent` | Argument of `Ui::on_platform_event` |
@@ -118,8 +118,9 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `input::CursorIcon` | `macon::widgets::CursorIcon` | Argument of `Element::cursor_icon` and `Canvas::cursor` |
 | `platform::WindowFrame` | `macon::app::WindowFrame` | Argument of `Application::frame` and `WindowConfig::with_frame`, for a title bar that the application draws |
 | `platform::WindowCommand` | `macon::app::WindowCommand` | Argument of `UiCx::window_command`, for the same title bar |
+| `platform::SystemTheme` | `macon::app::SystemTheme`, experimental | What `UiCx::system_theme` returns and `PlatformEvent::SystemThemeChanged` holds; the application compares it and keeps it in its state |
 | `input::PointerButton`, `input::ButtonState` | `macon::app`, same names | What `CanvasEvent::PointerButton` holds; the title bar tells a drag from a right click by them |
-| `graphics::image::DecodedImage` | `macon::app::DecodedImage` | Argument of `UiCx::create_texture` and `UiCx::update_texture` |
+| `graphics::image::DecodedImage` | `macon::app::DecodedImage` | Argument of `UiCx::create_texture` and `UiCx::update_texture`, and of `Application::icon` |
 | `graphics::image::decode_png`, `graphics::image::DecodeLimits` | `macon::app`, same names | Make a `DecodedImage` from a PNG file; an application would need a decoder of its own without them |
 | `graphics::texture::TextureHandle` | `macon::app::TextureHandle` | What `UiCx::create_texture` returns, the application keeps and `ImageSource::new` takes |
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |

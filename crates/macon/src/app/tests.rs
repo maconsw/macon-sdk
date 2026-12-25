@@ -13,9 +13,12 @@ use macon_ui::components::Element;
 use macon_ui::engine::clipboard::{ClipboardError, MAX_CLIPBOARD_TEXT_BYTES};
 use macon_ui::engine::display_list::DisplayList;
 use macon_ui::engine::geometry::{Point, Rect, Size};
+use macon_ui::engine::graphics::image::DecodedImage;
 use macon_ui::engine::headless::{HeadlessConfig, HeadlessRunner, InputScript, TimeMode};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButton, ScrollDelta};
-use macon_ui::engine::platform::{App, Context, PlatformEvent, WindowConfig, WindowFrame};
+use macon_ui::engine::platform::{
+    App, Context, PlatformEvent, SystemTheme, WindowConfig, WindowFrame,
+};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::id::WidgetId;
 use macon_ui::layouts::LayoutError;
@@ -48,6 +51,9 @@ mod settings_example;
 #[allow(dead_code)]
 #[path = "../../examples/todo.rs"]
 mod todo_example;
+#[allow(dead_code)]
+#[path = "../../examples/window.rs"]
+mod window_example;
 #[allow(dead_code)]
 #[path = "../../examples/workspace.rs"]
 mod workspace_example;
@@ -321,6 +327,52 @@ fn frame_sets_who_draws_the_title_bar_and_nothing_else() {
     assert_eq!(custom, plain.clone().with_frame(WindowFrame::Custom));
     let twice = form().frame(WindowFrame::Custom).frame(WindowFrame::System);
     assert_eq!(parts(twice).0, plain, "the last call does not win");
+}
+
+fn square(edge: u32) -> DecodedImage {
+    let pixels = [11, 110, 79, 255].repeat((edge * edge) as usize);
+    DecodedImage::from_rgba8(edge, edge, pixels).expect("a valid picture")
+}
+
+#[test]
+fn each_window_option_sets_its_value_and_nothing_else() {
+    let config = |application| parts::<Form>(application).0;
+    let plain = config(form());
+    assert_eq!(plain.min_size, None, "not the default");
+    assert!(plain.resizable, "not the default");
+    assert_eq!(plain.icon, None, "not the default");
+
+    let small = Size::new(320.0, 200.0);
+    let limited = plain.clone().with_min_size(small);
+    assert_eq!(config(form().min_size(320.0, 200.0)), limited);
+    let twice = form().min_size(1.0, 2.0).min_size(320.0, 200.0);
+    assert_eq!(config(twice), limited, "the last call does not win");
+
+    let fixed = plain.clone().with_resizable(false);
+    assert_eq!(config(form().resizable(false)), fixed);
+    let twice = form().resizable(false).resizable(true);
+    assert_eq!(config(twice), plain, "the last call does not win");
+
+    let marked = plain.clone().with_icon(square(32));
+    assert_eq!(config(form().icon(square(32))), marked);
+    let twice = form().icon(square(16)).icon(square(32));
+    assert_eq!(config(twice), marked, "the last call does not win");
+}
+
+/// The engine refuses these before it creates its event loop, which would panic here, outside the main thread.
+#[test]
+fn window_options_that_cannot_be_used_are_errors_of_run() {
+    let refused = |application: Application<Form>| {
+        let result = application.run();
+        assert!(
+            matches!(result, Err(Error::Platform(engine::Error::InvalidSize(_)))),
+            "{result:?}"
+        );
+    };
+    refused(form().min_size(-1.0, 200.0));
+    refused(form().min_size(320.0, f32::NAN));
+    refused(form().icon(square(15)));
+    refused(form().icon(square(257)));
 }
 
 // --- The contract of `Ui` -----------------------------------------------------------------------------------------
@@ -1759,6 +1811,79 @@ fn both_ways_to_close_the_header_example_ask_about_changes() {
         click(&mut stage, &["content", "discard"]);
         assert!(stage.window.host.exited(), "{way}: not discarded");
     }
+}
+
+fn window_example() -> Application<window_example::Window> {
+    window_example::application().expect("a valid icon")
+}
+
+#[test]
+fn the_window_example_opens_with_a_minimum_and_an_icon() {
+    let (config, _) = parts(window_example());
+    assert_eq!(config.min_size, Some(Size::new(320.0, 200.0)));
+    let icon = config.icon.expect("an icon");
+    assert_eq!((icon.width(), icon.height()), (64, 64));
+    let pixel = |x: usize, y: usize| &icon.rgba()[(y * 64 + x) * 4..][..4];
+    assert_eq!(pixel(0, 0), [0; 4], "the corner is not transparent");
+    assert_eq!(pixel(32, 32), [11, 110, 79, 255]);
+}
+
+/// The first view already has the theme of the system, and a change paints the same as a start in that mode.
+#[test]
+fn the_window_example_follows_the_theme_of_the_system() {
+    let start = |system| {
+        let mut stage = Stage::of(window_example());
+        stage.window.host.set_system_theme(system);
+        stage.deliver(resized(WINDOW));
+        stage.deliver(PlatformEvent::RedrawRequested);
+        stage
+    };
+    let shown = |stage: &Stage<Runner<window_example::Window>>| {
+        let theme = stage.driver.ui.app().theme();
+        (theme, stage.painted.clone().expect("a frame"))
+    };
+    let light = shown(&start(Some(SystemTheme::Light)));
+    let dark = shown(&start(Some(SystemTheme::Dark)));
+    assert_eq!(light.0, Theme::light());
+    assert_eq!(dark.0, Theme::dark());
+    assert_ne!(light.1, dark.1, "the first frame ignores the theme");
+
+    let mut stage = start(None);
+    assert_eq!(shown(&stage).0, Theme::light(), "no answer is not dark");
+    for (theme, expected) in [
+        (SystemTheme::Dark, &dark),
+        (SystemTheme::Light, &light),
+        (SystemTheme::Dark, &dark),
+    ] {
+        stage.send(PlatformEvent::SystemThemeChanged { theme });
+        assert!(shown(&stage) == *expected, "after a change to {theme:?}");
+    }
+}
+
+/// Keeps what `UiCx::system_theme` said in the start message.
+#[derive(Default)]
+struct AsksAtStart(Option<SystemTheme>);
+
+impl Ui for AsksAtStart {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn on_message(&mut self, (): (), cx: &mut UiCx<'_>) {
+        self.0 = cx.system_theme();
+    }
+
+    fn view(&self) -> Element<()> {
+        Element::label("theme")
+    }
+}
+
+#[test]
+fn the_start_message_can_read_the_theme_of_the_system() {
+    let mut stage = Stage::of(Application::new("Asks", AsksAtStart::default()).on_start(()));
+    stage.window.host.set_system_theme(Some(SystemTheme::Dark));
+    stage.open();
+    assert_eq!(stage.state().0, Some(SystemTheme::Dark));
 }
 
 #[test]

@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `d9b5aa39915ff08b05eeb47f15b0796508473183`, macon-engine
-`22be48ba5928c17d74102eece00a1a1611d1ade3`.
+Upstream: macon-ui `ad037f3236c17a9c6359b9432158a3fd895bd7c9`, macon-engine
+`95481b9b907fcef935f62d4dce65149d1da1c1ff`.
 
 ### Changed by the upstream pins
 
@@ -152,6 +152,12 @@ No name of the SDK changed. What an application can see (the one SDK code change
   exception to the rule above about the centre of each pixel.
 - When the window surface gives no image, or a frame fails before it is presented, several times in a row, the first
   retry is still immediate and the later ones are spaced from 8 up to 128 ms. Not reproduced on a real window.
+- `macon::app::WindowConfig` has the new fields `min_size`, `resizable` and `icon`. Their defaults keep the window as it
+  was. A minimum that is negative or not finite, and an icon that is not a square of 16 to 256 pixels, are errors of
+  `run`, before the window opens.
+- `PlatformEvent::SystemThemeChanged` is a new variant, sent to `Ui::on_platform_event` when the user changes the light or
+  dark mode of the system, and `UiCx::system_theme` reads the mode, also at the start. macon-ui does not change
+  `Ui::theme` by it. Not checked on a real window.
 
 ### Changed
 
@@ -197,6 +203,15 @@ No name of the SDK changed. What an application can see (the one SDK code change
   for example from a value that is not a number, is an `EngineError`; the painter leaves it out and draws the rest. The
   edges of a path are jagged, because the SDK has no name yet to change `WindowConfig::msaa`.
 - Example `chart`: a line chart with an icon. Not checked on a real window.
+- Options for the window, experimental: `Application::min_size(width, height)` for the smallest size that the user can
+  drag to, `Application::resizable(false)` for a window of a fixed size, and `Application::icon(DecodedImage)`. Without
+  them nothing changes. A minimum or an icon that cannot be used is `Error::Platform` with `EngineError::InvalidSize`,
+  before the window opens. The icon does nothing on macOS and Wayland.
+- `macon::app::SystemTheme`, experimental and not in the prelude: the light or dark mode of the system, which
+  `UiCx::system_theme` returns, from the first event on, and `PlatformEvent::SystemThemeChanged` holds. The application
+  keeps it in its state and answers `Ui::theme` with it; nothing follows the system without that. Linux never tells it.
+- Example `window`: an icon, a smallest size and the theme of the system. Neither the options nor the theme were checked
+  on a real window.
 - `macon::app::EngineError`, experimental and not in the prelude: the name of the error that the texture calls of `UiCx`
   and `decode_png` return and that `Error::Platform` holds, so that an application can tell their failures apart.
 - Names for docks, experimental, in `macon::widgets`: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`,

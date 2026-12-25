@@ -6,6 +6,7 @@ use std::io::{self, Write};
 use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
 use macon_ui::components::Element;
 use macon_ui::engine::geometry::Size;
+use macon_ui::engine::graphics::image::DecodedImage;
 use macon_ui::engine::input::Key;
 use macon_ui::engine::platform::{self, Context, PlatformEvent, WindowConfig, WindowFrame};
 use macon_ui::engine::{self, FrameOutcome};
@@ -98,6 +99,58 @@ where
     /// The size of the content of the window when it opens, in logical pixels.
     pub fn size(mut self, width: f32, height: f32) -> Self {
         self.window.size = Size::new(width, height);
+        self
+    }
+
+    /// **Experimental.** The smallest size of the content of the window that the user can drag to, in logical pixels.
+    /// There is none by default.
+    ///
+    /// A side of 0 has no limit. A window whose [`size`](Self::size) is smaller opens at the minimum. A side that is
+    /// negative or not a finite number is an error of [`run`](Self::run).
+    ///
+    /// This limits the user, it is no promise: the view can still get less room, for example from a tiling window manager
+    /// on Linux.
+    pub fn min_size(mut self, width: f32, height: f32) -> Self {
+        self.window.min_size = Some(Size::new(width, height));
+        self
+    }
+
+    /// **Experimental.** Whether the user can change the size of the window, which is the default.
+    ///
+    /// With `false` the window cannot be maximized either: its button is off, and
+    /// [`WindowCommand::Maximize`](super::WindowCommand::Maximize) does nothing. The size can still change when the window
+    /// moves to a screen with another scale. On Linux, the window manager Xfwm4 lets the user change the size of a window
+    /// with the title bar of the system anyway.
+    pub fn resizable(mut self, resizable: bool) -> Self {
+        self.window.resizable = resizable;
+        self
+    }
+
+    /// **Experimental.** The icon of the window. Without it the system chooses one.
+    ///
+    /// The picture has to be a square of 16 to 256 pixels; another one is an error of [`run`](Self::run). The system
+    /// scales it for every place, so a large one is sharper. [`decode_png`](super::decode_png) reads it from a PNG file:
+    ///
+    /// ```no_run
+    /// use macon::app::{DecodeLimits, decode_png};
+    /// use macon::prelude::*;
+    ///
+    /// # struct Editor;
+    /// # impl Ui for Editor {
+    /// #     type Msg = ();
+    /// #     fn update(&mut self, (): ()) {}
+    /// #     fn view(&self) -> Element<()> { label("") }
+    /// # }
+    /// fn open(png: &[u8]) -> Result<(), macon::Error> {
+    ///     let icon = decode_png(png, &DecodeLimits::default()).map_err(macon::Error::Platform)?;
+    ///     Application::new("Editor", Editor).icon(icon).run()
+    /// }
+    /// ```
+    ///
+    /// Windows shows it in the title bar, the task bar and Alt+Tab, and Linux with X11 where the window manager does.
+    /// macOS takes the icon from the application bundle and Wayland from the `.desktop` file, so it does nothing there.
+    pub fn icon(mut self, icon: DecodedImage) -> Self {
+        self.window.icon = Some(icon);
         self
     }
 
@@ -262,7 +315,8 @@ where
     ///
     /// # Errors
     ///
-    /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font.
+    /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font. A
+    /// [`min_size`](Self::min_size) or an [`icon`](Self::icon) that cannot be used is one too, before the window opens.
     /// [`Error::Shortcut`] and [`Error::PlainShortcut`] for a mistake in a [`shortcut`](Self::shortcut), before the
     /// window opens.
     pub fn run(self) -> Result<(), Error> {
