@@ -5,8 +5,8 @@ Each release lists the macon-ui and macon-engine commits it was built against; t
 
 ## Unreleased (0.1.0-alpha.3, Application SDK)
 
-Upstream: macon-ui `fc06f2e50304c4279ae5e28287f7fa42a73557e7`, macon-engine
-`89e66cf16485ef0db2d5cb61a1557bc99f7b8e02`.
+Upstream: macon-ui `d9b5aa39915ff08b05eeb47f15b0796508473183`, macon-engine
+`22be48ba5928c17d74102eece00a1a1611d1ade3`.
 
 ### Changed by the upstream pins
 
@@ -135,9 +135,15 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - On Windows, the first finger on a touch screen, or the tip of a pen, now acts as the pointer and the primary button;
   before, touch and pen were dropped. Other fingers are ignored, a swipe does not scroll, and a touch that Windows
   cancels as a palm can arrive as a click. Not tried on a touch screen or with a pen.
-- **Known issue** ([macon-ui#136](https://github.com/maconsw/macon-ui/issues/136)): on Windows, a cancelled touch (focus
-  lost, Alt+Space, the window menu) can still click the pressed button or drop a dragged tab. The fix in macon-ui is
-  newer than the commit pinned here.
+- A touch that the system cancels (on Windows: focus lost, Alt+Space, the window menu) no longer clicks the pressed widget
+  or drops a dragged tab ([macon-ui#136](https://github.com/maconsw/macon-ui/issues/136)). The rule behind it holds for
+  the mouse too: a release of the primary button after `PlatformEvent::PointerLeft`, with no `PointerMoved` in between,
+  cancels the press. **A `Canvas` that holds the pointer then gets `CanvasEvent::CaptureLost` instead of the release**, and a
+  slider or splitter keeps the last value it sent. Tested with simulated events only.
+- A touch goes on when the mouse leaves the window while the finger is down. Not tried on a touch screen.
+- `PlatformEvent::SafeAreaChanged` is a new variant, sent to `Ui::on_platform_event` on Android and iOS only: how much of
+  each edge the system covers. Nothing insets the layout by it, and it requests no frame by itself. The engine also
+  loads the system fonts there. The SDK is not tested on phones.
 - In multi-line Arabic or Hebrew text without a `max_width`, a short line is now aligned to the right edge of the text box
   instead of the left, and the caret, the selection and the drawing follow. Measured sizes and left-to-right text do not
   change.

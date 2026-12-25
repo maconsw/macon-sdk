@@ -137,7 +137,7 @@ More engine types are reachable through signatures without being re-exported: fo
 of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the style of a text
 in a `Canvas` (`text::TextStyle`), a finished path (`graphics::path::Path`), the arguments of
 `Element::font_weight` and `Element::font_style` (`text::FontWeight`, `text::FontStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
-physical keys, the outcome of a frame).
+physical keys, the outcome of a frame, the safe area of a phone as `geometry::EdgeInsets`).
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
 `dump_display_list` reads. The rest of `macon_ui::testing` is not exported: golden files, audits of sizes and contrast, and
