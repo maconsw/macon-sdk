@@ -8,6 +8,9 @@ rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
 publish.workspace = true
+readme = "../../README.md"
+keywords = ["gui", "ui", "desktop", "native", "gpu"]
+categories = ["gui"]
 
 [lib]
 # Application code still writes `use macon::prelude::*;`.
