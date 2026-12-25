@@ -4,9 +4,13 @@ name = "macon-sdk"
 description = "Official SDK for building native applications with Macon"
 version.workspace = true
 edition.workspace = true
+rust-version.workspace = true
 repository.workspace = true
 license.workspace = true
 publish.workspace = true
+readme = "../../README.md"
+keywords = ["gui", "ui", "desktop", "native", "gpu"]
+categories = ["gui"]
 
 [lib]
 # Application code still writes `use macon::prelude::*;`.

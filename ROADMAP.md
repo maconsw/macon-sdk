@@ -10,7 +10,7 @@ playground, and closing the engine source.
 | P2 Application SDK | 0.1.0-alpha.3 | Done, not released: `Application`, `screen`, the examples, the clipboard in text fields and for application code, window options and the theme of the system ([plan](docs/P2-DESIGN.md)) |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Started: the native gallery depends on a pinned commit of the SDK |
 | P4 Advanced API | | Started ([what is done](#p4-advanced-api)) |
-| P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
+| P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Started: the version, the changelog and the package data are ready. The tag and the release wait for the project owner |
 | P6 Engine Isolation | | Not started |
 
 1.0.0 is the first stable release. Every release records the macon-ui and macon-engine commits it works with.
@@ -108,7 +108,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [x] Hello World, Counter, Form, Screens, Header, Settings, Meter, Files, Workspace, Todo and Window examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [x] Native gallery on the SDK (P3; the rest of the milestone is open)
-- [ ] First SDK alpha release
+- [ ] First SDK release, 0.1.0-beta.1. The alphas in the table above were steps of the work and were never released
 
 ## Open decisions
 

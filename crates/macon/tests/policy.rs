@@ -67,6 +67,19 @@ fn the_allocation_counter_uses_the_pin_of_the_workspace() {
     assert_eq!(pin("tools/allocations/Cargo.toml"), workspace);
 }
 
+/// Only the pinned toolchain is tested, so it is also the oldest one that the package accepts.
+#[test]
+fn the_minimum_rust_version_is_the_pinned_toolchain() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let toolchain = read(&root.join("rust-toolchain.toml"));
+    let channel = toolchain
+        .lines()
+        .find_map(|line| line.strip_prefix("channel = "))
+        .expect("no channel in rust-toolchain.toml");
+    // The version that Cargo read from the manifest of this package, so a missing `rust-version` is empty here.
+    assert_eq!(env!("CARGO_PKG_RUST_VERSION"), channel.trim_matches('"'));
+}
+
 /// The lints of the workspace do not reach a package outside it, so it repeats this one.
 #[test]
 fn no_package_may_contain_unsafe_code() {

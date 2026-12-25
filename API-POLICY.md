@@ -5,11 +5,14 @@
 | Tier | What is in it | Promise |
 |---|---|---|
 | Stable | Nothing yet; starts with 1.0.0 | No breaking change within a major version |
-| Preview | Everything in `macon::prelude`, from 0.1.0-beta.1 | Breaking changes only in a minor release, with a deprecation first when one is possible |
-| Experimental | Every public item during the 0.1.0 alphas, and anything documented as experimental later | May change in any release; every change is in the changelog |
+| Preview | Everything in `macon::prelude`, and `macon::Error`, from 0.1.0-beta.1, except what their documentation calls experimental | Breaking changes only in a minor release, with a deprecation first when one is possible |
+| Experimental | Every other public item: the names outside the prelude, and methods and fields documented as experimental, such as `Application::msaa` | May change in any release; every change is in the changelog |
 
-An item is never more stable than the upstream item it re-exports. macon-ui documents its whole API as
-experimental today, so no SDK item can be anything else yet.
+The tiers are promises about releases of the SDK, not about upstream. macon-ui documents its whole API as
+experimental, but the SDK pins its commit, so an incompatible upstream change reaches a Preview name only when the SDK
+moves the pin, and then under the Preview rules. If upstream removes an item, a deprecation may not be possible; the
+changelog says so. Until 0.1.0, each beta counts as a minor release here. A Preview item that takes or returns an
+experimental type does not make that type Preview.
 
 Items marked `#[doc(hidden)]`, the contents of `tests/`, the exact pixels an application draws, and the form of the text
 that `macon::testing::dump_display_list` returns are not API.
@@ -44,7 +47,9 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 4. **Through public upstream paths only**, and macon-engine only through macon-ui (`macon_ui::engine`). The SDK
    has no direct dependency on macon-engine.
 5. **A small prelude.** It holds what almost every application needs; the rest stays in its module. Adding a name
-   is compatible, removing one is not.
+   is compatible, removing one is not. The prelude was reviewed for 0.1.0-beta.1 and did not change: each name is the
+   contract, a way to run it, a constructor, or an argument of the common builders. `UiCx` stays in `macon::app`,
+   because an application whose messages only change its state does not need it.
 6. **Engine types are listed.** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#engine-types-in-the-public-api)
    names every engine type the SDK exposes; adding one needs a reason there.
 
@@ -187,8 +192,9 @@ To move the pin, in a pull request of its own:
 
 | SDK | macon-ui | macon-engine | Rust |
 |---|---|---|---|
-| 0.1.0-alpha.1 (unreleased) | 0.0.1 at `1124a1153518334065f688e3dd2ac5797928704f` | 0.1.0-alpha.1 at `b77f1d0e69329029afcd4a032f868d235b50ba9b` | 1.96.0 |
-| 0.1.0-alpha.3 (unreleased) | 0.0.1 at `ad037f3236c17a9c6359b9432158a3fd895bd7c9` | 0.1.0-beta.1 at `95481b9b907fcef935f62d4dce65149d1da1c1ff` | 1.96.0 |
+| 0.1.0-beta.1 (not released yet) | 0.0.1 at `ad037f3236c17a9c6359b9432158a3fd895bd7c9` | 0.1.0-beta.1 at `95481b9b907fcef935f62d4dce65149d1da1c1ff` | 1.96.0 |
 
-The Rust column is the toolchain in `rust-toolchain.toml`, the only one tested. A minimum supported version is not
-defined yet.
+The Rust column is the minimum supported version, `rust-version` in `Cargo.toml`. It is the toolchain of
+`rust-toolchain.toml`, the only one that is tested, and `tests/policy.rs` checks that the two are the same. Cargo refuses
+to build the SDK with an older one. A newer one probably works. The minimum moves with the toolchain, and the changelog
+says so.

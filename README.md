@@ -6,7 +6,8 @@ The SDK is the single entry point for application developers. It sits on top of
 [macon-ui](https://github.com/maconsw/macon-ui) (widgets, layout, themes, interaction), which sits on top of
 [macon-engine](https://github.com/maconsw/macon-engine) (GPU rendering, platform, runtime).
 
-**Status: pre-release.** The API is experimental and nothing is published on crates.io yet. The SDK offers a curated
+**Status: pre-release.** The names in `macon::prelude` and `macon::Error` are in the Preview tier, all others are
+experimental (see API-POLICY.md), and nothing is published on crates.io yet. The SDK offers a curated
 prelude, the first part of the fluent API (constructors, text roles, button tones and layout helpers) and the first part
 of the application facade (window, title, shortcuts, start and close, error reports, several screens, the theme of the
 system, and copy, cut and paste in text fields). The window options and the theme of the system have not been checked on a
@@ -15,7 +16,7 @@ real window. The clipboard has been tested without a window only, not with the c
 
 ## Requirements
 
-- Rust 1.96.0, the only version that is tested, with edition 2024.
+- Rust 1.96.0 or newer, with edition 2024. Only 1.96.0 is tested, and Cargo refuses an older one.
 - A GPU driver for Vulkan, DirectX 12 or Metal, or a software adapter, and fonts of the system. For Linux without a GPU,
   [the guide](docs/GUIDE.md#before-you-start) lists the packages that CI installs.
 
