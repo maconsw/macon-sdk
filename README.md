@@ -15,7 +15,7 @@ real window. The clipboard has been tested without a window only, not with the c
 
 ## Requirements
 
-- Rust 1.96.0, the only version that is tested, with edition 2024.
+- Rust 1.96.0 or newer, with edition 2024. Only 1.96.0 is tested, and Cargo refuses an older one.
 - A GPU driver for Vulkan, DirectX 12 or Metal, or a software adapter, and fonts of the system. For Linux without a GPU,
   [the guide](docs/GUIDE.md#before-you-start) lists the packages that CI installs.
 

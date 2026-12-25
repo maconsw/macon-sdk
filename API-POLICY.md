@@ -189,5 +189,7 @@ To move the pin, in a pull request of its own:
 |---|---|---|---|
 | 0.1.0-beta.1 (not released yet) | 0.0.1 at `ad037f3236c17a9c6359b9432158a3fd895bd7c9` | 0.1.0-beta.1 at `95481b9b907fcef935f62d4dce65149d1da1c1ff` | 1.96.0 |
 
-The Rust column is the toolchain in `rust-toolchain.toml`, the only one tested. A minimum supported version is not
-defined yet.
+The Rust column is the minimum supported version, `rust-version` in `Cargo.toml`. It is the toolchain of
+`rust-toolchain.toml`, the only one that is tested, and `tests/policy.rs` checks that the two are the same. Cargo refuses
+to build the SDK with an older one. A newer one probably works. The minimum moves with the toolchain, and the changelog
+says so.
