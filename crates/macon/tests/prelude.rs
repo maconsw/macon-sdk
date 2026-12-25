@@ -172,6 +172,7 @@ fn window_table_and_split_names_are_the_upstream_items() {
 
     let _: fn(app::WindowCommand) -> engine::platform::WindowCommand = |x| x;
     let _: fn(app::WindowFrame) -> engine::platform::WindowFrame = |x| x;
+    let _: fn(app::Msaa) -> engine::graphics::msaa::Msaa = |x| x;
     let _: fn(app::SystemTheme) -> engine::platform::SystemTheme = |x| x;
     let _: fn(app::PointerButton) -> engine::input::PointerButton = |x| x;
     let _: fn(app::ButtonState) -> engine::input::ButtonState = |x| x;

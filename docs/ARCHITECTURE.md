@@ -108,7 +108,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 | Engine type | Exposed as | Why |
 |---|---|---|
-| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title, a size, a smallest size, a frame, an icon and whether the size can change instead |
+| `platform::WindowConfig` | `macon::app::WindowConfig` | Argument of `run`. `Application` takes a title, a size, a smallest size, a frame, an icon, a sample count and whether the size can change instead |
 | `geometry::Size` | `macon::layout::Size` | Window size, `min_size` and `max_size` of an element |
 | `input::Key`, `input::NamedKey`, `input::Modifiers` | `macon::app`, same names | What `KeyPress` holds, the argument of `Ui::on_key` |
 | `platform::PlatformEvent` | `macon::app::PlatformEvent` | Argument of `Ui::on_platform_event` |
@@ -118,6 +118,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `input::CursorIcon` | `macon::widgets::CursorIcon` | Argument of `Element::cursor_icon` and `Canvas::cursor` |
 | `platform::WindowFrame` | `macon::app::WindowFrame` | Argument of `Application::frame` and `WindowConfig::with_frame`, for a title bar that the application draws |
 | `platform::WindowCommand` | `macon::app::WindowCommand` | Argument of `UiCx::window_command`, for the same title bar |
+| `graphics::msaa::Msaa` | `macon::app::Msaa`, experimental | Argument of `Application::msaa` and `WindowConfig::with_msaa`. Without it the edges of paths in a `Canvas` are jagged |
 | `platform::SystemTheme` | `macon::app::SystemTheme`, experimental | What `UiCx::system_theme` returns and `PlatformEvent::SystemThemeChanged` holds; the application compares it and keeps it in its state |
 | `input::PointerButton`, `input::ButtonState` | `macon::app`, same names | What `CanvasEvent::PointerButton` holds; the title bar tells a drag from a right click by them |
 | `graphics::image::DecodedImage` | `macon::app::DecodedImage` | Argument of `UiCx::create_texture` and `UiCx::update_texture`, and of `Application::icon` |
@@ -135,8 +136,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `Error` | `macon::app::EngineError`, experimental. Also the content of `macon::Error::Platform` | What the texture calls of `UiCx` and `decode_png` return, so an application can tell their failures apart; and the cause when an application cannot start, or the GPU fails |
 
 More engine types are reachable through signatures without being re-exported: font families in the fields
-of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the style of a text
-in a `Canvas` (`text::TextStyle`), a finished path (`graphics::path::Path`), the arguments of
+of `Theme`, the style of a text in a `Canvas` (`text::TextStyle`), a finished path (`graphics::path::Path`), the arguments of
 `Element::font_weight` and `Element::font_style` (`text::FontWeight`, `text::FontStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
 physical keys, the outcome of a frame, the safe area of a phone as `geometry::EdgeInsets`).
 
@@ -158,7 +158,6 @@ on purpose:
 |---|---|
 | `graphics::path::Path` | A painter hands the result of `PathBuilder::finish` straight to `PathPrimitive`, and a function of the application can return the `PathPrimitive`. Only an application that keeps a path in its state needs the name |
 | `LineJoin`, `LineCap` | A line chart is readable with the defaults, pointed joins and flat ends. An icon with round ends can be filled instead |
-| `Msaa`: smooth edges of paths | A setting of the window, not of a painter, and it costs memory of the GPU for the whole window. Without it, the edges of a path are jagged. `Application` would need an option for it as well |
 | Gradients and shadows (`Paint`, `BoxShadow`) | The theme has no values for them, so each would be a look of its own |
 | `ClipGroup` | macon-ui already cuts a canvas off at its edge. A second area inside needs `ClipShape` and an error to handle as well |
 | `ImagePrimitive` | `Element::image` draws pictures, and a `stack` puts a canvas over one |
@@ -179,3 +178,9 @@ it: a painter that calls `unwrap` still panics. The other ways were:
 
 A path that was built can still be missing: the renderer leaves out one that it cannot draw, for example when it is too
 large at the scale of the window, and counts it in the engine's `Diagnostics`, which the SDK does not show.
+
+**Smooth edges are an option of the window**, `Application::msaa`, because the engine sets the samples when it creates the
+window. It is off by default: it costs `width x height x 4 samples x bytes of a pixel` of GPU memory, in physical pixels
+(31.6 MiB at 1920 x 1080 and 56.3 MiB at 2560 x 1440 with 4 bytes, twice that with 8). `Msaa::Auto` pays only in passes that
+draw a path. macon-ui draws a canvas in the pass of the window, so one path anywhere costs the size of the window.
+The numbers are from the documentation of the engine and were not measured here.

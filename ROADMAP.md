@@ -81,7 +81,8 @@ macon-ui or macon-engine.
 - [x] Custom themes, the colours: an application sets the fields of `Theme::colors` and checks their contrast. The fonts of a
   theme have no names yet.
 - [x] Drawing in a `Canvas`: rectangles, lines, paths and text, and the size of a text. The examples `meter` and `chart` use
-  them. Smooth edges of paths and the rest are [left out for now](docs/ARCHITECTURE.md#what-a-canvas-can-draw).
+  them. `Application::msaa` makes the edges of paths smooth; nobody has checked it in a real window yet. The rest is
+  [left out for now](docs/ARCHITECTURE.md#what-a-canvas-can-draw).
 
 ## P5 SDK Distribution
 

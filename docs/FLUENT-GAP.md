@@ -167,7 +167,7 @@ The plan for P2 is in [P2-DESIGN.md](P2-DESIGN.md).
 | `update()` | Exists | `Ui::update` |
 | `view()` | Exists | `Ui::view` |
 | Simpler start-up | Done | `Application::new(title, state).size(w, h).run()`: `UiApp::new` (app.rs:1012) with `engine::platform::run` (engine:platform/mod.rs:323) |
-| Window options | Done | `Application::size`, `min_size`, `resizable`, `icon` and `frame` set the fields of `WindowConfig`, which came with macon-engine `95481b9`. The sample count `msaa` has no option. A maximum size, a position and a maximised start do not exist in the engine |
+| Window options | Done | `Application::size`, `min_size`, `resizable`, `icon`, `msaa` and `frame` set the fields of `WindowConfig`, which came with macon-engine `95481b9`. A maximum size, a position and a maximised start do not exist in the engine |
 | Theme | Exists | `Ui::theme`, asked again on every rebuild. An application follows the light or dark mode of the system with `UiCx::system_theme` and `PlatformEvent::SystemThemeChanged`, since macon-ui `ad037f3` |
 | Runtime behaviour | Done | `Application::title`, a title that follows the state. `Application::shortcut`, with `KeyChord` (shortcuts.rs:202) before the widgets see the key, in `Ui::on_key` (app.rs:1746). `Application::on_start`, at the first `Resized` (app.rs:1646). `Application::on_close`, where `Handled` keeps the window open (app.rs:1674) |
 | Errors | Done | `macon::Error`. A rejected tree (for example a duplicate key) is kept in `UiApp::last_error` (app.rs:1228), which nobody read; `Application` reports it, see `Application::on_error`. `run` still does not |

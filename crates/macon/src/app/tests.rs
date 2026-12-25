@@ -14,6 +14,7 @@ use macon_ui::engine::clipboard::{ClipboardError, MAX_CLIPBOARD_TEXT_BYTES};
 use macon_ui::engine::display_list::DisplayList;
 use macon_ui::engine::geometry::{Point, Rect, Size};
 use macon_ui::engine::graphics::image::DecodedImage;
+use macon_ui::engine::graphics::msaa::Msaa;
 use macon_ui::engine::headless::{HeadlessConfig, HeadlessRunner, InputScript, TimeMode};
 use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButton, ScrollDelta};
 use macon_ui::engine::platform::{
@@ -341,6 +342,7 @@ fn each_window_option_sets_its_value_and_nothing_else() {
     assert_eq!(plain.min_size, None, "not the default");
     assert!(plain.resizable, "not the default");
     assert_eq!(plain.icon, None, "not the default");
+    assert_eq!(plain.msaa, Msaa::Off, "not the default");
 
     let small = Size::new(320.0, 200.0);
     let limited = plain.clone().with_min_size(small);
@@ -357,6 +359,13 @@ fn each_window_option_sets_its_value_and_nothing_else() {
     assert_eq!(config(form().icon(square(32))), marked);
     let twice = form().icon(square(16)).icon(square(32));
     assert_eq!(config(twice), marked, "the last call does not win");
+
+    for msaa in [Msaa::Auto, Msaa::X4] {
+        let smooth = plain.clone().with_msaa(msaa);
+        assert_eq!(config(form().msaa(msaa)), smooth);
+        let twice = form().msaa(msaa).msaa(Msaa::Off);
+        assert_eq!(config(twice), plain, "the last call does not win");
+    }
 }
 
 /// The engine refuses these before it creates its event loop, which would panic here, outside the main thread.

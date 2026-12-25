@@ -29,7 +29,7 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Minimizing the window keeps the focus, the text being composed and the scroll positions.
 - A filled rectangle takes its coverage from the centre of each pixel, so pixels on an edge or a rounded corner can differ.
 - A list row whose text cannot be measured is laid out without that part, also when only the primary text fails.
-- `macon::app::WindowConfig` has a new field `msaa`, off by default. The SDK does not re-export its type.
+- `macon::app::WindowConfig` has a new field `msaa`, off by default. Its type is `macon::app::Msaa`, see "Added" below.
 - A frame makes 7 or 8 heap allocations fewer (the form of `tools/allocations`, on Linux).
 - The window stays hidden until the first frame, so it no longer opens white. The first `RedrawRequested` comes before
   the first `FocusChanged`.
@@ -201,8 +201,12 @@ No name of the SDK changed. What an application can see (the one SDK code change
 - Paths in a `Canvas`, for slanted lines, curves and icons. In `macon::drawing`, experimental and not in the prelude:
   `PathBuilder`, `PathPrimitive` for `DisplayList::push_path`, `StrokeStyle` and `FillRule`. A path that cannot be built,
   for example from a value that is not a number, is an `EngineError`; the painter leaves it out and draws the rest. The
-  edges of a path are jagged, because the SDK has no name yet to change `WindowConfig::msaa`.
-- Example `chart`: a line chart with an icon. Not checked on a real window.
+  edges of a path are jagged unless the window takes more samples, see the next entry.
+- `Application::msaa(Msaa::Auto)` and `macon::app::Msaa`, experimental and not in the prelude: smooth edges for paths.
+  Without the option nothing changes. A frame with a path then needs memory of the GPU for the whole window, 31.6 MiB at
+  1920 x 1080 with 4 bytes for each pixel; a frame without one needs none. Over the resource budget the paths are jagged
+  again, and nothing is reported. A GPU without support is `Error::Platform` with `EngineError::Unsupported`.
+- Example `chart`: a line chart with an icon and smooth edges. Not checked on a real window.
 - Options for the window, experimental: `Application::min_size(width, height)` for the smallest size that the user can
   drag to, `Application::resizable(false)` for a window of a fixed size, and `Application::icon(DecodedImage)`. Without
   them nothing changes. A minimum or an icon that cannot be used is `Error::Platform` with `EngineError::InvalidSize`,
@@ -279,6 +283,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
 
 ### Fixed
 
+- API-POLICY.md said that a path that cannot be drawn is an error where it is made. That holds for one that cannot be
+  built. The renderer can still leave out a path that was built, and the documentation of `macon::drawing` now says so.
 - The README said that the tabs of a dock cannot be dragged. They can, and the application gets `DockAction::Move`.
 - `docs/FLUENT-GAP.md` described earlier commits of macon-ui and macon-engine. Its line numbers and statements are now
   those of the pinned commits.
