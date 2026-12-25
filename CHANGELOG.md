@@ -203,6 +203,15 @@ No name of the SDK changed. What an application can see (the one SDK code change
   for example from a value that is not a number, is an `EngineError`; the painter leaves it out and draws the rest. The
   edges of a path are jagged, because the SDK has no name yet to change `WindowConfig::msaa`.
 - Example `chart`: a line chart with an icon. Not checked on a real window.
+- Options for the window, experimental: `Application::min_size(width, height)` for the smallest size that the user can
+  drag to, `Application::resizable(false)` for a window of a fixed size, and `Application::icon(DecodedImage)`. Without
+  them nothing changes. A minimum or an icon that cannot be used is `Error::Platform` with `EngineError::InvalidSize`,
+  before the window opens. The icon does nothing on macOS and Wayland.
+- `macon::app::SystemTheme`, experimental and not in the prelude: the light or dark mode of the system, which
+  `UiCx::system_theme` returns, from the first event on, and `PlatformEvent::SystemThemeChanged` holds. The application
+  keeps it in its state and answers `Ui::theme` with it; nothing follows the system without that. Linux never tells it.
+- Example `window`: an icon, a smallest size and the theme of the system. Neither the options nor the theme were checked
+  on a real window.
 - `macon::app::EngineError`, experimental and not in the prelude: the name of the error that the texture calls of `UiCx`
   and `decode_png` return and that `Error::Platform` holds, so that an application can tell their failures apart.
 - Names for docks, experimental, in `macon::widgets`: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`,

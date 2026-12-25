@@ -8,9 +8,9 @@ The SDK is the single entry point for application developers. It sits on top of
 
 **Status: pre-release.** The API is experimental and nothing is published on crates.io yet. The SDK offers a curated
 prelude, the first part of the fluent API (constructors, text roles, button tones and layout helpers) and the first part
-of the application facade (window, title, shortcuts, start and close, error reports, several screens, and copy, cut and
-paste in text fields). Window options such as a minimum size, and following the theme of the system, are not there yet.
-The clipboard has been tested without a window only, not with the clipboard of an operating system. See
+of the application facade (window, title, shortcuts, start and close, error reports, several screens, the theme of the
+system, and copy, cut and paste in text fields). The window options and the theme of the system have not been checked on a
+real window. The clipboard has been tested without a window only, not with the clipboard of an operating system. See
 [ROADMAP.md](ROADMAP.md).
 
 ## Requirements
@@ -93,6 +93,7 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`form`](crates/macon/examples/form.rs) | Text fields, Ctrl+S, a title that shows unsaved changes, and a question before the window closes |
 | [`screens`](crates/macon/examples/screens.rs) | Two screens, reached with buttons and shortcuts, and a theme that the user changes |
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
+| [`window`](crates/macon/examples/window.rs) | An icon and a smallest size for the window, and the light or dark mode of the system |
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
 | [`meter`](crates/macon/examples/meter.rs) | A meter that the application draws itself, in a `Canvas` |
 | [`chart`](crates/macon/examples/chart.rs) | A line chart with an icon, drawn with paths in a `Canvas` |
@@ -202,6 +203,54 @@ fn view(&self) -> Element<()> {
 Without it, a screen of the same shape inherits the focus and the scroll position of the one before, so the user types
 into a field that nobody chose. The key is part of the path to a widget: `cx.focus` takes
 `WidgetId::from_keys(["settings", "name"])` for the field `"name"` of the settings.
+
+### Window options and the theme of the system
+
+`.min_size(320.0, 200.0)` stops the user from making the window smaller, `.resizable(false)` keeps its size fixed, and
+`.icon(image)` takes a square `DecodedImage` of 16 to 256 pixels. All three are experimental. A value that cannot be used is
+an error of `run`.
+
+`cx.system_theme()` returns the light or dark mode of the system. Keep it in the state, and let `theme` answer with it:
+
+```rust,no_run
+use macon::app::{EventFlow, PlatformEvent, SystemTheme, UiCx};
+use macon::prelude::*;
+
+#[derive(Default)]
+struct App {
+    dark: bool,
+}
+
+impl Ui for App {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    // `Resized` comes before the first view, and `SystemThemeChanged` when the user changes the mode.
+    fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
+        if let PlatformEvent::Resized { .. } | PlatformEvent::SystemThemeChanged { .. } = event {
+            self.dark = cx.system_theme() == Some(SystemTheme::Dark);
+            cx.request_redraw();
+        }
+        EventFlow::Continue
+    }
+
+    fn view(&self) -> Element<()> {
+        label("Hello")
+    }
+
+    fn theme(&self) -> Theme {
+        if self.dark { Theme::dark() } else { Theme::light() }
+    }
+}
+
+fn main() -> Result<(), macon::Error> {
+    Application::new("App", App::default()).min_size(320.0, 200.0).run()
+}
+```
+
+`None` means that the system does not tell its mode, as always on Linux. The example
+[`window`](crates/macon/examples/window.rs) adds an icon.
 
 ### A title bar of your own
 

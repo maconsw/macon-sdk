@@ -1,8 +1,8 @@
 # P2 design: the Application SDK
 
 Plan for the P2 milestone of [ROADMAP.md](../ROADMAP.md): application facade, window API, theme, lifecycle, shortcuts,
-clipboard and errors. **Steps P2-a1 to P2-a3, P2-b1 (in macon-ui) and P2-b2 are implemented**, and [section
-11](#11-what-the-implementation-changed) says where they differ from this plan. P2-c is a proposal. The recommendations
+clipboard and errors. **All steps, P2-a1 to P2-c2, are implemented**, and [section
+11](#11-what-the-implementation-changed) says where they differ from this plan. The recommendations
 of section 8 were accepted for the work on P2; the project owner can still change each of them while the API is
 experimental.
 
@@ -395,8 +395,8 @@ Each step is a pull request with the checks of CI and its mutants.
 | **P2-a3** (done) | `screen`; examples `form` and `screens`; `counter` and `hello` on the facade; README | P2-a2, question 6 |
 | **P2-b1** (done, in macon-ui) | In macon-ui: M1, with M2 to M4 if approved | Third refactoring pull request, questions 7 to 9 |
 | **P2-b2** (done) | New macon-ui pin; clipboard in `form`; own English texts removed if M3 is in | P2-b1 |
-| **P2-c1** | In macon-engine: E1, E2, E3 as chosen | Question 10 |
-| **P2-c2** | macon-ui takes the new engine, the SDK the new macon-ui; `.min_size(..)` and the others on `Application` | P2-c1 |
+| **P2-c1** (done, in macon-engine) | In macon-engine: E1, E2, E3 as chosen | Question 10 |
+| **P2-c2** (done) | macon-ui takes the new engine, the SDK the new macon-ui; `.min_size(..)` and the others on `Application` | P2-c1 |
 
 "Counter, Form and an application with several screens run" is reached with P2-a3: the examples `counter`, `form` and
 `screens` run in the tests, without a window. Clipboard is on the list of the milestone, so P2 is complete after P2-b2.
@@ -645,3 +645,18 @@ Not checked: a real window, the clipboard of an operating system, and an input m
 ran only with the `FakeHost` of macon-ui and the memory clipboard of the headless loop. The same holds for macon-ui and
 the engine; the check by hand is still open there
 ([macon-engine#116](https://github.com/maconsw/macon-engine/issues/116)).
+
+### P2-c
+
+The SDK pins macon-ui [`ad037f3`](https://github.com/maconsw/macon-ui/tree/ad037f3236c17a9c6359b9432158a3fd895bd7c9),
+which pins macon-engine `95481b9`.
+
+| Subject | Plan | Now, and why |
+|---|---|---|
+| Options of the window (E1) | Minimum and maximum size, resizable, maximised, icon, position | `Application::min_size`, `resizable` and `icon`. The others wait until someone asks, as question 10 recommends |
+| Theme of the system (E2) | A value at the start and an event | As planned. The value is `UiCx::system_theme`, which needed a change in macon-ui, because the engine sends no event for the mode at the start |
+| Who follows the system | Open | The application, in a few lines: the example `window` shows them. An option of `Application` would have to replace the answer of `Ui::theme`, which belongs to the application |
+| Values that cannot be used | Not mentioned | The engine refuses them before the window opens, and the SDK repeats none of its rules |
+
+Not checked: a real window, on any system. The tests read the configuration that the engine gets, and send the event with
+the `FakeHost` of macon-ui.

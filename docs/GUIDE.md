@@ -324,7 +324,8 @@ impl Ui for Todo {
 }
 ```
 
-Without `theme` an application is light. The SDK cannot tell yet which one the system uses. For colours, name a role
+Without `theme` an application is light. `UiCx::system_theme` tells which one the system uses, except on Linux; the example
+[`window`](../crates/macon/examples/window.rs) follows it. For colours, name a role
 and not a colour, and it is right in both themes: `.color(ColorRole::Error)` for text,
 `.surface(SurfaceRole::Surface)` and `.border(BorderRole::Outline)` for an element. These names are in `macon::theme`.
 

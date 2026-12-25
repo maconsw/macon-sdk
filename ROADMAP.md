@@ -7,7 +7,7 @@ playground, and closing the engine source.
 |---|---|---|
 | P0 SDK Foundation | 0.1.0-alpha.1 | Merged, not released |
 | P1 Fluent API Core | 0.1.0-alpha.2 | The part that needs no macon-ui change is done ([state of each method](docs/FLUENT-GAP.md)) |
-| P2 Application SDK | 0.1.0-alpha.3 | Done but for P2-c: `Application`, `screen`, the examples, and the clipboard in text fields and for application code. Window options and the theme of the system wait for macon-engine ([plan](docs/P2-DESIGN.md)) |
+| P2 Application SDK | 0.1.0-alpha.3 | Done, not released: `Application`, `screen`, the examples, the clipboard in text fields and for application code, window options and the theme of the system ([plan](docs/P2-DESIGN.md)) |
 | P3 Gallery Integration | 0.1.0-alpha.4 | Started: the native gallery depends on a pinned commit of the SDK |
 | P4 Advanced API | | Started ([what is done](#p4-advanced-api)) |
 | P5 SDK Distribution | 0.1.0-beta.1, the public developer preview | Not started |
@@ -43,7 +43,7 @@ Application facade, window API, themes, lifecycle, shortcuts, clipboard, errors.
 Done when Counter, Form and an application with several screens run. **Reached with P2-a3**: they are the examples
 `counter`, `form` and `screens`. Tests run all three on the test harness of macon-ui, and `form` and `screens` also on
 the event loop of the engine without a window. Nobody has used them in a real window yet. The clipboard came with P2-b,
-so the list of the milestone is complete; P2-c can move to a later release
+and the window options with P2-c, so the list of the milestone is complete
 ([P2-DESIGN.md](docs/P2-DESIGN.md#7-order-of-work)).
 
 - [x] Design: [docs/P2-DESIGN.md](docs/P2-DESIGN.md)
@@ -63,7 +63,8 @@ so the list of the milestone is complete; P2-c can move to a later release
   a real window yet.
 - [x] Names of macon-ui for docks and for the status badge of a tab. Not checked on a real window.
 - [x] Names for arguments that had none, such as `Placement` and `Wrap`, and for what an application keeps, such as `Proxy`.
-- [ ] P2-c: window options and the theme of the system. Waits for macon-engine.
+- [x] P2-c: a smallest size, a fixed size and an icon for the window, and the theme of the system. The example `window`
+  uses them; nobody has used it in a real window yet.
 
 ## P3 Gallery Integration
 
@@ -103,7 +104,7 @@ engine. The engine source can only close after the SDK builds without it.
 - [x] CI on Windows and Linux
 - [x] Prelude
 - [x] Fluent extension trait (P1-a; the rest of P1 is listed above)
-- [x] Hello World, Counter, Form, Screens, Header, Settings, Meter, Files, Workspace and Todo examples
+- [x] Hello World, Counter, Form, Screens, Header, Settings, Meter, Files, Workspace, Todo and Window examples
 - [x] Compatibility tests for the current API (type identity, the `Ui` contract, tree equivalence)
 - [x] Native gallery on the SDK (P3; the rest of the milestone is open)
 - [ ] First SDK alpha release
