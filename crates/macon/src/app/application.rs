@@ -7,6 +7,7 @@ use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
 use macon_ui::components::Element;
 use macon_ui::engine::geometry::Size;
 use macon_ui::engine::graphics::image::DecodedImage;
+use macon_ui::engine::graphics::msaa::Msaa;
 use macon_ui::engine::input::Key;
 use macon_ui::engine::platform::{self, Context, PlatformEvent, WindowConfig, WindowFrame};
 use macon_ui::engine::{self, FrameOutcome};
@@ -151,6 +152,42 @@ where
     /// macOS takes the icon from the application bundle and Wayland from the `.desktop` file, so it does nothing there.
     pub fn icon(mut self, icon: DecodedImage) -> Self {
         self.window.icon = Some(icon);
+        self
+    }
+
+    /// **Experimental.** How many samples the window takes for each pixel. The default is [`Msaa::Off`], which is one, and
+    /// the edges of paths in a [`Canvas`](crate::widgets::Canvas) are jagged.
+    ///
+    /// Give it [`Msaa::Auto`] when the view draws paths: a frame with a path takes four samples, and a frame without one is
+    /// drawn as before. [`Msaa::X4`] takes four in every frame. Rectangles, text and shadows are smooth without it and gain
+    /// nothing.
+    ///
+    /// ```no_run
+    /// use macon::app::Msaa;
+    /// use macon::prelude::*;
+    ///
+    /// # struct Chart;
+    /// # impl Ui for Chart {
+    /// #     type Msg = ();
+    /// #     fn update(&mut self, (): ()) {}
+    /// #     fn view(&self) -> Element<()> { label("") }
+    /// # }
+    /// fn main() -> Result<(), macon::Error> {
+    ///     Application::new("Rain", Chart).msaa(Msaa::Auto).run()
+    /// }
+    /// ```
+    ///
+    /// **It costs memory of the GPU**: the width times the height of the window in physical pixels, times four samples,
+    /// times the bytes of a pixel. With the usual 4 bytes that is 31.6 MiB at 1920 x 1080 and 56.3 MiB at 2560 x 1440, and
+    /// twice as much on a screen whose format has 8 bytes. One small path costs as much as many, because the samples are
+    /// those of the whole window. With `Auto`, a frame without a path asks for none of it.
+    ///
+    /// The memory counts towards the resource budget of the engine. A frame that has no room for it is drawn with one
+    /// sample, so its paths are jagged, and nothing is reported. A GPU that cannot take four samples is an error of
+    /// [`run`](Self::run), [`EngineError::Unsupported`](super::EngineError::Unsupported) in [`Error::Platform`]: there is
+    /// no silent way back to `Off`.
+    pub fn msaa(mut self, msaa: Msaa) -> Self {
+        self.window.msaa = msaa;
         self
     }
 
@@ -316,7 +353,8 @@ where
     /// # Errors
     ///
     /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font. A
-    /// [`min_size`](Self::min_size) or an [`icon`](Self::icon) that cannot be used is one too, before the window opens.
+    /// [`min_size`](Self::min_size) or an [`icon`](Self::icon) that cannot be used is one too, before the window opens,
+    /// and so is an [`msaa`](Self::msaa) that the GPU does not support, when the window is created.
     /// [`Error::Shortcut`] and [`Error::PlainShortcut`] for a mistake in a [`shortcut`](Self::shortcut), before the
     /// window opens.
     pub fn run(self) -> Result<(), Error> {

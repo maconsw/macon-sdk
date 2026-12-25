@@ -207,8 +207,8 @@ into a field that nobody chose. The key is part of the path to a widget: `cx.foc
 ### Window options and the theme of the system
 
 `.min_size(320.0, 200.0)` stops the user from making the window smaller, `.resizable(false)` keeps its size fixed, and
-`.icon(image)` takes a square `DecodedImage` of 16 to 256 pixels. All three are experimental. A value that cannot be used is
-an error of `run`.
+`.icon(image)` takes a square `DecodedImage` of 16 to 256 pixels. `.msaa(Msaa::Auto)` smooths the
+[paths in a canvas](#drawing-of-your-own). All four are experimental. A value that cannot be used is an error of `run`.
 
 `cx.system_theme()` returns the light or dark mode of the system. Keep it in the state, and let `theme` answer with it:
 
@@ -508,8 +508,10 @@ fn chart(values: [u8; 4]) -> Element<()> {
   a new key the old picture stays. It runs by itself when the size, the place or the theme changes, for example.
 - `PathBuilder` makes slanted lines, curves and icons, as the example [`chart`](crates/macon/examples/chart.rs) shows. **A path
   that cannot be built is an error**, for example with a value that is not a number: leave it out and draw the rest.
-- The edges of a path are jagged. [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says what else is left out,
-  and why. Not checked on a real window.
+- The edges of a path are jagged. `Application::msaa` with `macon::app::Msaa::Auto` makes them smooth. While a path is
+  drawn, that costs memory of the GPU for the whole window: 31.6 MiB at 1920 x 1080, 56.3 MiB at 2560 x 1440, and twice as
+  much where a pixel has 8 bytes instead of 4. Not checked on a real window.
+- [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says what is left out, and why.
 - `canvas.text_size(text, &style)` measures a text, to centre it or align it to the right.
 - Nothing in a canvas reaches a screen reader. Say what matters in a label too, as the example
   [`meter`](crates/macon/examples/meter.rs) does.

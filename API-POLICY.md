@@ -106,8 +106,9 @@ and with the key `key`. This is a commitment, because applications write paths t
    `shortcut` adds one. A new option is a compatible change and changes nothing for applications that do not use it.
    An option for the window takes the value that `WindowConfig` takes, not a `WindowConfig`: that would set the title and
    the size a second time. So `frame` takes a `WindowFrame`, which can also be set back, and `icon` a `DecodedImage`.
-   `min_size` takes a width and a height, like `size`. `min_size`, `resizable` and `icon` are experimental, like the
-   options of the engine behind them, and the engine decides which values are errors of `run`.
+   `min_size` takes a width and a height, like `size`, and `msaa` takes an `Msaa`. `min_size`, `resizable`, `icon` and
+   `msaa` are experimental, like the options of the engine behind them, and the engine decides which values are errors of
+   `run`.
 6. **`Error` is the only error type of the SDK.** It is `non_exhaustive`, so a new variant is compatible. Its variants
    hold upstream errors, so an incompatible change of those is one of the SDK. The texts are not API.
 7. **Failures are not silent.** What does not end the application is reported once, when it starts. A mistake in a

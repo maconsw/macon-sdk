@@ -112,6 +112,13 @@ pub use macon_ui::engine::platform::WindowCommand;
 #[doc(inline)]
 pub use macon_ui::engine::platform::WindowFrame;
 
+/// **Experimental.** The samples for each pixel of a window: what [`Application::msaa`] and [`WindowConfig::with_msaa`]
+/// take. `Auto` makes the edges of paths smooth and costs memory only in frames that draw a path. It is
+/// `non_exhaustive`, so a `match` needs an arm for other values.
+// Defined by the engine, reached through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::graphics::msaa::Msaa;
+
 /// **Experimental.** The light or dark mode of the system: what [`UiCx::system_theme`] returns and
 /// [`PlatformEvent::SystemThemeChanged`] holds. It is `non_exhaustive`, so a `match` needs an arm for other modes. Not to
 /// be confused with [`ThemeMode`](crate::theme::ThemeMode), the mode of a [`Theme`](crate::theme::Theme).
@@ -161,7 +168,7 @@ pub use macon_ui::engine::Error as EngineError;
 /// # Errors
 ///
 /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font, or with
-/// a minimum size or an icon in `config` that cannot be used.
+/// a minimum size, an icon or an `msaa` in `config` that cannot be used.
 pub fn run<A: Ui + 'static>(config: WindowConfig, app: A) -> Result<(), Error>
 where
     A::Msg: Clone + 'static,

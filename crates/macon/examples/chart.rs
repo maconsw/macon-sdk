@@ -2,7 +2,7 @@
 //!
 //! Run: `cargo run -p macon-sdk --example chart`.
 
-use macon::app::EngineError;
+use macon::app::{EngineError, Msaa};
 use macon::drawing::{
     DisplayList, FillRule, PathBuilder, PathPrimitive, Point, Rect, RectPrimitive, StrokeStyle,
 };
@@ -147,5 +147,7 @@ fn main() -> Result<(), macon::Error> {
     let rain = vec![4, 12, 9, 22, 31, 18, 6];
     Application::new("Rain", Chart { rain })
         .size(480.0, 280.0)
+        // Smooth edges for the line and the icon. It costs memory of the GPU for the whole window.
+        .msaa(Msaa::Auto)
         .run()
 }
