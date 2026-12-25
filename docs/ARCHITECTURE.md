@@ -163,6 +163,7 @@ on purpose:
 | `ImagePrimitive` | `Element::image` draws pictures, and a `stack` puts a canvas over one |
 | `ViewportPrimitive`, `SegmentPrimitive` | A display list inside another, with coordinates or a key of its own. macon-ui already keeps the picture of a canvas until something changes |
 | `Border`, `TextStyle` | No name is needed: `RectPrimitive::bordered` makes the first, and `Typography::style_for` returns the second |
+| `TextAlign` | Experimental in the engine. `CanvasPaint::text_size` is enough to centre one line or align it to the right |
 | `Span`: several styles in one text | Nobody asked for it yet, and it brings an error type of its own |
 
 **A path that cannot be built is left out, and the rest of the picture is drawn.** `PathBuilder::finish` and

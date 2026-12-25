@@ -9,8 +9,8 @@ The first public preview. No version was released before it: 0.1.0-alpha.1 to 0.
 this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
-Upstream: macon-ui `ad037f3236c17a9c6359b9432158a3fd895bd7c9`, macon-engine
-`95481b9b907fcef935f62d4dce65149d1da1c1ff`. Rust 1.96.0 or newer; only 1.96.0 is tested.
+Upstream: macon-ui `a0822f47dcbdd38f4b3ba03cbf2b0a4357646d42`, macon-engine
+`e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.96.0 or newer; only 1.96.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
 SDK is built and tested on Windows and Linux; macOS and phones are not tested.
@@ -118,9 +118,34 @@ The names are in `macon::widgets`:
   shortcuts come first.
 - Rows, list items and `CanvasPaint` are not `UnwindSafe`, and `CanvasPaint` is not `Send` or `Sync`.
 
+### Known limits
+
+The main limits that come from macon-engine and macon-ui. The full lists are in the
+[release notes of the engine](https://github.com/maconsw/macon-engine/blob/e64c296a990fe1ea676c1ab3bd6dc151424f21d7/docs/RELEASE_NOTES.md),
+in Vietnamese, and in the
+[README of macon-ui](https://github.com/maconsw/macon-ui/blob/a0822f47dcbdd38f4b3ba03cbf2b0a4357646d42/README.md#known-limits).
+
+- **Screen readers cannot read an application.**
+- **AMD and Intel GPUs were not tried on Windows.** The engine was checked in real windows on one Windows 11 machine with an
+  NVIDIA GPU. On Linux it never opened a window on a real display, and macOS was never run.
+- **Memory grows by about 4 MiB an hour** when an application draws 60 frames a second without a pause, on Windows with
+  Vulkan and NVIDIA. The driver is the likely cause. `WGPU_BACKEND=dx12` may avoid it.
+- **An idle window holds much memory**: 228 MiB for the process with Vulkan and 376 MiB with DirectX 12, measured by the
+  engine at 1080p on one machine.
+- Losing the GPU can leak memory. After `PlatformEvent::GpuUnavailable` the user may have to start the application again. In
+  rare cases the graphics library can still end the process.
+- A window draws every frame in full, even when little changed.
+- One window for each application. Files cannot be dropped on it.
+- A path that is too complex is left out, for example a filled chart of 10,000 points.
+- A picture shown at less than half its size looks rough.
+- A font without a bold face draws bold text as regular. Emoji that a font has only as COLR v1 or SVG stay blank, and Thai
+  text does not break between words.
+- A damaged CFF font, usually an `.otf` file, may make drawing text very slow. This was read in the code, not reproduced.
+
 ### Not in this version
 
-- Names for `Menu`, `Select`, `Popup` and `Anchor`, and for the weight and style of a font. macon-ui has them.
+- Names for `Menu`, `Select`, `Popup` and `Anchor`, for the weight and style of a font, and for the alignment of a text in a
+  canvas. macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.
 - A package on crates.io.
@@ -140,4 +165,10 @@ The names are in `macon::widgets`:
 - A rectangle covers each pixel by its centre, and one thinner than a pixel by its exact area, so edges and hairlines can
   look different.
 - `PlatformEvent` has new variants, and `WindowConfig` has the new fields `msaa`, `min_size`, `resizable` and `icon`.
+- The texts of macon-ui errors, such as `DockError`, are in English now, and so is the documentation of its public items.
+  They were Vietnamese. Code that compares these texts no longer matches; compare the variants.
+- With DirectX 12 or Vulkan, closing the window no longer waits for ever for a graphics driver that hangs: the window
+  disappears, and the wait ends after at most 5 seconds. Tested with a simulation only.
+- A glyph that a font builds from too many nested parts, or from a `VARC` table, stays blank. Such a font could freeze the
+  application before.
 - The full list of small changes is in the history of this file, up to commit `eb6dae9`.
