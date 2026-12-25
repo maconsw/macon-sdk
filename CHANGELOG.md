@@ -279,6 +279,8 @@ No name of the SDK changed. What an application can see (the one SDK code change
 
 ### Fixed
 
+- API-POLICY.md said that a path that cannot be drawn is an error where it is made. That holds for one that cannot be
+  built. The renderer can still leave out a path that was built, and the documentation of `macon::drawing` now says so.
 - The README said that the tabs of a dock cannot be dragged. They can, and the application gets `DockAction::Move`.
 - `docs/FLUENT-GAP.md` described earlier commits of macon-ui and macon-engine. Its line numbers and statements are now
   those of the pinned commits.

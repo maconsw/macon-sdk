@@ -92,6 +92,9 @@
 //!   `StrokeStyle::new` returns one for a width that is not above zero or not finite. A painter cannot report an error,
 //!   and a panic in it, for example from `unwrap`, ends the application. Where the user should know, check the values in
 //!   `view` and say it in a label.
+//! - **A path that was built can still be missing.** The renderer leaves out one that it cannot draw, for example when it
+//!   is too large at the scale of the window or over the resource budget of the engine. The rest is drawn, and nothing is
+//!   reported.
 //! - The edges of a path are jagged, because a window takes one sample for each pixel. There is no name in the SDK to
 //!   change that yet.
 //! - The canvas cuts off what is outside, and half of a line is on each side of its points. Leave room at the edges.

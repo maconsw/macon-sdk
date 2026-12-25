@@ -151,7 +151,9 @@ light. `SystemTheme` is `non_exhaustive`, so a new mode is compatible.
 ### Drawing in a canvas
 
 `macon::drawing` is experimental. Its names are the items of macon-engine, without helpers of the SDK. A path or a line
-width that cannot be drawn is an `EngineError` where it is made, not a panic, and a painter leaves out that path only.
+width that cannot be built is an `EngineError` where it is made, not a panic, and a painter leaves out that path only. A
+path that was built can still be left out by the renderer, without an error: too large at the scale of the window, for
+example, or over the resource budget.
 [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says which names are left out and why. A new one needs an
 application that cannot do without it. `tests/paths.rs` checks the errors, so a change of them with a new pin is noticed.
 
