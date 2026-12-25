@@ -5,11 +5,14 @@
 | Tier | What is in it | Promise |
 |---|---|---|
 | Stable | Nothing yet; starts with 1.0.0 | No breaking change within a major version |
-| Preview | Everything in `macon::prelude`, from 0.1.0-beta.1, except what its documentation calls experimental | Breaking changes only in a minor release, with a deprecation first when one is possible |
+| Preview | Everything in `macon::prelude`, and `macon::Error`, from 0.1.0-beta.1, except what their documentation calls experimental | Breaking changes only in a minor release, with a deprecation first when one is possible |
 | Experimental | Every other public item: the names outside the prelude, and methods and fields documented as experimental, such as `Application::msaa` | May change in any release; every change is in the changelog |
 
-An item is never more stable than the upstream item it re-exports. macon-ui documents its whole API as
-experimental today, so no SDK item can be anything else yet.
+The tiers are promises about releases of the SDK, not about upstream. macon-ui documents its whole API as
+experimental, but the SDK pins its commit, so an incompatible upstream change reaches a Preview name only when the SDK
+moves the pin, and then under the Preview rules. If upstream removes an item, a deprecation may not be possible; the
+changelog says so. Until 0.1.0, each beta counts as a minor release here. A Preview item that takes or returns an
+experimental type does not make that type Preview.
 
 Items marked `#[doc(hidden)]`, the contents of `tests/`, the exact pixels an application draws, and the form of the text
 that `macon::testing::dump_display_list` returns are not API.
