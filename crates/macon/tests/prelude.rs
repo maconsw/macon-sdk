@@ -229,6 +229,10 @@ fn drawing_names_are_the_upstream_items() {
     let _: fn(drawing::DisplayList) -> engine::display_list::DisplayList = |x| x;
     let _: fn(drawing::RectPrimitive) -> engine::display_list::RectPrimitive = |x| x;
     let _: fn(drawing::TextPrimitive) -> engine::display_list::TextPrimitive = |x| x;
+    let _: fn(drawing::PathPrimitive) -> engine::display_list::PathPrimitive = |x| x;
+    let _: fn(drawing::PathBuilder) -> engine::graphics::path::PathBuilder = |x| x;
+    let _: fn(drawing::StrokeStyle) -> engine::graphics::path::StrokeStyle = |x| x;
+    let _: fn(drawing::FillRule) -> engine::graphics::path::FillRule = |x| x;
     let _: fn(drawing::Point) -> engine::geometry::Point = |x| x;
     let _: fn(drawing::Rect) -> engine::geometry::Rect = |x| x;
     let _: for<'a> fn(

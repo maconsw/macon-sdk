@@ -140,6 +140,13 @@ application comes first every time. These rules are part of the API:
 Not promised: which character a keyboard layout reports. Some systems report AltGr as Ctrl and Alt, and a digit or a sign
 with Shift can arrive as another character.
 
+### Drawing in a canvas
+
+`macon::drawing` is experimental. Its names are the items of macon-engine, without helpers of the SDK. A path or a line
+width that cannot be drawn is an `EngineError` where it is made, not a panic, and a painter leaves out that path only.
+[ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says which names are left out and why. A new one needs an
+application that cannot do without it. `tests/paths.rs` checks the errors, so a change of them with a new pin is noticed.
+
 ## Upstream pins
 
 `Cargo.toml` pins macon-ui to a full commit SHA, and `Cargo.lock` is committed. macon-engine has no pin of its

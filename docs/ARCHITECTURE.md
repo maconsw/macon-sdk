@@ -125,7 +125,9 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::texture::TextureStatus`, `graphics::texture::TextureFailure` | `macon::app`, same names | What `PlatformEvent::TextureStatus` holds: the answer of the GPU, and why it failed |
 | `display_list::DisplayList` | `macon::drawing::DisplayList`, experimental | What the painter of a `Canvas` returns |
 | `display_list::RectPrimitive`, `display_list::TextPrimitive` | `macon::drawing`, same names, experimental | Arguments of `DisplayList::push_rect` and `DisplayList::push_text`: rectangles, horizontal and vertical lines, and text |
-| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the two above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, that of the window of an input method, and the argument of the closure of `on_context_menu` |
+| `display_list::PathPrimitive` | `macon::drawing::PathPrimitive`, experimental | Argument of `DisplayList::push_path`: slanted lines, curves and icons |
+| `graphics::path::PathBuilder`, `graphics::path::StrokeStyle`, `graphics::path::FillRule` | `macon::drawing`, same names, experimental | Make the arguments of `PathPrimitive::stroke` and `PathPrimitive::fill` |
+| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the drawing types above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, that of the window of an input method, and the argument of the closure of `on_context_menu` |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |
@@ -133,8 +135,8 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 More engine types are reachable through signatures without being re-exported: font families in the fields
 of `Theme`, the sample count of a window (`graphics::msaa::Msaa`, the field `msaa` of `WindowConfig`), the style of a text
-in a `Canvas` (`text::TextStyle`), the arguments of `Element::font_weight` and `Element::font_style` (`text::FontWeight`,
-`text::FontStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
+in a `Canvas` (`text::TextStyle`), a finished path (`graphics::path::Path`), the arguments of
+`Element::font_weight` and `Element::font_style` (`text::FontWeight`, `text::FontStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
 physical keys, the outcome of a frame).
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
@@ -146,16 +148,33 @@ a clipboard, where a write returns an error.
 
 ### What a canvas can draw
 
-`macon::drawing` has the names for rectangles, thin rectangles as lines, and text, in the colours and text styles of the
-theme, and `CanvasPaint::text_size` gives the width and height of a text, to centre it or align it to the right. That is
-enough for a meter or a bar chart. The rest of the display list has no name in the SDK, on purpose:
+`macon::drawing` has the names for rectangles, thin rectangles as lines, paths, and text, in the colours and text
+styles of the theme, and `CanvasPaint::text_size` gives the width and height of a text, to centre it or align it to the right. That is
+enough for a meter, a bar chart, a line chart or an icon. The rest of the display list has no name in the SDK,
+on purpose:
 
 | Left out | Why |
 |---|---|
-| Paths (`PathPrimitive`, `PathBuilder`, `StrokeStyle`, `FillRule`): slanted lines, curves, pie charts | At least four names, and building a path can fail, which a painter has no way to report. They come together, when an application needs them |
+| `graphics::path::Path` | A painter hands the result of `PathBuilder::finish` straight to `PathPrimitive`, and a function of the application can return the `PathPrimitive`. Only an application that keeps a path in its state needs the name |
+| `LineJoin`, `LineCap` | A line chart is readable with the defaults, pointed joins and flat ends. An icon with round ends can be filled instead |
+| `Msaa`: smooth edges of paths | A setting of the window, not of a painter, and it costs memory of the GPU for the whole window. Without it, the edges of a path are jagged. `Application` would need an option for it as well |
 | Gradients and shadows (`Paint`, `BoxShadow`) | The theme has no values for them, so each would be a look of its own |
 | `ClipGroup` | macon-ui already cuts a canvas off at its edge. A second area inside needs `ClipShape` and an error to handle as well |
 | `ImagePrimitive` | `Element::image` draws pictures, and a `stack` puts a canvas over one |
 | `ViewportPrimitive`, `SegmentPrimitive` | A display list inside another, with coordinates or a key of its own. macon-ui already keeps the picture of a canvas until something changes |
 | `Border`, `TextStyle` | No name is needed: `RectPrimitive::bordered` makes the first, and `Typography::style_for` returns the second |
 | `Span`: several styles in one text | Nobody asked for it yet, and it brings an error type of its own |
+
+**A path that cannot be built is left out, and the rest of the picture is drawn.** `PathBuilder::finish` and
+`StrokeStyle::new` return `macon::app::EngineError`, and the painter pushes only what is `Ok`. This is what the
+documentation of `macon::drawing` and the example `chart` do, and `tests/paths.rs` checks it. Nothing in the SDK enforces
+it: a painter that calls `unwrap` still panics. The other ways were:
+
+| Not chosen | Why |
+|---|---|
+| A painter that returns a `Result` | It is the closure of macon-ui, and one bad value would cost the whole picture |
+| A helper of the SDK that takes points and draws nothing on an error | A second way to draw beside the display list, which hides the error from an application that wants it. The policy is to re-export the item itself |
+| A report to `Application::on_error` | A painter has no context to report with, and a chart without values is not a failure. The application knows its values in `view` and can say it in a label |
+
+A path that was built can still be missing: the renderer leaves out one that it cannot draw, for example when it is too
+large at the scale of the window, and counts it in the engine's `Diagnostics`, which the SDK does not show.
