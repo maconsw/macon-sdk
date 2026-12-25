@@ -95,6 +95,7 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`header`](crates/macon/examples/header.rs) | A title bar that the application draws |
 | [`settings`](crates/macon/examples/settings.rs) | Checkboxes, one of them for all others, and a picture that follows them |
 | [`meter`](crates/macon/examples/meter.rs) | A meter that the application draws itself, in a `Canvas` |
+| [`chart`](crates/macon/examples/chart.rs) | A line chart with an icon, drawn with paths in a `Canvas` |
 | [`files`](crates/macon/examples/files.rs) | A table of 5000 files with columns that the user sizes and sorts, beside a pane with details |
 | [`workspace`](crates/macon/examples/workspace.rs) | Panels in tabs that the user drags, splits and closes, and a layout that is saved and reset |
 | [`todo`](crates/macon/examples/todo.rs) | The application of [the guide](docs/GUIDE.md): tabs, a list that scrolls, a dialog, a timer, a thread and the clipboard |
@@ -427,7 +428,7 @@ fn show(picture: Option<&Picture>) -> Element<()> {
 
 ### Drawing of your own
 
-For a chart or a meter, `Element::canvas` takes a function that draws rectangles, lines and text with the names of
+For a chart or a meter, `Element::canvas` takes a function that draws rectangles, lines, paths and text with the names of
 `macon::drawing`:
 
 ```rust
@@ -456,8 +457,10 @@ fn chart(values: [u8; 4]) -> Element<()> {
 - Coordinates belong to the window, so start from `canvas.rect.origin`.
 - **Give `paint_key` a number that changes with the state you draw.** The function does not run for each frame, and without
   a new key the old picture stays. It runs by itself when the size, the place or the theme changes, for example.
-- There are no slanted lines or curves yet, and text cannot be measured, so it cannot be centred.
-  [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says why. Not checked on a real window.
+- `PathBuilder` makes slanted lines, curves and icons, as the example [`chart`](crates/macon/examples/chart.rs) shows. **A path
+  that cannot be built is an error**, for example with a value that is not a number: leave it out and draw the rest.
+- The edges of a path are jagged. [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says what else is left out,
+  and why. Not checked on a real window.
 - Nothing in a canvas reaches a screen reader. Say what matters in a label too, as the example
   [`meter`](crates/macon/examples/meter.rs) does.
 
