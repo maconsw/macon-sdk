@@ -5,8 +5,8 @@
 | Tier | What is in it | Promise |
 |---|---|---|
 | Stable | Nothing yet; starts with 1.0.0 | No breaking change within a major version |
-| Preview | Everything in `macon::prelude`, from 0.1.0-beta.1 | Breaking changes only in a minor release, with a deprecation first when one is possible |
-| Experimental | Every public item during the 0.1.0 alphas, and anything documented as experimental later | May change in any release; every change is in the changelog |
+| Preview | Everything in `macon::prelude`, from 0.1.0-beta.1, except what its documentation calls experimental | Breaking changes only in a minor release, with a deprecation first when one is possible |
+| Experimental | Every other public item: the names outside the prelude, and methods and fields documented as experimental, such as `Application::msaa` | May change in any release; every change is in the changelog |
 
 An item is never more stable than the upstream item it re-exports. macon-ui documents its whole API as
 experimental today, so no SDK item can be anything else yet.
@@ -44,7 +44,9 @@ upstream removes an item first, the SDK cannot keep it and says so in the change
 4. **Through public upstream paths only**, and macon-engine only through macon-ui (`macon_ui::engine`). The SDK
    has no direct dependency on macon-engine.
 5. **A small prelude.** It holds what almost every application needs; the rest stays in its module. Adding a name
-   is compatible, removing one is not.
+   is compatible, removing one is not. The prelude was reviewed for 0.1.0-beta.1 and did not change: each name is the
+   contract, a way to run it, a constructor, or an argument of the common builders. `UiCx` stays in `macon::app`,
+   because an application whose messages only change its state does not need it.
 6. **Engine types are listed.** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#engine-types-in-the-public-api)
    names every engine type the SDK exposes; adding one needs a reason there.
 
