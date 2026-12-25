@@ -461,6 +461,7 @@ fn chart(values: [u8; 4]) -> Element<()> {
   that cannot be built is an error**, for example with a value that is not a number: leave it out and draw the rest.
 - The edges of a path are jagged. [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says what else is left out,
   and why. Not checked on a real window.
+- `canvas.text_size(text, &style)` measures a text, to centre it or align it to the right.
 - Nothing in a canvas reaches a screen reader. Say what matters in a label too, as the example
   [`meter`](crates/macon/examples/meter.rs) does.
 
