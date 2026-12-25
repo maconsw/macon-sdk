@@ -67,8 +67,8 @@ impl fmt::Display for Error {
                 f,
                 "the GPU is not available and the window draws nothing; no more attempts follow on their own: {error}"
             ),
-            // The texts of macon-ui are Vietnamese. The next four are the failures that an application can cause with the
-            // names of the SDK; the others keep the text of macon-ui.
+            // The next four are the failures that an application can cause with the names of the SDK, so their texts name
+            // these and say what the window shows. The others keep the text of macon-ui.
             Self::View(
                 UiError::Reconcile(ReconcileError::DuplicateKey { parent, key })
                 | UiError::Layout(LayoutError::Reconcile(ReconcileError::DuplicateKey {

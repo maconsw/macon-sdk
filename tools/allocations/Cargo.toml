@@ -18,7 +18,7 @@ publish = false
 
 [dependencies]
 # The line of the workspace, which a package outside it cannot inherit. `tests/policy.rs` compares the two.
-macon-ui = { git = "https://github.com/maconsw/macon-ui", rev = "ad037f3236c17a9c6359b9432158a3fd895bd7c9" }
+macon-ui = { git = "https://github.com/maconsw/macon-ui", rev = "a0822f47dcbdd38f4b3ba03cbf2b0a4357646d42" }
 # The global allocator that counts. It has the `unsafe` that such an allocator needs, so this repository has none. MIT,
 # no dependencies.
 stats_alloc = "=0.1.10"

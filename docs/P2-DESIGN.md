@@ -571,7 +571,7 @@ make it cheaper, for example with a shared string in `Key`.
 | Subject | Plan | Now, and why |
 |---|---|---|
 | Text of a view error | "the window keeps the last good frame" for every rejected view | Only for a view or a window size that was rejected. After a paint error macon-ui shows an **empty** frame (`list_or_empty`, app.rs:1729), so the sentence would be wrong |
-| English texts | "for the common cases" | Duplicate key and invalid window size; since the SDK exports `VirtualList` and `Canvas`, also a `key_of` that differs from its row and a focus loop between canvases. The other view errors (such as clip groups) keep the Vietnamese text of macon-ui until M3 |
+| English texts | "for the common cases" | Duplicate key and invalid window size; since the SDK exports `VirtualList` and `Canvas`, also a `key_of` that differs from its row and a focus loop between canvases. The other view errors (such as clip groups) keep the text of macon-ui, which is English since `a0822f4` (M3) |
 | Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
 | GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24). Exhausted resources (`ResourceExhausted`) are reported as well, once, as a failure of their own |
 | Cost of a failure | Not mentioned | One copy of the error, see [Budget](#budget) |
@@ -635,7 +635,7 @@ pins, so `Cargo.lock` moved only the source of macon-ui. Nothing new is locked.
 | Error type of the clipboard | Not mentioned | `ClipboardError` of the engine has no name in the SDK, like the other types in [ARCHITECTURE.md](ARCHITECTURE.md#engine-types-in-the-public-api) that are reachable through signatures. An application can use the results without naming it. Exporting it later is compatible |
 | A shortcut on a key of the clipboard | The documentation of `shortcut` has to say so (section 9) | It does, and a test binds `Ctrl+V` |
 | Clipboard in `form` | Clipboard in the example | Its fields get it from macon-ui; the example names the keys in its documentation. It has no button that copies: that would change its layout and the tests of P2-a3, and test nothing more of the SDK |
-| Own English texts | Removed if M3 is in | M3 is not in `c8685fe`, so `error.rs` keeps them |
+| Own English texts | Removed if M3 is in | M3 is not in `c8685fe`, so `error.rs` keeps them. It is in `a0822f4`, and they stay: they name the items of the SDK and say what the window shows |
 | Tests | Through the headless loop | Six tests in `src/app/tests.rs`. Five drive the runner with the `FakeHost` of macon-ui, now like the engine: reads only during a key or a mouse button, and the answer right after the event. One runs the `form` example on the headless loop of the engine, whose clipboard is in memory. They cover copy, cut, paste, a cut that the clipboard did not take, pasted text through the filters of each field, text over the limit, reads refused outside a key, application code, and a shortcut before the field. The rules themselves are tested in macon-ui |
 | The engine loop without fonts | Not mentioned | The new test is skipped without system fonts, like the three other tests on the loop. macon-ui makes its own fail instead. Failing here would need fonts installed in the CI of the SDK, which installs none; on the machine of the check the test ran |
 | Mutants | Not mentioned | A54, the runner drops the answers of the clipboard; A55, the shell takes every key with Ctrl. See [MUTATIONS.md](MUTATIONS.md) |
@@ -648,8 +648,9 @@ the engine; the check by hand is still open there
 
 ### P2-c
 
-The SDK pins macon-ui [`ad037f3`](https://github.com/maconsw/macon-ui/tree/ad037f3236c17a9c6359b9432158a3fd895bd7c9),
-which pins macon-engine `95481b9`.
+This part was written against macon-ui [`ad037f3`](https://github.com/maconsw/macon-ui/tree/ad037f3236c17a9c6359b9432158a3fd895bd7c9),
+which pins macon-engine `95481b9`. The commits that the SDK pins now are in
+[API-POLICY.md](../API-POLICY.md#compatibility).
 
 | Subject | Plan | Now, and why |
 |---|---|---|
