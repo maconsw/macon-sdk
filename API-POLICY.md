@@ -141,7 +141,7 @@ application comes first every time. These rules are part of the API:
 | Text of a chord | What `KeyChord::parse` of macon-ui reads: modifiers and one key with `+` between them, in any case. A chord that is accepted today stays accepted and keeps its meaning |
 | Match | The same key, whatever its case, with exactly the same modifiers. Once for each press, not for repeats |
 | Order | `Ui::on_key` of the application, the shortcuts, then the widgets. So shortcuts work in a text field, which gets no text, and over a modal |
-| Errors | A chord that cannot be read or is bound twice, and a character without Ctrl, Alt or the logo key. Accepting such a character later would be compatible |
+| Errors | A chord that cannot be read or is bound twice, and a character without Ctrl, Alt or the logo key. Accepting such a character later would be compatible. `focus_escape`, which is experimental, reads its chord by the same rules |
 | `on_start` | Once, at the first size of the window and before the first `view`, whatever `Ui::on_platform_event` answers to that size |
 | `on_close` | Each time the user asks, unless `Ui::on_platform_event` handled the request. The window closes only by `UiCx::exit`. Without `on_close` it closes when `Ui::on_platform_event` answers `Continue`, and stays open when that handled the request. `UiCx::exit` is no request and sends nothing, so a close button of the application sends the message itself |
 

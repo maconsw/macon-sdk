@@ -74,8 +74,9 @@ pub struct Application<A: Ui> {
     state: A,
     title: Option<Title<A>>,
     report: Report,
-    /// The first mistake in a shortcut, once there is one.
+    /// The first mistake in a shortcut or in the chord of `focus_escape`, once there is one.
     shortcuts: Result<Shortcuts<A::Msg>, Error>,
+    focus_escape: Option<KeyChord>,
     start: Option<A::Msg>,
     close: Option<A::Msg>,
 }
@@ -92,12 +93,16 @@ where
             title: None,
             report: Box::new(report_on_standard_error),
             shortcuts: Ok(Shortcuts::new()),
+            focus_escape: None,
             start: None,
             close: None,
         }
     }
 
     /// The size of the content of the window when it opens, in logical pixels.
+    ///
+    /// Unlike [`min_size`](Self::min_size), it is not checked: with a side that is negative or not a finite number the window
+    /// can open with a size of 0, and [`run`](Self::run) returns no error for it. So check a size that comes from a file.
     pub fn size(mut self, width: f32, height: f32) -> Self {
         self.window.size = Size::new(width, height);
         self
@@ -301,6 +306,25 @@ where
         self
     }
 
+    /// **Experimental.** The chord that takes the focus out of a widget, also out of one that keeps Tab for itself with a
+    /// [`KeyCapture`](crate::widgets::KeyCapture). The default is `Ctrl+Shift+F6`.
+    ///
+    /// Change it when a widget needs that chord, for example a terminal that passes it to the program inside. The old chord
+    /// then goes to the widget like any other key. Tell the users the new one: without it, somebody who has only a keyboard
+    /// cannot leave a widget that keeps Tab.
+    ///
+    /// The chord is written as for [`shortcut`](Self::shortcut), and the same mistakes are errors of [`run`](Self::run). A
+    /// chord that is also a shortcut sends the message of the shortcut and leaves the focus where it is.
+    pub fn focus_escape(mut self, chord: impl Into<String>) -> Self {
+        self.shortcuts = self.shortcuts.and_then(|shortcuts| {
+            // A table of its own, only to have the chord read and checked like a shortcut.
+            let table = bind(Shortcuts::new(), chord.into(), ())?;
+            self.focus_escape = table.iter().next().map(|(chord, ())| chord.clone());
+            Ok(shortcuts)
+        });
+        self
+    }
+
     /// Sends `msg` once, when the window has its size and before the first [`view`](Ui::view).
     ///
     /// The first frame already shows what the message changed. It goes to [`Ui::on_message`], where
@@ -348,13 +372,16 @@ where
     ///
     /// A failure is reported when it starts, not again at every frame, and again when it comes back after a good
     /// frame. An error of the GPU is reported too, and the application keeps running, perhaps without a picture. So is a
-    /// frame that runs out of GPU memory or does not fit the resource limits, as [`Error::Platform`] with the `Device`
-    /// error of the engine. After `PlatformEvent::GpuRestored`, an error of the GPU is a new failure.
+    /// frame that runs out of GPU memory or does not fit the resource limits, as [`Error::ResourceExhausted`]; one long
+    /// shortage can be reported more than once. After `PlatformEvent::GpuRestored`, an error of the GPU is a new failure.
     ///
     /// When the engine stops trying to get a GPU back, the report is [`Error::GpuUnavailable`]. That can end later:
     /// `PlatformEvent::GpuRestored` still comes when an attempt at the next focus or show of the window works.
     /// `report` does not hear of it; [`Ui::on_platform_event`] does.
     /// `on_error(|_| {})` turns the reports off.
+    ///
+    /// **A release build for Windows that opens no console usually has no standard error**, so nobody sees the default reports. The
+    /// guide shows how to write them to a file, in "A release for Windows".
     pub fn on_error(mut self, report: impl FnMut(&Error) + 'static) -> Self {
         self.report = Box::new(report);
         self
@@ -367,8 +394,8 @@ where
     /// [`Error::Platform`] when the application cannot start, for example without a window, a GPU adapter or a font. A
     /// [`min_size`](Self::min_size) or an [`icon`](Self::icon) that cannot be used is one too, before the window opens,
     /// and so is an [`msaa`](Self::msaa) that the GPU does not support, when the window is created.
-    /// [`Error::Shortcut`] and [`Error::PlainShortcut`] for a mistake in a [`shortcut`](Self::shortcut), before the
-    /// window opens.
+    /// [`Error::Shortcut`] and [`Error::PlainShortcut`] for a mistake in a [`shortcut`](Self::shortcut) or in the chord of
+    /// [`focus_escape`](Self::focus_escape), before the window opens.
     pub fn run(self) -> Result<(), Error> {
         let (window, runner) = self.into_parts()?;
         platform::run(window, runner).map_err(Error::Platform)
@@ -382,8 +409,12 @@ where
             close: self.close,
             background_events: 0,
         };
+        let mut ui = UiApp::new(shell);
+        if self.focus_escape.is_some() {
+            ui = ui.with_focus_escape(self.focus_escape);
+        }
         let runner = Runner {
-            ui: UiApp::new(shell),
+            ui,
             title: self.title,
             shown_title: self.window.title.clone(),
             titled_views: 0,
@@ -398,9 +429,6 @@ where
         Ok((self.window, runner))
     }
 }
-
-/// The report for [`FrameOutcome::ResourceExhausted`], which carries no error of its own.
-const EXHAUSTED: &str = "a frame ran out of GPU memory or did not fit the resource limits";
 
 /// One line, so line breaks in the text are escaped. A windowed program may have no standard error, so a failure to
 /// write is ignored.
@@ -630,8 +658,11 @@ where
     /// is true when no frame was good since the same failure.
     ///
     /// The engine sends the outcome of a frame right after it, and sends nothing when the frame is drawn and shown. So a
-    /// frame was good when the next one starts and no outcome came in between. The others do not end an error: a frame
-    /// that has to be drawn again, or with parts missing, or not shown because the window is hidden.
+    /// frame counts as good when the next one starts and no outcome came in between. The others do not end an error: a
+    /// frame that has to be drawn again, or with parts missing, or not shown because the window is hidden.
+    ///
+    /// The engine is also silent when it tries a refused frame again. That looks like a good frame here, so one long
+    /// failure can be reported twice. No failure is lost, which is why the rule stays this simple.
     ///
     /// A restored GPU ends the GPU error too: the next one is of the new device, and the engine may send it with no
     /// frame before it.
@@ -664,8 +695,7 @@ where
                 let starts =
                     *outcome == FrameOutcome::ResourceExhausted && self.exhausted_error.is_none();
                 if starts {
-                    let error = engine::Error::Device(EXHAUSTED.to_owned());
-                    self.exhausted_error = Some(Error::Platform(error));
+                    self.exhausted_error = Some(Error::ResourceExhausted);
                 }
                 (false, starts)
             }

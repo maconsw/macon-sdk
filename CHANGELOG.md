@@ -25,15 +25,19 @@ experimental and can change in any release.
 - `Application::shortcut("Ctrl+S", msg)` sends a message when a chord is pressed, also while a text field has the focus.
   A chord that cannot be read, is bound twice or is one plain character is an error of `run`. A shortcut on a key of the
   clipboard or of undo takes that key from the text fields.
+- `Application::focus_escape("Ctrl+Shift+F7")`, experimental, changes the chord that takes the focus out of a widget that
+  keeps Tab. The default is Ctrl+Shift+F6.
 - `Application::on_start(msg)` sends a message before the first view. With `Application::on_close(msg)` the window stays
   open until the application calls `UiCx::exit`.
 - `Application::on_error` hears of failures: a view with a duplicate key, a GPU error, a frame out of GPU memory, and
   `Error::GpuUnavailable` when the engine stops trying to get a lost GPU back. Without it each is one line on standard
-  error.
-- `macon::Error` is the error of `run`, with the variants `Platform`, `View`, `Shortcut`, `PlainShortcut` and
-  `GpuUnavailable`. `macon::app::EngineError` names the error inside `Platform`, which the texture calls return too.
-  `UiError`, with `LayoutError`, `ReconcileError` and `VirtualListError`, names the one inside `View`, so an application
-  can tell a duplicate key from an invalid window size. All five are experimental.
+  error, which a Windows program without a console does not have:
+  [the guide](docs/GUIDE.md#a-release-for-windows) writes them to a file.
+- `macon::Error` is the error of `run`, with the variants `Platform`, `View`, `Shortcut`, `PlainShortcut`,
+  `GpuUnavailable` and, experimental, `ResourceExhausted` for a frame out of GPU memory. `macon::app::EngineError`
+  names the error inside `Platform`, which the texture calls return too. `UiError`, with `LayoutError`, `ReconcileError` and
+  `VirtualListError`, names the one inside `View`, so an application can tell a duplicate key from an invalid window size.
+  These five names are experimental.
 - Options of the window, experimental: `min_size`, `resizable`, `icon` and `msaa`. A value that cannot be used is an error
   of `run`. The icon does nothing on macOS and Wayland.
 - `Application::frame(WindowFrame::Custom)` removes the title bar of the system, and `UiCx::window_command` takes a
@@ -151,7 +155,7 @@ The names are in `macon::widgets`:
 
 ### Documentation
 
-- [docs/GUIDE.md](docs/GUIDE.md) goes from `cargo new` to a list of tasks. The README lists the twelve examples.
+- [docs/GUIDE.md](docs/GUIDE.md) goes from `cargo new` to a list of tasks. The README lists the thirteen examples.
 - The licence is `MIT OR Apache-2.0`.
 
 ### Good to know
@@ -213,6 +217,8 @@ in Vietnamese, and in the
 - `macon::Error` was the error type of macon-engine and is an enum of the SDK now. Code that matches the variants of the
   engine matches `Error::Platform(error)` first. The methods of `UiCx` still return the error of the engine.
 - `macon::app::run` returns the new `Error`.
+- `Application::on_error` gets a frame out of GPU memory as `Error::ResourceExhausted`. It was `Error::Platform` with the
+  `Device` error of the engine.
 - A lost GPU device is the engine's `DeviceLost` error, no longer `Device`. Code that matches `Device` for it still compiles
   but no longer matches.
 - The user can move the tabs of a dock, so an application that applies only some of the actions receives

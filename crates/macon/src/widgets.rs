@@ -20,6 +20,8 @@ pub use macon_ui::widgets::modal::Modal;
 #[doc(inline)]
 pub use macon_ui::widgets::modal::Placement;
 
+/// The user leaves a widget that keeps Tab with `Ctrl+Shift+F6`, or with the chord given to
+/// [`Application::focus_escape`](crate::app::Application::focus_escape).
 // The argument of `Element::key_capture` and `Canvas::key_capture`: the keys that a widget with the focus keeps.
 #[doc(inline)]
 pub use macon_ui::components::KeyCapture;

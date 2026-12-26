@@ -34,6 +34,11 @@ pub enum Error {
     /// [`PlatformEvent::GpuRestored`](super::PlatformEvent::GpuRestored), which `on_error` does not hear of. When it
     /// fails, nothing more is said.
     GpuUnavailable(engine::Error),
+    /// **Experimental.** A frame ran out of GPU memory or did not fit the resource limits of the engine, so parts of the
+    /// picture can be missing. Only reported to [`Application::on_error`](super::Application::on_error): the application
+    /// keeps running. Destroy textures that are not needed, and ask for a frame with
+    /// [`UiCx::request_redraw`](super::UiCx::request_redraw).
+    ResourceExhausted,
     /// macon-ui rejected what [`Ui::view`](super::Ui::view) returned or could not show it, for example because two
     /// children of one element have the same key. Or it stopped a loop of focus changes
     /// ([`UiError::SettleLimit`]), when [`Ui::on_message`](super::Ui::on_message) answers each change with another one.
@@ -55,8 +60,9 @@ pub enum Error {
     /// }
     /// ```
     View(UiError),
-    /// The chord of an [`Application::shortcut`](super::Application::shortcut) cannot be read or is bound already.
-    /// Returned by [`Application::run`](super::Application::run) before the window opens.
+    /// The chord of an [`Application::shortcut`](super::Application::shortcut) cannot be read or is bound already, or that of
+    /// [`Application::focus_escape`](super::Application::focus_escape) cannot be read. Returned by
+    /// [`Application::run`](super::Application::run) before the window opens.
     Shortcut {
         /// The chord as the application wrote it.
         chord: String,
@@ -64,7 +70,8 @@ pub enum Error {
         reason: ChordParseError,
     },
     /// The chord of an [`Application::shortcut`](super::Application::shortcut) is a character without Ctrl, Alt or the
-    /// logo key, so nobody could type it in a text field any more. Returned by
+    /// logo key, so nobody could type it in a text field any more. The same goes for
+    /// [`Application::focus_escape`](super::Application::focus_escape). Returned by
     /// [`Application::run`](super::Application::run) before the window opens.
     PlainShortcut {
         /// The chord as the application wrote it.
@@ -83,6 +90,9 @@ impl fmt::Display for Error {
                 f,
                 "the GPU is not available and the window draws nothing; no more attempts follow on their own: {error}"
             ),
+            Self::ResourceExhausted => {
+                f.write_str("a frame ran out of GPU memory or did not fit the resource limits")
+            }
             // The next four are the failures that an application can cause with the names of the SDK, so their texts name
             // these and say what the window shows. The others keep the text of macon-ui.
             Self::View(

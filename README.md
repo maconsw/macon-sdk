@@ -99,6 +99,7 @@ In a copy of this repository, for example `cargo run -p macon-sdk --example form
 | [`meter`](crates/macon/examples/meter.rs) | A meter that the application draws itself, in a `Canvas` |
 | [`chart`](crates/macon/examples/chart.rs) | A line chart with an icon, drawn with paths in a `Canvas` |
 | [`files`](crates/macon/examples/files.rs) | A table of 5000 files with columns that the user sizes and sorts, beside a pane with details |
+| [`chat`](crates/macon/examples/chat.rs) | Messages of different heights that stay at the newest one, text that can be selected, a context menu and a tooltip |
 | [`workspace`](crates/macon/examples/workspace.rs) | Panels in tabs that the user drags, splits and closes, and a layout that is saved and reset |
 | [`todo`](crates/macon/examples/todo.rs) | The application of [the guide](docs/GUIDE.md): tabs, a list that scrolls, a dialog, a timer, a thread and the clipboard |
 
@@ -177,13 +178,16 @@ fn main() -> Result<(), macon::Error> {
 - `on_start` sends its message once, before the first `view`.
 - A shortcut works wherever the focus is, also in a text field. A single letter, such as `"N"`, is rejected, because it
   could not be typed any more. `run` returns an error for a chord that is wrong or used twice.
+- `.focus_escape("Ctrl+Shift+F7")`, experimental, changes the chord that takes the focus out of a widget that keeps Tab, such
+  as a terminal. The default is Ctrl+Shift+F6.
 - With `on_close` the window stays open until the application calls `cx.exit()`. A question about unsaved work is not
   seen while the window is minimized, and the application cannot open the window. Let the `.title(..)` say it too: the task
   bar shows it, as in the examples `form` and `header`.
 
 `Application` reports a view that cannot be shown, for example because two children have the same key, on standard error.
-`.on_error(..)` sends the reports somewhere else. With `run` they are lost. To tell rejected views apart, match on the
-`macon::app::UiError` (experimental) in `macon::Error::View`, not on the text.
+`.on_error(..)` sends the reports somewhere else, which
+[a release for Windows](docs/GUIDE.md#a-release-for-windows) needs. With `run` they are lost. To tell rejected views apart,
+match on the `macon::app::UiError` (experimental) in `macon::Error::View`, not on the text.
 
 ### Several screens
 
@@ -347,6 +351,58 @@ fn files(panes: &[f32; 2], columns: &[f32; 2], names: &Arc<[String]>) -> Element
 Only the rows near the visible part are built. Keep the data in an `Arc`: the two closures own what they read, and `view`
 only borrows the state, so a `Vec` would be copied in full each time the view is built. `splitter_key` and `table_rows_id`
 lead to the splitters and to the rows, for `cx.focus`.
+
+### Chats and logs
+
+Rows as tall as their content come from `RowHeight::Estimated` with `VirtualRow::content`. A scroll area with `follow_end` stays
+at its end while rows are added, until the user scrolls back:
+
+```rust
+use std::sync::Arc;
+
+use macon::app::{UiCx, WidgetId};
+use macon::prelude::*;
+use macon::widgets::{RichText, RowHeight, VirtualList, VirtualRow};
+
+#[derive(Clone)]
+enum Msg {
+    AtEnd(bool), // keep it in the state, to show a button "Latest"
+}
+
+struct Message {
+    id: u64, // never used again
+    text: RichText,
+}
+
+fn chat(messages: &Arc<Vec<Message>>) -> Element<Msg> {
+    let key = |message: &Message| message.id.to_string();
+    let (keys, rows) = (Arc::clone(messages), Arc::clone(messages));
+    let list = VirtualList::new(
+        rows.len(),
+        RowHeight::Estimated(40.0), // a guess, for rows that were never in view
+        move |i| key(&keys[i]).into(),
+        move |i| VirtualRow::content(key(&rows[i]), Element::rich_text(rows[i].text.clone())),
+    );
+    Element::scroll_view(vec![Element::virtual_list(list).with_key("messages")])
+        .fill()
+        .follow_end(true)
+        .on_end_change(Msg::AtEnd)
+        .with_key("chat")
+}
+
+// For the button, and for a message that the user sends.
+fn show_latest(cx: &mut UiCx<'_>) {
+    cx.scroll_to_end(&WidgetId::from_keys(["chat"]));
+}
+```
+
+- Take the key of a row from the data, not from its position. Then the row that the user reads stays in place when others are
+  added above it.
+- The user can select and copy the text of an `Element::rich_text`. `Element::on_context_menu` and `Element::menu` make a menu
+  for it, with `cx.selected_text` and `cx.select_all_text`.
+- `Element::tooltip("..")` shows a short text when the pointer rests on an element. Touch users do not see it.
+
+The example [`chat`](crates/macon/examples/chat.rs) has all of this. The names are experimental. Not checked on a real window.
 
 ### Docks
 
@@ -606,7 +662,8 @@ fn chart(values: [u8; 4]) -> Element<()> {
 
 - Coordinates belong to the window, so start from `canvas.rect.origin`.
 - **Give `paint_key` a number that changes with the state you draw.** The function does not run for each frame, and without
-  a new key the old picture stays. It runs by itself when the size, the place or the theme changes, for example.
+  a new key the old picture stays. When the state does not fit into a `u64`, use a `std::hash::DefaultHasher`, as the example
+  [`chart`](crates/macon/examples/chart.rs) does. It runs by itself when the size, the place or the theme changes, for example.
 - `PathBuilder` makes slanted lines, curves and icons, as the example [`chart`](crates/macon/examples/chart.rs) shows. **A path
   that cannot be built is an error**, for example with a value that is not a number: leave it out and draw the rest.
 - The edges of a path are jagged. `Application::msaa` with `macon::app::Msaa::Auto` makes them smooth. While a path is
