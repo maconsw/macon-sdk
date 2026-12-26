@@ -242,6 +242,19 @@ fn drawing_names_are_the_upstream_items() {
     ) -> macon_ui::widgets::canvas::CanvasPaint<'a> = |x| x;
 }
 
+/// The names for `Element::rich_text`.
+#[test]
+fn rich_text_names_are_the_upstream_items() {
+    use macon::widgets;
+    use macon_ui::widgets::rich_text;
+
+    let _: fn(widgets::RichText) -> rich_text::RichText = |x| x;
+    let _: fn(widgets::TextRun) -> rich_text::TextRun = |x| x;
+    let text = widgets::RichText::new([widgets::TextRun::new("cargo "), "test".into()]);
+    assert_eq!(text.text(), "cargo test");
+    let _ = widgets::Element::<u8>::rich_text(text);
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {

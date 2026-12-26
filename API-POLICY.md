@@ -192,7 +192,7 @@ To move the pin, in a pull request of its own:
 
 | SDK | macon-ui | macon-engine | Rust |
 |---|---|---|---|
-| 0.1.0-beta.1 (not released yet) | 0.1.0-beta.1 at `7e65dd301e4572cbe8289bb482dc92bb01c46a81` | 0.1.0-beta.1 at `e64c296a990fe1ea676c1ab3bd6dc151424f21d7` | 1.96.0 |
+| 0.1.0-beta.1 (not released yet) | 0.1.0-beta.1 at `a58167f277e91661c9432614327937fe862b5fb5` | 0.1.0-beta.1 at `e64c296a990fe1ea676c1ab3bd6dc151424f21d7` | 1.96.0 |
 
 The Rust column is the minimum supported version, `rust-version` in `Cargo.toml`. It is the toolchain of
 `rust-toolchain.toml`, the only one that is tested, and `tests/policy.rs` checks that the two are the same. Cargo refuses
