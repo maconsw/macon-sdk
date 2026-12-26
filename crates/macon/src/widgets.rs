@@ -58,6 +58,10 @@ pub use macon_ui::widgets::checkbox::Checkbox;
 #[doc(inline)]
 pub use macon_ui::widgets::switch::Switch;
 
+// The argument of `Element::slider`, a number within a range. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::slider::Slider;
+
 // The argument of `Element::image`, the texture in it, and how the picture fits its frame. The texture itself comes from
 // `UiCx::create_texture`.
 #[doc(inline)]

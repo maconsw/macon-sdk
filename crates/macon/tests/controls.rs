@@ -43,3 +43,19 @@ fn a_switch_flips_by_a_click_and_by_space() {
     ui.key(NamedKey::Space);
     assert!(!ui.app().state, "Space did not turn it off");
 }
+
+#[test]
+fn a_slider_moves_by_its_step_and_stays_in_its_range() {
+    use macon::widgets::Slider;
+
+    let mut ui = start(40.0, |volume| {
+        let slider = Slider::new(*volume, |volume| volume)
+            .range(0.0, 100.0)
+            .step(5.0);
+        column([Element::slider(slider).with_key("volume")])
+    });
+    ui.key(NamedKey::Tab).key(NamedKey::ArrowRight);
+    assert_eq!(ui.app().state, 45.0);
+    ui.key(NamedKey::End).key(NamedKey::ArrowRight);
+    assert_eq!(ui.app().state, 100.0);
+}
