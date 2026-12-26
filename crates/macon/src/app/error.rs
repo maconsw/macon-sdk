@@ -38,6 +38,22 @@ pub enum Error {
     /// children of one element have the same key. Or it stopped a loop of focus changes
     /// ([`UiError::SettleLimit`]), when [`Ui::on_message`](super::Ui::on_message) answers each change with another one.
     /// Only reported to [`Application::on_error`](super::Application::on_error): the application keeps running.
+    ///
+    /// To tell these failures apart, match on the [`UiError`](super::UiError), which is experimental, and not on the text:
+    ///
+    /// ```
+    /// use macon::app::{LayoutError, ReconcileError, UiError};
+    ///
+    /// fn is_duplicate_key(error: &macon::Error) -> bool {
+    ///     matches!(
+    ///         error,
+    ///         macon::Error::View(
+    ///             UiError::Reconcile(ReconcileError::DuplicateKey { .. })
+    ///                 | UiError::Layout(LayoutError::Reconcile(ReconcileError::DuplicateKey { .. }))
+    ///         )
+    ///     )
+    /// }
+    /// ```
     View(UiError),
     /// The chord of an [`Application::shortcut`](super::Application::shortcut) cannot be read or is bound already.
     /// Returned by [`Application::run`](super::Application::run) before the window opens.

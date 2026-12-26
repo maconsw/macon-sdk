@@ -176,6 +176,7 @@ fn window_table_and_split_names_are_the_upstream_items() {
     let _: fn(app::SystemTheme) -> engine::platform::SystemTheme = |x| x;
     let _: fn(app::PointerButton) -> engine::input::PointerButton = |x| x;
     let _: fn(app::ButtonState) -> engine::input::ButtonState = |x| x;
+    let _: fn(app::ScrollDelta) -> engine::input::ScrollDelta = |x| x;
     let _: fn(widgets::Canvas<u8>) -> canvas::Canvas<u8> = |x| x;
     let _: fn(widgets::CanvasEvent) -> canvas::CanvasEvent = |x| x;
 
@@ -381,7 +382,12 @@ fn the_error_of_the_sdk_holds_the_upstream_errors() {
     usable::<macon::Error>();
     let _: fn(macon::Error) -> macon::app::Error = |x| x;
     let _: fn(engine::Error) -> macon::Error = macon::Error::Platform;
-    let _: fn(macon_ui::app::UiError) -> macon::Error = macon::Error::View;
+    let _: fn(macon::app::UiError) -> macon::Error = macon::Error::View;
+    let _: fn(macon::app::UiError) -> macon_ui::app::UiError = |x| x;
+    let _: fn(macon::app::ReconcileError) -> macon_ui::runtime::ReconcileError = |x| x;
+    let _: fn(macon::app::LayoutError) -> macon_ui::layouts::LayoutError = |x| x;
+    let _: fn(macon::app::VirtualListError) -> macon_ui::widgets::virtual_list::VirtualListError =
+        |x| x;
 }
 
 /// The error of the texture calls has a name, so that an application can tell their failures apart.

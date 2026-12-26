@@ -133,6 +133,15 @@ pub use macon_ui::engine::input::ButtonState;
 #[doc(inline)]
 pub use macon_ui::engine::input::PointerButton;
 
+/// **Experimental.** The distance and the direction of a scroll: what
+/// [`CanvasEvent::Scroll`](crate::widgets::CanvasEvent::Scroll) and [`PlatformEvent::Scroll`] hold. A mouse wheel counts
+/// `Lines`, and a touchpad `Points`, which are logical pixels, so an application that zooms or moves its picture chooses how
+/// far one line goes. `y` is positive when the wheel turns away from the user, towards the start of the content.
+// Without the name an application cannot `match` on it, so it cannot read `x` and `y`. Defined by the engine, reached
+// through macon-ui.
+#[doc(inline)]
+pub use macon_ui::engine::input::ScrollDelta;
+
 // The textures of the application: what `UiCx::create_texture` and `UiCx::update_texture` take, and what the first
 // returns. Defined by the engine, reached through macon-ui.
 #[doc(inline)]
@@ -159,6 +168,28 @@ pub use macon_ui::engine::graphics::texture::TextureStatus;
 /// `match` needs an arm for the other variants.
 #[doc(inline)]
 pub use macon_ui::engine::Error as EngineError;
+
+// What `Error::View` holds, and what its variants hold for the failures that an application can cause: two children with
+// one key, a window size that is not valid, and a virtual list whose keys do not match. Without the names an application
+// could tell them apart only by their texts, which are not API. `PaintError`, of `UiError::Paint`, has no name here: the
+// text is enough for a failure that is not a mistake in the keys or the rows of a view.
+/// **Experimental.** Why macon-ui rejected a view or could not show it: what [`Error::View`] holds. It is `non_exhaustive`,
+/// so a `match` needs an arm for the other variants. Two children with the same key arrive as `Reconcile`, or as `Layout`
+/// with a [`LayoutError::Reconcile`] inside: match both.
+#[doc(inline)]
+pub use macon_ui::app::UiError;
+/// **Experimental.** What [`UiError::Layout`] holds, for example the size of a window that is not valid. It is
+/// `non_exhaustive`, so a `match` needs an arm for the other variants.
+#[doc(inline)]
+pub use macon_ui::layouts::LayoutError;
+/// **Experimental.** What [`UiError::Reconcile`] and [`LayoutError::Reconcile`] hold: the key that two children of one
+/// element have, and the path to that element. It is `non_exhaustive`, so a `match` needs an arm for other variants.
+#[doc(inline)]
+pub use macon_ui::runtime::ReconcileError;
+/// **Experimental.** What [`UiError::VirtualList`] holds: the row whose key is not the one that the list gave for it. It is
+/// `non_exhaustive`, so a `match` needs an arm for other variants.
+#[doc(inline)]
+pub use macon_ui::widgets::virtual_list::VirtualListError;
 
 /// Opens a window and runs `app` until it exits.
 ///
