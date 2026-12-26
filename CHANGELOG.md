@@ -10,7 +10,7 @@ this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
 Upstream: macon-ui `a58167f277e91661c9432614327937fe862b5fb5`, macon-engine
-`e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.96.0 or newer; only 1.96.0 is tested.
+`e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.101.0 or newer; only 1.101.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
 SDK is built and tested on Windows and Linux; macOS and phones are not tested.
@@ -183,6 +183,7 @@ in Vietnamese, and in the
 
 ### Coming from an earlier commit
 
+- The minimum Rust version is 1.101.0. It was 1.96.0.
 - `macon::Error` was the error type of macon-engine and is an enum of the SDK now. Code that matches the variants of the
   engine matches `Error::Platform(error)` first. The methods of `UiCx` still return the error of the engine.
 - `macon::app::run` returns the new `Error`.

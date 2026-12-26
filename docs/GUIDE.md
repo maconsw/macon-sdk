@@ -22,8 +22,8 @@ checked it in a real window yet.
 
 ## Before you start
 
-- **Rust 1.96.0**, with edition 2024. It is the only version that is tested. A later one probably works; Cargo refuses
-  an older one. `rustup toolchain install 1.96.0` installs it.
+- **Rust 1.101.0**, with edition 2024. It is the only version that is tested. A later one probably works; Cargo refuses
+  an older one. `rustup toolchain install 1.101.0` installs it.
 - **A GPU driver** for Vulkan, DirectX 12 or Metal, or an adapter in software: WARP, which is part of Windows, or
   lavapipe on Linux.
 - **Fonts of the system.** Windows and desktop Linux have them. A container or a server often has none.
@@ -41,7 +41,7 @@ CI opens no window. macOS is not tested.
 ```sh
 cargo new tasks
 cd tasks
-rustup override set 1.96.0
+rustup override set 1.101.0
 ```
 
 The SDK is not on crates.io yet, so name a commit. Take the newest one of
