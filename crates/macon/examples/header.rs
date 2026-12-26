@@ -119,6 +119,15 @@ impl Ui for Header {
 }
 
 impl Header {
+    /// The text for the task bar. It asks too, because a minimized window does not draw the question.
+    fn window_title(&self) -> String {
+        if self.asking {
+            "Discard the changes? - Header".to_owned()
+        } else {
+            "Header".to_owned()
+        }
+    }
+
     fn title_bar(&self) -> Element<Msg> {
         let (pressed, menu) = (self.press.is_some(), self.menu);
         // The canvas draws nothing. It lies over the title and receives the mouse.
@@ -219,11 +228,12 @@ impl Header {
     }
 }
 
-/// The application in a window without the title bar of the system. The text is for the task bar.
+/// The application in a window without the title bar of the system.
 pub fn application() -> Application<Header> {
     Application::new("Header", Header::default())
         .size(640.0, 400.0)
         .frame(WindowFrame::Custom)
+        .title(Header::window_title)
         .on_close(Msg::Close)
 }
 
