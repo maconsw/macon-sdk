@@ -9,8 +9,8 @@ The first public preview. No version was released before it: 0.1.0-alpha.1 to 0.
 this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
-Upstream: macon-ui `c6e665890f42845cea48c07910ac453342031db4`, macon-engine
-`e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.101.0 or newer; only 1.101.0 is tested.
+Upstream: macon-ui `dfce26492d13db965b0d1d5c1b834444087bf254`, macon-engine
+`647a7a1ff6a8209d54dad571c8c4dedec5dd9d2a`. Rust 1.101.0 or newer; only 1.101.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
 SDK is built and tested on Windows and Linux; macOS and phones are not tested.
@@ -174,9 +174,9 @@ The names are in `macon::widgets`:
 ### Known limits
 
 The main limits that come from macon-engine and macon-ui. The full lists are in the
-[release notes of the engine](https://github.com/maconsw/macon-engine/blob/e64c296a990fe1ea676c1ab3bd6dc151424f21d7/docs/RELEASE_NOTES.md),
+[release notes of the engine](https://github.com/maconsw/macon-engine/blob/647a7a1ff6a8209d54dad571c8c4dedec5dd9d2a/docs/RELEASE_NOTES.md),
 in Vietnamese, and in the
-[README of macon-ui](https://github.com/maconsw/macon-ui/blob/c6e665890f42845cea48c07910ac453342031db4/README.md#known-limits).
+[README of macon-ui](https://github.com/maconsw/macon-ui/blob/dfce26492d13db965b0d1d5c1b834444087bf254/README.md#known-limits).
 
 - **Screen readers cannot read an application.**
 - **AMD and Intel GPUs were not tried on Windows.** The engine was checked in real windows on one Windows 11 machine with an
@@ -188,14 +188,16 @@ in Vietnamese, and in the
 - Losing the GPU can leak memory. After `PlatformEvent::GpuUnavailable` the user may have to start the application again. In
   rare cases the graphics library can still end the process.
 - A window draws every frame in full, even when little changed.
-- One window for each application. Files cannot be dropped on it.
+- One window for each application. Files dropped on it arrive only as `PlatformEvent::FilesDropped`, without the place of
+  the drop, and not on Wayland, the web or a phone. The engine tested this without a real drag.
 - An application cannot open its minimized window or ask for attention. A question that `Application::on_close` leads to
   stays unseen until the user opens the window; only the title can show it, in the task bar.
 - A path that is too complex is left out, for example a filled chart of 10,000 points.
 - A picture shown at less than half its size looks rough.
-- A font without a bold face draws bold text as regular. Emoji that a font has only as COLR v1 or SVG stay blank, and Thai
-  text does not break between words.
-- A damaged CFF font, usually an `.otf` file, may make drawing text very slow. This was read in the code, not reproduced.
+- A font without a bold face draws bold text as regular. Emoji that a font has only as SVG stay blank, and so do COLR v1
+  emoji that are too complex or larger than 1024 pixels. Thai text does not break between words.
+- Load fonts only from sources you trust. The known ways in which a damaged font makes drawing text very slow are blocked,
+  and the glyphs concerned stay blank.
 
 ### Not in this version
 
@@ -226,7 +228,16 @@ in Vietnamese, and in the
 - `Element::radius` on an image cuts the picture too, not only its background and border.
 - The smallest height of a button is `theme.controls.control_height`. It was always 32, the value of the built-in themes.
 - A `Canvas` with both `on_event` and `on_context_menu` gets the message of the menu now, instead of the event.
-- `PlatformEvent` has new variants, and `WindowConfig` has the new fields `msaa`, `min_size`, `resizable` and `icon`.
+- `PlatformEvent` has new variants, and `WindowConfig` has the new fields `msaa`, `min_size`, `resizable`, `icon`,
+  `pinch` and `app_id`.
+- On Windows, X11 and macOS, `Ui::on_platform_event` gets `FilesHovered`, `FilesDropped` and `FilesHoverCancelled` when the
+  user drags files over the window, without being asked for.
+- COLR v1 emoji are drawn. They were blank.
+- A filled path made of many shapes that touch no longer has gaps along the shared edges, and is no longer left out for
+  them. It can need up to about 4 times as many vertices, which count towards the resource budget of the engine.
+- A glyph of a CFF font that asks for too much work stays blank, and so does every glyph of a font whose only outlines are in
+  a CFF table that cannot be read.
+- An application also builds the crate `glam`, a new dependency of macon-engine.
 - The texts of macon-ui errors, such as `DockError`, are in English now, and so is the documentation of its public items.
   They were Vietnamese. Code that compares these texts no longer matches; compare the variants.
 - With DirectX 12 or Vulkan, closing the window no longer waits for ever for a graphics driver that hangs: the window
