@@ -179,6 +179,8 @@ on purpose:
 | `Border`, `TextStyle` | No name is needed: `RectPrimitive::bordered` makes the first, and `Typography::style_for` returns the second |
 | `TextAlign` | Experimental in the engine. `CanvasPaint::text_size` is enough to centre one line or align it to the right |
 | `Span`: several styles in one text | Nobody asked for it yet, and it brings an error type of its own |
+| `graphics::path::Dash` | Dashed lines are experimental in the engine, and `dump_display_list` does not print the dashes |
+| `QuadGroupPrimitive`, `Scene3dPrimitive` | Groups of quads and 3D scenes need calls on the `Context` of the engine that `UiCx` does not offer |
 
 **A path that cannot be built is left out, and the rest of the picture is drawn.** `PathBuilder::finish` and
 `StrokeStyle::new` return `macon::app::EngineError`, and the painter pushes only what is `Ok`. This is what the
