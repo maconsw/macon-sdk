@@ -254,8 +254,14 @@ where
 
     /// Computes the title of the window from the state.
     ///
-    /// The window opens with the title given to [`new`](Self::new). From the first frame on, `title` is called after
-    /// each [`view`](Ui::view), and the window changes when the text did.
+    /// The window opens with the title given to [`new`](Self::new). Then `title` is called after each [`view`](Ui::view),
+    /// and the window changes when the text did.
+    ///
+    /// A window that is minimized or covered builds no view. So `title` is also called after each event that
+    /// [`Ui::on_platform_event`] receives and that is no input of the user: a wake-up from a thread, a timer, a request to
+    /// close and so on. The number of unread messages in the task bar stays right that way, without a call of
+    /// [`UiCx::request_redraw`](super::UiCx::request_redraw). After the mouse, the keyboard or an input method, the title
+    /// waits for the next view.
     pub fn title(mut self, title: impl Fn(&A) -> String + 'static) -> Self {
         self.title = Some(Box::new(title));
         self
@@ -273,9 +279,9 @@ where
     /// - A chord that is held down sends one message.
     /// - [`Ui::on_key`] of the application comes first. What it handles is no shortcut.
     /// - The focus does not matter. In a text field the shortcut works and types nothing, so a chord that the field
-    ///   uses is lost to it: `Ctrl+A`, or a key of the clipboard (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`,
-    ///   `Shift+Delete`, `Shift+Insert`). While a [`Modal`](crate::widgets::Modal) is open shortcuts work too, and the
-    ///   modal does not see a bound `Escape`.
+    ///   uses is lost to it: `Ctrl+A`, a key of undo and redo (`Ctrl+Z`, `Ctrl+Y`, `Ctrl+Shift+Z`), or a key of the
+    ///   clipboard (`Ctrl+C`, `Ctrl+X`, `Ctrl+V`, `Ctrl+Insert`, `Shift+Delete`, `Shift+Insert`). While a
+    ///   [`Modal`](crate::widgets::Modal) is open shortcuts work too, and the modal does not see a bound `Escape`.
     /// - The message goes to [`Ui::on_message`], like the one of a button.
     ///
     /// A character without Ctrl, Alt or the logo key, such as `"N"` or `"Shift+N"`, is rejected, because nobody could
@@ -315,6 +321,12 @@ where
     /// [`CloseRequested`](super::PlatformEvent::CloseRequested), the window stays open and no message is sent. When it
     /// answers [`EventFlow::Continue`](super::EventFlow::Continue), as it does by default, `msg` is sent, or the window
     /// closes if there is no `on_close`.
+    ///
+    /// **A question in a minimized window is not seen.** The system can ask to close such a window, for example from the
+    /// task bar. The message comes, but the window draws nothing until the user opens it, and the application cannot open
+    /// it: [`WindowCommand`](super::WindowCommand) has no command for that, and a minimized window ignores all but
+    /// `Minimize`. To the user it looks as if closing did nothing. A [`title`](Self::title) that asks as well is seen in
+    /// the task bar.
     ///
     /// `UiCx::exit` is not a request to close and sends no message. A close button that the application draws sends `msg`
     /// itself, see [`frame`](Self::frame).
@@ -368,12 +380,14 @@ where
             shortcuts: self.shortcuts?,
             start: self.start,
             close: self.close,
+            background_events: 0,
         };
         let runner = Runner {
             ui: UiApp::new(shell),
             title: self.title,
             shown_title: self.window.title.clone(),
             titled_views: 0,
+            titled_events: 0,
             report: self.report,
             frame_error: None,
             settle_error: None,
@@ -432,6 +446,8 @@ pub(super) struct Shell<A: Ui> {
     /// The start message, until it is sent.
     start: Option<A::Msg>,
     close: Option<A::Msg>,
+    /// How many events other than input the application received. Each can change the state while no view is built.
+    background_events: usize,
 }
 
 // A method with a default body that is missing here would compile, and the one of the application would never run.
@@ -474,6 +490,9 @@ where
 
     fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
         let flow = self.state.on_platform_event(event, cx);
+        if !is_input(event) {
+            self.background_events += 1;
+        }
         match event {
             // The first event of every window. macon-ui builds the first view at the next one.
             PlatformEvent::Resized { .. } => {
@@ -494,6 +513,24 @@ where
             _ => flow,
         }
     }
+}
+
+/// Whether the user did this with the mouse, the keyboard or an input method. It comes often and to a window that draws,
+/// so the title can wait for the view.
+fn is_input(event: &PlatformEvent) -> bool {
+    matches!(
+        event,
+        PlatformEvent::PointerMoved { .. }
+            | PlatformEvent::PointerLeft
+            | PlatformEvent::PointerButton { .. }
+            | PlatformEvent::Scroll { .. }
+            | PlatformEvent::Key { .. }
+            | PlatformEvent::ModifiersChanged(_)
+            | PlatformEvent::TextInput(_)
+            | PlatformEvent::ImeEnabled
+            | PlatformEvent::ImePreedit { .. }
+            | PlatformEvent::ImeDisabled
+    )
 }
 
 /// What the runner needs from the window. The `Context` of the engine cannot be built outside the engine, so the
@@ -524,6 +561,8 @@ where
     shown_title: String,
     /// How many views were built when the title was computed last.
     titled_views: usize,
+    /// The `background_events` of the shell at that time.
+    titled_events: usize,
     report: Report,
     /// The failures that started and are not over.
     frame_error: Option<Error>,
@@ -559,10 +598,12 @@ where
             return;
         };
         let views = self.ui.view_count();
-        if views == self.titled_views {
+        let events = self.ui.app().background_events;
+        if views == self.titled_views && events == self.titled_events {
             return;
         }
         self.titled_views = views;
+        self.titled_events = events;
         let title = title(&self.ui.app().state);
         if title != self.shown_title {
             window.set_title(&title);

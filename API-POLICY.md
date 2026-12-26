@@ -120,8 +120,8 @@ and with the key `key`. This is a commitment, because applications write paths t
    shortcut is an error of `run`, before the window opens. The SDK does not panic because of a mistake of the application
    and does not catch panics.
 8. **Free when unused.** An event that starts no failure and sends no message of the facade costs no allocation more than
-   in macon-ui alone, with the two exceptions that follow. The title costs what its closure allocates. And a character
-   outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that a shortcut binds with the
+   in macon-ui alone, with the two exceptions that follow. The title costs what its closure allocates, after each view and
+   after each event that the application receives and that is no input of the user. And a character outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that a shortcut binds with the
    same modifiers; other keys that are no shortcut cost nothing. **A message costs one `clone`** each time a shortcut or
    `on_close` sends it: what `Clone` of the message type allocates, so nothing for a message without owned data and
    one allocation for a `String` with text. `on_start` sends its message without a copy. A failure that starts costs one

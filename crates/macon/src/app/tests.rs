@@ -687,7 +687,8 @@ fn the_title_is_computed_once_per_rebuild() {
     }));
     stage.open();
     let opened = computed.get();
-    assert_eq!(opened, stage.driver.ui.view_count());
+    let views = stage.driver.ui.view_count();
+    assert_eq!(opened, 1 + views, "the first size, then each view");
     for x in 0..5 {
         let position = Point::new(x as f32, 1.0);
         stage.deliver(PlatformEvent::PointerMoved { position });
@@ -696,6 +697,90 @@ fn the_title_is_computed_once_per_rebuild() {
     assert_eq!(computed.get(), opened, "computed without a rebuild");
     stage.rebuild();
     assert_eq!(computed.get(), opened + 1);
+}
+
+/// Counts the platform events that it received. A wake-up starts a timer.
+#[derive(Default)]
+struct Inbox {
+    unread: usize,
+}
+
+impl Ui for Inbox {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn view(&self) -> Element<()> {
+        Element::label("")
+    }
+
+    fn on_platform_event(&mut self, event: &PlatformEvent, cx: &mut UiCx<'_>) -> EventFlow {
+        self.unread += 1;
+        if *event == PlatformEvent::Woken {
+            cx.set_timer_after(Duration::from_secs(1)).expect("a timer");
+        }
+        EventFlow::Handled
+    }
+}
+
+/// The engine sends no `RedrawRequested` while the window is minimized or covered, so no view is built.
+#[test]
+fn the_title_follows_the_state_while_the_window_draws_no_frames() {
+    let inbox = Application::new("Chat", Inbox::default());
+    let mut stage = Stage::of(inbox.title(|inbox| format!("Chat ({})", inbox.unread)));
+    stage.open();
+    let views = stage.driver.ui.view_count();
+    let check = |stage: &Stage<Runner<Inbox>>, what: &str| {
+        let unread = stage.driver.ui.app().state.unread;
+        let shown = stage.window.titles.last().cloned();
+        assert_eq!(shown, Some(format!("Chat ({unread})")), "after {what}");
+    };
+
+    stage.deliver(PlatformEvent::Woken);
+    check(&stage, "a wake-up");
+    let fired = stage.window.host.advance(Duration::from_secs(1));
+    let [FiredTimer::Notify(id)] = fired[..] else {
+        panic!("not one timer: {fired:?}");
+    };
+    stage.deliver(PlatformEvent::Timer(id));
+    check(&stage, "a timer");
+    stage.deliver(PlatformEvent::FocusChanged(false));
+    check(&stage, "the loss of the focus");
+    stage.deliver(PlatformEvent::CloseRequested);
+    check(&stage, "a request to close");
+    assert_eq!(stage.driver.ui.app().state.unread, 5, "with the first size");
+    assert_eq!(stage.driver.ui.view_count(), views, "a view was built");
+}
+
+#[test]
+fn the_title_can_ask_before_closing_while_the_window_draws_no_frames() {
+    let asks = |editor: &Editor| if editor.asking { "Quit?" } else { "Editor" }.to_owned();
+    let mut stage = Stage::of(editor().on_close(Order::Close).title(asks));
+    stage.open().deliver(PlatformEvent::CloseRequested);
+    assert_eq!(stage.window.titles, ["Quit?"]);
+}
+
+/// The timer of the caret belongs to macon-ui, and the application does not see it.
+#[test]
+fn a_blinking_caret_does_not_compute_the_title() {
+    let computed = Rc::new(Cell::new(0));
+    let count = Rc::clone(&computed);
+    let mut stage = Stage::editing(editor().title(move |_| {
+        count.set(count.get() + 1);
+        "Editor".to_owned()
+    }));
+    let before = computed.get();
+    let mut ticks = 0;
+    for _ in 0..4 {
+        for timer in stage.window.host.advance(Duration::from_millis(400)) {
+            if let FiredTimer::Notify(id) = timer {
+                ticks += 1;
+                stage.send(PlatformEvent::Timer(id));
+            }
+        }
+    }
+    assert!(ticks > 0, "no timer ran");
+    assert_eq!(computed.get(), before);
 }
 
 #[test]
