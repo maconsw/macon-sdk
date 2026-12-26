@@ -89,3 +89,37 @@ fn a_progress_bar_shows_its_value_and_takes_no_focus() {
     ui.key(NamedKey::Tab);
     assert_eq!(ui.focused(), None);
 }
+
+#[test]
+fn a_select_box_shows_the_option_that_the_user_picks() {
+    use macon::widgets::{MenuItem, Select};
+
+    /// The colour that is picked, and whether the menu is open.
+    type State = (Option<usize>, bool);
+
+    fn view(&(picked, open): &State) -> Element<State> {
+        let mut select =
+            Select::new("colour", (picked, true), (picked, false)).placeholder("Pick a colour");
+        for (i, name) in ["Red", "Green"].into_iter().enumerate() {
+            let option = MenuItem::new(name, name, (Some(i), false));
+            select = select.option(option.selected(picked == Some(i)));
+        }
+        let mut layers = vec![column([select.button()])];
+        if open {
+            layers.push(select.menu());
+        }
+        stack(layers)
+    }
+
+    let mut ui = start((None, false), view);
+    assert!(dump_display_list(ui.render()).contains("Pick a colour"));
+
+    ui.key(NamedKey::Tab).key(NamedKey::Enter);
+    assert_eq!(ui.app().state, (None, true), "Enter did not open the menu");
+    ui.key(NamedKey::ArrowDown).key(NamedKey::Enter);
+    assert_eq!(ui.app().state, (Some(1), false));
+
+    let painted = dump_display_list(ui.render());
+    assert!(painted.contains("Green"), "not in:\n{painted}");
+    assert!(!painted.contains("Pick a colour"), "still in:\n{painted}");
+}

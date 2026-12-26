@@ -142,6 +142,11 @@ pub use macon_ui::widgets::menu::MenuItem;
 #[doc(inline)]
 pub use macon_ui::widgets::popup::Anchor;
 
+// One choice out of a list that opens from a button. No builder takes it: it makes the button and the menu of its
+// `MenuItem`s itself, and without the name an application would have to repeat how the two belong together. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::select::Select;
+
 // The argument of `Element::table`, what it is made of, and the id of its rows, for `UiCx::focus`.
 #[doc(inline)]
 pub use macon_ui::widgets::table::Table;

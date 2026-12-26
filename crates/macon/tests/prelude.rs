@@ -296,6 +296,12 @@ fn the_progress_bar_name_is_the_upstream_item() {
     let _: fn(macon::widgets::ProgressBar) -> macon_ui::widgets::progress::ProgressBar = |x| x;
 }
 
+/// The name for a select box, which makes its button and its menu itself.
+#[test]
+fn the_select_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::Select<u8>) -> macon_ui::widgets::select::Select<u8> = |x| x;
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {
