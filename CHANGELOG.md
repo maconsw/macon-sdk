@@ -21,7 +21,7 @@ experimental and can change in any release.
 ### Applications
 
 - `Application` opens the window of a `Ui` and runs it: `new(title, state)`, `size`, `title(|state| ..)` for a title that
-  follows the state, and `run`. `run(WindowConfig, app)` opens a window and adds nothing.
+  follows the state, also while the window is minimized or covered, and `run`. `run(WindowConfig, app)` opens a window and adds nothing.
 - `Application::shortcut("Ctrl+S", msg)` sends a message when a chord is pressed, also while a text field has the focus.
   A chord that cannot be read, is bound twice or is one plain character is an error of `run`. A shortcut on a key of the
   clipboard or of undo takes that key from the text fields.
@@ -138,7 +138,8 @@ The names are in `macon::widgets`:
   invalid. This was tested with a simulated loss only.
 - The environment variable `WGPU_BACKEND` (`dx12`, `vulkan`, ...) selects the graphics backend, also when it was set for
   another program. A value that the machine cannot satisfy is an error.
-- While the window is minimized or covered, it does not redraw. Use a timer or a wake-up for background work.
+- While the window is minimized or covered, it does not redraw. Use a timer or a wake-up for background work. The function
+  given to `Application::title` runs after those too, so it is called more often than the view is built.
 - Alt with a letter does not insert text, except on macOS. Ctrl+Alt and AltGr do.
 - On Windows the first finger, or the tip of a pen, acts as the mouse. A swipe does not scroll.
 - A `Canvas` that holds the pointer can get `CanvasEvent::CaptureLost` instead of the release.
@@ -164,6 +165,8 @@ in Vietnamese, and in the
   rare cases the graphics library can still end the process.
 - A window draws every frame in full, even when little changed.
 - One window for each application. Files cannot be dropped on it.
+- An application cannot open its minimized window or ask for attention. A question that `Application::on_close` leads to
+  stays unseen until the user opens the window; only the title can show it, in the task bar.
 - A path that is too complex is left out, for example a filled chart of 10,000 points.
 - A picture shown at less than half its size looks rough.
 - A font without a bold face draws bold text as regular. Emoji that a font has only as COLR v1 or SVG stay blank, and Thai
@@ -172,8 +175,8 @@ in Vietnamese, and in the
 
 ### Not in this version
 
-- Names for `Select` and `Popup`, for the weight and style of a font, and for the alignment of a text in a
-  canvas. macon-ui or the engine has them.
+- Names for `Switch`, `Slider`, `RadioGroup`, `ProgressBar`, `Select` and `Popup`, for the weight and style of a font, and
+  for the alignment of a text in a canvas. macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.
 - A package on crates.io.
