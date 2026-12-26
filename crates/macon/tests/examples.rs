@@ -1,6 +1,8 @@
 //! The examples work: their widgets change the state and the picture. What is in their `main` (title, shortcuts, close)
 //! needs the private runner of `Application`, so `src/app/tests.rs` tests it.
 
+use std::time::Duration;
+
 use macon::app::{ButtonState, NamedKey, PlatformEvent, PointerButton, ScrollDelta, WidgetId};
 use macon::prelude::*;
 use macon::widgets::{
@@ -12,6 +14,9 @@ use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
 
 // A test cannot open the window that `main` opens, so `main` is unused here.
+#[allow(dead_code)]
+#[path = "../examples/chat.rs"]
+mod chat;
 #[allow(dead_code)]
 #[path = "../examples/counter.rs"]
 mod counter;
@@ -781,4 +786,114 @@ fn the_todo_changes_its_theme() {
     let theme = find(&ui, "theme");
     ui.click(&theme);
     assert!(ui.app().theme() == Theme::dark());
+}
+
+fn start_chat() -> Harness<chat::Chat> {
+    Harness::new(chat::Chat::new(), Size::new(480.0, 480.0))
+}
+
+/// The place of the text of a message, when all of it is in view.
+fn seen(ui: &Harness<chat::Chat>, id: u64) -> Option<Rect> {
+    let area = ui.rect_of(&find(ui, "chat")).expect("the chat");
+    let rect = ui.rect_of(&chat::text_of(id))?;
+    let bottom = area.origin.y + area.size.height;
+    (rect.origin.y >= area.origin.y && rect.origin.y + rect.size.height <= bottom).then_some(rect)
+}
+
+fn newest(ui: &Harness<chat::Chat>) -> u64 {
+    ui.app().messages.last().expect("a message").id
+}
+
+/// Scrolls back by some messages.
+fn scroll_back(ui: &mut Harness<chat::Chat>) {
+    let middle = point(ui, &find(ui, "chat"), 0.5, 0.5);
+    ui.scroll_at(middle, 20.0);
+    assert_eq!(seen(ui, newest(ui)), None, "not scrolled");
+}
+
+#[test]
+fn the_rows_of_the_chat_are_as_tall_as_their_texts() {
+    let ui = start_chat();
+    assert_eq!(ui.ui_app().last_error(), None);
+    let rows = inside(&ui, &find(&ui, "messages"), "list_entry");
+    assert!((2..60).contains(&rows.len()), "{} rows", rows.len());
+    let height = |id| ui.rect_of(id).expect("a place").size.height;
+    let heights: Vec<_> = rows.iter().map(height).collect();
+    let lowest = heights.iter().copied().fold(f32::INFINITY, f32::min);
+    let highest = heights.iter().copied().fold(0.0, f32::max);
+    assert!(highest > lowest + 20.0, "{heights:?}");
+}
+
+#[test]
+fn the_chat_follows_its_end_until_the_user_scrolls_back() {
+    let mut ui = start_chat();
+    let receive = find(&ui, "receive");
+    for _ in 0..3 {
+        assert!(seen(&ui, newest(&ui)).is_some(), "not at the end");
+        assert!(!painted(&mut ui).contains("Latest"));
+        ui.click(&receive);
+    }
+
+    scroll_back(&mut ui);
+    let read = (0..newest(&ui)).find(|id| seen(&ui, *id).is_some());
+    let read = read.expect("a message in view");
+    let place = seen(&ui, read);
+    ui.click(&receive);
+    assert_eq!(seen(&ui, read), place, "the text moved away");
+    assert_eq!(seen(&ui, newest(&ui)), None);
+
+    ui.click(&find(&ui, "latest"));
+    assert!(seen(&ui, newest(&ui)).is_some(), "not at the end again");
+    assert!(!painted(&mut ui).contains("Latest"));
+    ui.click(&receive);
+    assert!(seen(&ui, newest(&ui)).is_some(), "it follows no more");
+}
+
+#[test]
+fn a_message_that_the_user_sends_is_shown() {
+    let mut ui = start_chat();
+    scroll_back(&mut ui);
+    let before = newest(&ui);
+    ui.click(&find(&ui, "draft"))
+        .type_text("Hello")
+        .key(NamedKey::Enter);
+    assert_eq!(newest(&ui), before + 1);
+    assert_eq!(ui.app().draft, "");
+    assert!(seen(&ui, before + 1).is_some(), "not in view");
+    // An empty field sends nothing.
+    ui.key(NamedKey::Enter);
+    assert_eq!(newest(&ui), before + 1);
+}
+
+#[test]
+fn a_message_is_copied_with_its_menu() {
+    let mut ui = start_chat();
+    let id = newest(&ui);
+    let text = ui.app().messages.last().expect("a message").text.clone();
+    for item in ["all", "copy"] {
+        let position = point(&ui, &chat::text_of(id), 0.5, 0.5);
+        ui.hover(position);
+        for state in [ButtonState::Pressed, ButtonState::Released] {
+            ui.send(PlatformEvent::PointerButton {
+                button: PointerButton::Secondary,
+                state,
+                position,
+            });
+        }
+        assert!(ui.app().menu.is_some(), "no menu for {item}");
+        ui.click(&find(&ui, item));
+        assert!(ui.app().menu.is_none(), "{item} leaves the menu open");
+    }
+    assert_eq!(ui.host().clipboard(), Some(text.text()));
+}
+
+#[test]
+fn a_button_of_the_chat_has_a_tooltip() {
+    let mut ui = start_chat();
+    let button = point(&ui, &find(&ui, "receive"), 0.5, 0.5);
+    let tooltip = "The other side writes";
+    ui.hover(button);
+    assert!(!painted(&mut ui).contains(tooltip), "without waiting");
+    ui.advance(Duration::from_secs(1));
+    assert!(painted(&mut ui).contains(tooltip), "{}", painted(&mut ui));
 }

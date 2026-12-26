@@ -102,6 +102,20 @@ fn a_chart_without_a_line_keeps_the_rest_of_its_picture() {
     assert_eq!(drawn(ui.render()).0.len(), 2);
 }
 
+/// The painter runs only for a new `paint_key`, so two states with one key would show the picture of the first.
+#[test]
+fn the_chart_draws_new_values_whatever_they_are() {
+    let start = |rain| Harness::new(chart::Chart { rain }, WINDOW);
+    let line = |ui: &mut Harness<chart::Chart>| drawn(ui.render()).0.pop();
+    let mut ui = start(vec![0, 35]);
+    let before = line(&mut ui);
+    let expected = line(&mut start(vec![1, 4]));
+    assert_ne!(before, expected);
+    // A key such as `31 * first + second` is the same for both.
+    ui.app_mut().rain = vec![1, 4];
+    assert_eq!(line(&mut ui), expected, "the old line stays");
+}
+
 /// What the documentation of `macon::drawing` says about paths that cannot be built: an error, and no panic.
 #[test]
 fn a_path_that_cannot_be_built_is_an_error() {

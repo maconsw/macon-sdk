@@ -2,6 +2,8 @@
 //!
 //! Run: `cargo run -p macon-sdk --example chart`.
 
+use std::hash::{DefaultHasher, Hash, Hasher};
+
 use macon::app::{EngineError, Msaa};
 use macon::drawing::{
     DisplayList, FillRule, PathBuilder, PathPrimitive, Point, Rect, RectPrimitive, StrokeStyle,
@@ -113,12 +115,12 @@ impl Ui for Chart {
     }
 
     fn view(&self) -> Element<Msg> {
-        // All days in one number, as `paint_key` needs it.
-        let key = self.rain.iter().fold(1_u64, |key, mm| {
-            key.wrapping_mul(31).wrapping_add(u64::from(*mm))
-        });
+        // All days in one number, as `paint_key` needs it. Two states with the same number would show the same picture, so
+        // a sum or a small polynomial of the values is not enough.
+        let mut key = DefaultHasher::new();
+        self.rain.hash(&mut key);
         let rain = self.rain.clone();
-        let canvas = Canvas::new(move |canvas| paint(&rain, canvas)).paint_key(key);
+        let canvas = Canvas::new(move |canvas| paint(&rain, canvas)).paint_key(key.finish());
         // Also as text: a screen reader gets nothing from a canvas. And the painter cannot say why there is no line.
         let text = match self.rain.as_slice() {
             [] => "No rain measured yet".to_owned(),
