@@ -284,6 +284,12 @@ fn the_slider_name_is_the_upstream_item() {
     let _: fn(macon::widgets::Slider<u8>) -> macon_ui::widgets::slider::Slider<u8> = |x| x;
 }
 
+/// The name for `Element::radio_group`.
+#[test]
+fn the_radio_group_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::RadioGroup<u8>) -> macon_ui::widgets::radio::RadioGroup<u8> = |x| x;
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {

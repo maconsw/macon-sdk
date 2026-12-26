@@ -82,6 +82,7 @@ The names are in `macon::widgets`:
 - `Switch`, with `Element::switch`, experimental: a setting that is on or off and takes effect at once.
 - `Slider`, with `Element::slider`, experimental: a number within a range, with an optional step. It sends each new value
   while the user drags.
+- `RadioGroup`, with `Element::radio_group`, experimental: one choice out of a few. A single option cannot be disabled.
 - Images: `Image`, `ImageSource`, `ImageFit`, `ImageSampling` and `PixelRegion`. The application owns the textures, with
   `UiCx::create_texture`, `update_texture` and `destroy_texture`. In `macon::app`: `TextureHandle`, `TextureStatus`,
   `TextureFailure`, `DecodedImage`, `decode_png` and `DecodeLimits`. Only PNG files can be decoded.

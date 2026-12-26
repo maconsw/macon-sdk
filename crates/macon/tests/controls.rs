@@ -59,3 +59,19 @@ fn a_slider_moves_by_its_step_and_stays_in_its_range() {
     ui.key(NamedKey::End).key(NamedKey::ArrowRight);
     assert_eq!(ui.app().state, 100.0);
 }
+
+#[test]
+fn a_radio_group_selects_one_option_by_its_index() {
+    use macon::widgets::RadioGroup;
+
+    let mut ui = start(None, |size| {
+        let sizes = RadioGroup::new(["Small", "Medium", "Large"], *size, Some);
+        column([Element::radio_group(sizes).with_key("size")])
+    });
+    ui.key(NamedKey::Tab);
+    assert_eq!(ui.app().state, None, "the focus alone selects nothing");
+    ui.key(NamedKey::Space);
+    assert_eq!(ui.app().state, Some(0));
+    ui.key(NamedKey::ArrowDown);
+    assert_eq!(ui.app().state, Some(1));
+}

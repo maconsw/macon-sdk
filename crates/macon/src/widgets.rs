@@ -62,6 +62,10 @@ pub use macon_ui::widgets::switch::Switch;
 #[doc(inline)]
 pub use macon_ui::widgets::slider::Slider;
 
+// The argument of `Element::radio_group`, one choice out of a few that are all visible. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::radio::RadioGroup;
+
 // The argument of `Element::image`, the texture in it, and how the picture fits its frame. The texture itself comes from
 // `UiCx::create_texture`.
 #[doc(inline)]
