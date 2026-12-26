@@ -18,6 +18,7 @@ checked it in a real window yet.
 - [Step 6: a light and a dark theme](#step-6-a-light-and-a-dark-theme)
 - [Outside the view](#outside-the-view): timers, threads and the clipboard
 - [Test your application](#test-your-application)
+- [A release for Windows](#a-release-for-windows)
 - [When something goes wrong](#when-something-goes-wrong)
 
 ## Before you start
@@ -723,6 +724,53 @@ In your project the lines below `// The test:` go into a function with `#[test]`
 
 This part of the SDK is experimental.
 
+## A release for Windows
+
+A Rust program for Windows opens a console window beside its own. An attribute at the top of `src/main.rs` turns the console off,
+here for release builds only:
+
+```rust,no_run
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use std::fs::OpenOptions;
+use std::io::Write;
+
+use macon::prelude::*;
+
+struct App;
+
+impl Ui for App {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn view(&self) -> Element<()> {
+        label("Hello")
+    }
+}
+
+/// Adds a line to a file. There is nothing left to tell the user with when that fails too.
+fn log(error: &macon::Error) {
+    let path = std::env::temp_dir().join("my-app.log");
+    if let Ok(mut file) = OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(file, "{error}");
+    }
+}
+
+fn main() -> Result<(), macon::Error> {
+    Application::new("App", App)
+        .on_error(log) // failures while it runs
+        .run()
+        .inspect_err(log) // the reason why it did not start
+}
+```
+
+**Without the console there is usually no standard error either.** What `main` returns and the default reports of `Application`
+are then lost: on a machine without a graphics adapter that fits, the user double-clicks the program and sees nothing. So write
+both to a file, as above, in a folder that you can ask the user for.
+
+Not tried on a machine without an adapter.
+
 ## When something goes wrong
 
 **The window does not change any more, and standard error says `two children of .. have the key ..`.** Two children of
@@ -748,7 +796,7 @@ macon::Error>` prints it. The word inside `Platform(..)` says which part failed:
 | `Error: Platform(Font("no system fonts found"))` | The system has no fonts | Install some, for example `fonts-dejavu-core` |
 | `Error: Platform(EventLoop(".."))` or `Window(..)` | The system gave no window, for example because there is no display | Start it in a desktop session |
 | `Error: Platform(Device(".."))`, `Surface(..)` or `Budget(..)` | The GPU was found but could not be set up for the window | Update the driver |
-| `Error: Shortcut { .. }` or `PlainShortcut { .. }` | A chord of `Application::shortcut` cannot be read, is used twice, or is a single character | Correct the chord |
+| `Error: Shortcut { .. }` or `PlainShortcut { .. }` | A chord of `Application::shortcut` or `focus_escape` cannot be read, is used twice, or is a single character | Correct the chord |
 
 To show the user a sentence and not this, handle the error yourself: `println!("{error}")` prints a text in English.
 
