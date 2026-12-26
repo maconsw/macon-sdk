@@ -123,3 +123,30 @@ fn a_select_box_shows_the_option_that_the_user_picks() {
     assert!(painted.contains("Green"), "not in:\n{painted}");
     assert!(!painted.contains("Pick a colour"), "still in:\n{painted}");
 }
+
+#[test]
+fn a_popup_takes_the_focus_and_escape_dismisses_it() {
+    use macon::widgets::{Anchor, Popup, WidgetKey};
+
+    let mut ui = start(false, |open| {
+        let mut layers = vec![column([button("Filter", true).with_key("filter")])];
+        if *open {
+            let anchor = Anchor::Widget(WidgetKey::from("filter"));
+            let content = column([button("Apply", true).with_key("apply")]);
+            layers.push(Element::popup(
+                Popup::new(anchor, content).on_dismiss(false),
+            ));
+        }
+        stack(layers)
+    });
+    ui.key(NamedKey::Tab);
+    let opener = ui.focused().expect("the button has the focus");
+    ui.key(NamedKey::Enter);
+    assert!(ui.app().state, "the popup did not open");
+    assert!(dump_display_list(ui.render()).contains("Apply"));
+    assert_ne!(ui.focused(), Some(opener.clone()));
+
+    ui.key(NamedKey::Escape);
+    assert!(!ui.app().state, "Escape did not dismiss the popup");
+    assert_eq!(ui.focused(), Some(opener));
+}

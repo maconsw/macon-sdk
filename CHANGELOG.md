@@ -87,6 +87,7 @@ The names are in `macon::widgets`:
   unknown length.
 - `Select`, experimental: one choice out of a list that opens from a button. `Select::button` goes into the form and
   `Select::menu` last into the root `stack`, while it is open. The options are `MenuItem`s.
+- `Popup`, with `Element::popup`, experimental: any element next to an `Anchor`.
 - Images: `Image`, `ImageSource`, `ImageFit`, `ImageSampling` and `PixelRegion`. The application owns the textures, with
   `UiCx::create_texture`, `update_texture` and `destroy_texture`. In `macon::app`: `TextureHandle`, `TextureStatus`,
   `TextureFailure`, `DecodedImage`, `decode_png` and `DecodeLimits`. Only PNG files can be decoded.
@@ -180,8 +181,7 @@ in Vietnamese, and in the
 
 ### Not in this version
 
-- Names for `Popup`, for the weight and style of a font, and for the alignment of a text in a canvas. macon-ui or the
-  engine has them.
+- Names for the weight and style of a font, and for the alignment of a text in a canvas. macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.
 - A package on crates.io.

@@ -147,6 +147,10 @@ pub use macon_ui::widgets::popup::Anchor;
 #[doc(inline)]
 pub use macon_ui::widgets::select::Select;
 
+// The argument of `Element::popup`, any element next to an `Anchor`, for what is not a list of commands. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::popup::Popup;
+
 // The argument of `Element::table`, what it is made of, and the id of its rows, for `UiCx::focus`.
 #[doc(inline)]
 pub use macon_ui::widgets::table::Table;
