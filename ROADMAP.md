@@ -63,6 +63,8 @@ and the window options with P2-c, so the list of the milestone is complete
   a real window yet.
 - [x] Names of macon-ui for docks and for the status badge of a tab. Not checked on a real window.
 - [x] Names for arguments that had none, such as `Placement` and `Wrap`, and for what an application keeps, such as `Proxy`.
+- [x] Names of macon-ui for switches, sliders, radio groups, progress bars, select boxes and popups. Not checked on a real
+  window.
 - [x] P2-c: a smallest size, a fixed size and an icon for the window, and the theme of the system. The example `window`
   uses them; nobody has used it in a real window yet.
 

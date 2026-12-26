@@ -431,6 +431,72 @@ fn settings(sound: bool, all: CheckState) -> Element<Msg> {
 - Send a message that says "change it", without the new value: two clicks before the next `view` send the same message.
 - The whole element can be clicked, not only the box and its text. `Align::Start` keeps it as wide as its text.
 
+### Switches, sliders, radio groups and progress bars
+
+These have no short form either, and their names are experimental. The application keeps every value:
+
+```rust
+use macon::prelude::*;
+use macon::widgets::{ProgressBar, RadioGroup, Slider, Switch};
+
+#[derive(Clone)]
+enum Msg {
+    ToggleWifi,
+    Volume(f64),
+    Quality(usize),
+}
+
+fn settings(wifi: bool, volume: f64, quality: Option<usize>, done: f32) -> Element<Msg> {
+    column([
+        Element::switch(Switch::new("Wi-Fi", wifi, Msg::ToggleWifi)).with_key("wifi"),
+        Element::slider(Slider::new(volume, Msg::Volume).range(0.0, 100.0).step(5.0)).with_key("volume"),
+        Element::radio_group(RadioGroup::new(["Low", "High"], quality, Msg::Quality)).with_key("quality"),
+        Element::progress_bar(ProgressBar::new(done)), // from 0.0 to 1.0
+    ])
+    .align(Align::Start)
+}
+```
+
+- A `Switch` is for a setting that takes effect at once, a `Checkbox` for a choice that is sent with a form. Its message says
+  "change it", like that of a checkbox.
+- A `Slider` sends each new value while the user drags, not only at the end, so do heavy work later.
+- A `Slider` and a `ProgressBar` draw no number and have no label. Put one beside them.
+- A `ProgressBar` does not move by itself. Say it in a label when you do not know how long a task takes.
+
+### Select boxes and popups
+
+A `Select` makes two elements: a button for the form, and a menu that goes last into the `stack` at the root, while it is
+open. The application keeps the choice and whether the menu is open:
+
+```rust
+use macon::prelude::*;
+use macon::widgets::{MenuItem, Select};
+
+#[derive(Clone)]
+enum Msg {
+    Open,
+    Dismiss,
+    Pick(usize), // sets the choice and closes the menu
+}
+
+fn view(picked: Option<usize>, open: bool) -> Element<Msg> {
+    let mut colour = Select::new("colour", Msg::Open, Msg::Dismiss).placeholder("Pick a colour");
+    for (i, name) in ["Red", "Green"].into_iter().enumerate() {
+        colour = colour.option(MenuItem::new(name, name, Msg::Pick(i)).selected(picked == Some(i)));
+    }
+    let mut layers = vec![column([label("Colour"), colour.button()]).align(Align::Start)];
+    if open {
+        layers.push(colour.menu());
+    }
+    stack(layers)
+}
+```
+
+- The key, here `"colour"`, must be the only one of its name in the whole tree: the menu finds its button by it.
+- `Element::popup` takes a `Popup::new(anchor, content)` with any element in it, for example a few filters. It goes last into
+  the root `stack` too, and `Anchor::Widget` or `Anchor::Point` says where it opens. `Popup::on_dismiss` is the message for
+  Escape and a click outside; without it neither closes the popup.
+
 ### Images
 
 A picture is a texture that the application creates, keeps and destroys. `Element::image` draws it:
