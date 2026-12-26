@@ -503,6 +503,34 @@ fn view(picked: Option<usize>, open: bool) -> Element<Msg> {
   the root `stack` too, and `Anchor::Widget` or `Anchor::Point` says where it opens. `Popup::on_dismiss` is the message for
   Escape and a click outside; without it neither closes the popup.
 
+### Fonts and raised cards
+
+`cx.load_font(bytes)` loads a font file and returns a `FontId`, and `cx.system_font("Consolas")` finds a font of the system.
+The theme names the font, with `macon::theme::FontFamily`. `Element::elevation` raises a card, and `theme.elevation` says what
+each level looks like:
+
+```rust
+use macon::prelude::*;
+use macon::theme::{Elevation, FontFamily, FontId, FontWeight};
+
+// `font` comes from `cx.load_font`, for the message of `on_start`.
+fn theme(font: Option<FontId>) -> Theme {
+    let mut theme = Theme::light();
+    if let Some(font) = font {
+        theme.typography.family = FontFamily::Font(font);
+    }
+    theme.typography.title_weight = FontWeight::BOLD;
+    theme
+}
+
+fn card() -> Element<()> {
+    panel([label("Total").title(), label("12")]).elevation(Elevation::Low)
+}
+```
+
+The guide shows [how to load a font](docs/GUIDE.md#a-font-of-your-own) and
+[how to change a level](docs/GUIDE.md#raised-cards). These names are experimental. Not checked on a real window.
+
 ### Images
 
 A picture is a texture that the application creates, keeps and destroys. `Element::image` draws it:

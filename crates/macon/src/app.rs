@@ -164,15 +164,16 @@ pub use macon_ui::engine::graphics::texture::TextureFailure;
 pub use macon_ui::engine::graphics::texture::TextureStatus;
 
 /// **Experimental.** The error of the engine. [`UiCx::create_texture`], [`UiCx::update_texture`],
-/// [`UiCx::destroy_texture`] and [`decode_png`] return it, and [`Error::Platform`] holds it. It is `non_exhaustive`, so a
-/// `match` needs an arm for the other variants.
+/// [`UiCx::destroy_texture`], [`UiCx::load_font`], [`UiCx::set_generic`] and [`decode_png`] return it, and
+/// [`Error::Platform`] holds it. It is `non_exhaustive`, so a `match` needs an arm for the other variants.
 #[doc(inline)]
 pub use macon_ui::engine::Error as EngineError;
 
 // What `Error::View` holds, and what its variants hold for the failures that an application can cause: two children with
-// one key, a window size that is not valid, and a virtual list whose keys do not match. Without the names an application
-// could tell them apart only by their texts, which are not API. `PaintError`, of `UiError::Paint`, has no name here: the
-// text is enough for a failure that is not a mistake in the keys or the rows of a view.
+// one key, a window size that is not valid, and a virtual list whose keys do not match or that is in a row of another one.
+// Without the names an application could tell them apart only by their texts, which are not API. `PaintError`, of
+// `UiError::Paint`, has no name here: the text is enough for a failure that is not a mistake in the keys or the rows of a
+// view.
 /// **Experimental.** Why macon-ui rejected a view or could not show it: what [`Error::View`] holds. It is `non_exhaustive`,
 /// so a `match` needs an arm for the other variants. Two children with the same key arrive as `Reconcile`, or as `Layout`
 /// with a [`LayoutError::Reconcile`] inside: match both.
@@ -186,8 +187,10 @@ pub use macon_ui::layouts::LayoutError;
 /// element have, and the path to that element. It is `non_exhaustive`, so a `match` needs an arm for other variants.
 #[doc(inline)]
 pub use macon_ui::runtime::ReconcileError;
-/// **Experimental.** What [`UiError::VirtualList`] holds: the row whose key is not the one that the list gave for it. It is
-/// `non_exhaustive`, so a `match` needs an arm for other variants.
+/// **Experimental.** What [`UiError::VirtualList`] holds. `KeyMismatch` has the index of the row whose key is not the one
+/// that the list gave for it. `Nested` has the id of a virtual list, or of the rows of a `Table`, inside a row of another
+/// virtual list: the frame is shown, with that inner list empty. It is `non_exhaustive`, so a `match` needs an arm for other
+/// variants.
 #[doc(inline)]
 pub use macon_ui::widgets::virtual_list::VirtualListError;
 

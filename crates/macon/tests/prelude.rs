@@ -303,6 +303,23 @@ fn the_select_name_is_the_upstream_item() {
     let _: fn(macon::widgets::Select<u8>) -> macon_ui::widgets::select::Select<u8> = |x| x;
 }
 
+/// The names for the fonts of a theme, and for `Element::elevation` and the levels of a theme.
+#[test]
+fn font_and_elevation_names_are_the_upstream_items() {
+    use macon::{app, theme};
+
+    let _: fn(theme::FontFamily) -> engine::text::FontFamily = |x| x;
+    let _: fn(theme::FontId) -> engine::text::FontId = |x| x;
+    let _: fn(theme::FontWeight) -> engine::text::FontWeight = |x| x;
+    let _: fn(theme::Elevation) -> macon_ui::components::Elevation = |x| x;
+    let _: fn(theme::ElevationLevel) -> macon_ui::themes::ElevationLevel = |x| x;
+    let _: fn(theme::BoxShadow) -> engine::graphics::effect::BoxShadow = |x| x;
+
+    let _: for<'a, 'b> fn(&'a mut app::UiCx<'b>) -> Result<theme::FontId, app::EngineError> =
+        |cx| cx.load_font(Vec::new());
+    let _: prelude::Element<u8> = prelude::label("").font_weight(theme::FontWeight::BOLD);
+}
+
 /// The name for `Element::popup`.
 #[test]
 fn the_popup_name_is_the_upstream_item() {

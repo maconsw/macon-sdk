@@ -80,8 +80,9 @@ macon-ui or macon-engine.
 
 - [x] `macon::testing`: an application runs in a test without a window. Experimental. It runs a `Ui`, so the options of
   `Application`, such as shortcuts, cannot be tested with it yet.
-- [x] Custom themes, the colours: an application sets the fields of `Theme::colors` and checks their contrast. The fonts of a
-  theme have no names yet.
+- [x] Custom themes, the colours: an application sets the fields of `Theme::colors` and checks their contrast.
+- [x] Custom themes, the fonts and the elevation: an application loads a font file, chooses the family and the weights of a
+  theme, and sets the look of raised elements. Nobody has checked it in a real window yet.
 - [x] Drawing in a `Canvas`: rectangles, lines, paths and text, and the size of a text. The examples `meter` and `chart` use
   them. `Application::msaa` makes the edges of paths smooth; nobody has checked it in a real window yet. The rest is
   [left out for now](docs/ARCHITECTURE.md#what-a-canvas-can-draw).

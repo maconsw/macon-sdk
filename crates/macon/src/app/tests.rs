@@ -20,6 +20,7 @@ use macon_ui::engine::input::{ButtonState, Key, Modifiers, NamedKey, PointerButt
 use macon_ui::engine::platform::{
     App, Context, PlatformEvent, SystemTheme, WindowConfig, WindowFrame,
 };
+use macon_ui::engine::text::{FontFamily, FontId};
 use macon_ui::engine::{self, FrameOutcome};
 use macon_ui::id::WidgetId;
 use macon_ui::layouts::LayoutError;
@@ -2362,6 +2363,60 @@ fn messages_of_the_facade_arrive_on_the_event_loop_of_the_engine() {
     let text = Order::Text("Ada".to_owned());
     let expected = [Order::Start, text, Order::Save, Order::Close];
     assert_eq!(*received.borrow(), expected);
+}
+
+/// Loads a font for the start message, and keeps the family that each view is built with.
+#[derive(Default)]
+struct Branded {
+    font: Option<Result<FontId, engine::Error>>,
+    views: RefCell<Vec<FontFamily>>,
+}
+
+impl Ui for Branded {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn on_message(&mut self, (): (), cx: &mut UiCx<'_>) {
+        let file = include_bytes!("../../tests/fonts/MaconGallerySymbols.ttf");
+        self.font = Some(cx.load_font(file.to_vec()));
+    }
+
+    fn view(&self) -> Element<()> {
+        self.views.borrow_mut().push(self.theme().typography.family);
+        Element::label("Text")
+    }
+
+    fn theme(&self) -> Theme {
+        let mut theme = Theme::light();
+        if let Some(Ok(font)) = self.font {
+            theme.typography.family = FontFamily::Font(font);
+        }
+        theme
+    }
+}
+
+/// The start message comes before the first view, so no frame has the font of the system. On the event loop of the engine,
+/// whose `Context` loads the font. Skipped like the tests above.
+#[test]
+fn a_font_loaded_for_the_start_message_is_in_the_first_view() {
+    let seen = run_on_the_engine(
+        Application::new("Branded", Branded::default()).on_start(()),
+        |app| (app.font.clone(), app.views.borrow().clone()),
+        [],
+    );
+    let Some(seen) = seen else { return };
+    let (font, views) = &seen[0];
+    let Some(Ok(font)) = font else {
+        panic!("no font: {font:?}")
+    };
+    assert!(!views.is_empty(), "no view was built");
+    assert!(
+        views
+            .iter()
+            .all(|family| *family == FontFamily::Font(*font)),
+        "{views:?}"
+    );
 }
 
 /// A runner that shows the state of its application after each event of a script. The frames and timers that the engine

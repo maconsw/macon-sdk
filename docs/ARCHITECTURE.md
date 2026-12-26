@@ -96,7 +96,7 @@ solves it.
 | `crates/macon/src/fluent.rs` | `ElementExt`, the fluent methods of `Element` |
 | `crates/macon/src/layout.rs` | Value types of the layout builders |
 | `crates/macon/src/testing.rs` | `Harness`, which runs an application in a test |
-| `crates/macon/src/theme.rs` | `Theme`, its colours, text roles, button tones |
+| `crates/macon/src/theme.rs` | `Theme`, its colours, fonts and elevation, text roles, button tones |
 | `crates/macon/src/widgets.rs` | `Element` and widget descriptions |
 | `crates/macon/src/prelude.rs` | The subset almost every application needs |
 | `crates/macon/examples/` | Applications that use only `macon` |
@@ -136,12 +136,16 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |
-| `Error` | `macon::app::EngineError`, experimental. Also the content of `macon::Error::Platform` | What the texture calls of `UiCx` and `decode_png` return, so an application can tell their failures apart; and the cause when an application cannot start, or the GPU fails |
+| `text::FontId` | `macon::theme::FontId`, experimental | What `UiCx::load_font` and `UiCx::system_font` return; the application keeps it in its state |
+| `text::FontFamily` | `macon::theme::FontFamily`, experimental | The fields `family` and `mono` of `Theme::typography`, and the argument of `UiCx::set_generic` |
+| `text::FontWeight` | `macon::theme::FontWeight`, experimental | The weights in `Theme::typography`, which choose the bold file of a loaded family; also the argument of `Element::font_weight` and `TextRun::weight` |
+| `graphics::effect::BoxShadow` | `macon::theme::BoxShadow`, experimental | The two shadows of an `ElevationLevel`, which an application sets in `Theme::elevation` for a look of its own |
+| `Error` | `macon::app::EngineError`, experimental. Also the content of `macon::Error::Platform` | What the texture and font calls of `UiCx` and `decode_png` return, so an application can tell their failures apart; and the cause when an application cannot start, or the GPU fails |
 
-More engine types are reachable through signatures without being re-exported: font families in the fields
-of `Theme`, the style of a text in a `Canvas` (`text::TextStyle`), a finished path (`graphics::path::Path`), the arguments of
-`Element::font_weight` and `Element::font_style` (`text::FontWeight`, `text::FontStyle`), of which `TextRun::weight` takes the first, and what the other variants of `PlatformEvent` hold (physical keys, the outcome
-of a frame, the safe area of a phone as `geometry::EdgeInsets`).
+More engine types are reachable through signatures without being re-exported: the style of a text in a `Canvas`
+(`text::TextStyle`), a finished path (`graphics::path::Path`), the argument of `Element::font_style` (`text::FontStyle`), and
+what the other variants of `PlatformEvent` hold (physical keys, the outcome of a frame, the safe area of a phone as
+`geometry::EdgeInsets`).
 
 `input::PhysicalKey`, a key by its place on the keyboard, has no name here on purpose. `Ui::on_key` and
 `CanvasEvent::Key` do not say the place. Only `PlatformEvent::Key` does, and it does not arrive for a key that goes to a
@@ -167,7 +171,8 @@ on purpose:
 |---|---|
 | `graphics::path::Path` | A painter hands the result of `PathBuilder::finish` straight to `PathPrimitive`, and a function of the application can return the `PathPrimitive`. Only an application that keeps a path in its state needs the name |
 | `LineJoin`, `LineCap` | A line chart is readable with the defaults, pointed joins and flat ends. An icon with round ends can be filled instead |
-| Gradients and shadows (`Paint`, `BoxShadow`) | The theme has no values for them, so each would be a look of its own |
+| Gradients (`Paint`) | The theme has no values for them, so each would be a look of its own |
+| Shadows | `macon::theme::BoxShadow` has a name for the levels of a theme, and `RectPrimitive::with_shadow` takes it. A card is better raised with `Element::elevation`, because the canvas cuts off what is outside |
 | `ClipGroup` | macon-ui already cuts a canvas off at its edge. A second area inside needs `ClipShape` and an error to handle as well |
 | `ImagePrimitive` | `Element::image` draws pictures, and a `stack` puts a canvas over one |
 | `ViewportPrimitive`, `SegmentPrimitive` | A display list inside another, with coordinates or a key of its own. macon-ui already keeps the picture of a canvas until something changes |

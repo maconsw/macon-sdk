@@ -109,6 +109,12 @@ The names are in `macon::widgets`:
 
 - `Theme::light()`, `Theme::dark()` and `ThemeMode`. `Color` and `hex(0x0B6E4F)` set a colour of your own, and
   `SurfaceRole`, `BorderRole` and `ColorRole` pick one by its role. The names are in `macon::theme`.
+- Fonts of your own, experimental: `UiCx::load_font` loads a font file, `UiCx::system_font` finds a font of the system, and
+  `UiCx::set_generic` makes a font the one of a whole family. `FontFamily::Font` with the `FontId` goes into
+  `theme.typography.family` or `mono`, and `FontWeight` into `title_weight` and its neighbours, `Element::font_weight` and
+  `TextRun::weight`. A font cannot be unloaded, and the window still needs a font of the system to open.
+- Raised elements, experimental: `Element::elevation` with `Elevation`. `theme.elevation` holds an `ElevationLevel` for each
+  level, with a `BoxShadow` outside and inside, a background and a border. Nothing is raised unless the application asks.
 - Rounded corners, experimental: `Element::clip_children(true)` cuts the children of a card at its corners, and
   `Element::radius` on an image cuts the picture. For the pointer the corners stay square. At most four rounded cuts work
   inside each other. `.radius(theme.radius.full)` makes a button a pill and a square a circle.
@@ -193,7 +199,8 @@ in Vietnamese, and in the
 
 ### Not in this version
 
-- Names for the weight and style of a font, and for the alignment of a text in a canvas. macon-ui or the engine has them.
+- Names for the italic style of a font, for the alignment of a text in a canvas, and for the density of a theme
+  (`Theme::with_density`). macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.
 - A package on crates.io.
