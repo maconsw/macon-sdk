@@ -117,6 +117,15 @@ pub use macon_ui::widgets::rich_text::RichText;
 #[doc(inline)]
 pub use macon_ui::widgets::rich_text::TextRun;
 
+// The argument of `Element::menu`, a list of commands such as the context menu that `Element::on_context_menu` asks for:
+// its items, and the point or the widget next to which it opens. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::menu::Menu;
+#[doc(inline)]
+pub use macon_ui::widgets::menu::MenuItem;
+#[doc(inline)]
+pub use macon_ui::widgets::popup::Anchor;
+
 // The argument of `Element::table`, what it is made of, and the id of its rows, for `UiCx::focus`.
 #[doc(inline)]
 pub use macon_ui::widgets::table::Table;

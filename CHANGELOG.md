@@ -76,6 +76,8 @@ The names are in `macon::widgets`:
   `SplitId`, `SplitAxis`, `WidgetKey`, `dock_tabs_key` and `dock_panel_key`. The user selects, closes and moves tabs with
   the mouse or the keyboard, and the application applies each `DockAction` or refuses it.
 - Tabs and dialogs: `TabBar`, `Tab`, `Modal` and `Placement`, and `StatusBadge` with `Icon` for the state of a tab.
+- Menus: `Element::menu` with `Menu`, `MenuItem` and `Anchor`, experimental. `Element::on_context_menu` gives the point
+  where the user asks for a context menu, for example to copy from a rich text.
 - `Checkbox` and `CheckState`: unchecked, checked or mixed.
 - Images: `Image`, `ImageSource`, `ImageFit`, `ImageSampling` and `PixelRegion`. The application owns the textures, with
   `UiCx::create_texture`, `update_texture` and `destroy_texture`. In `macon::app`: `TextureHandle`, `TextureStatus`,
@@ -170,7 +172,7 @@ in Vietnamese, and in the
 
 ### Not in this version
 
-- Names for `Menu`, `Select`, `Popup` and `Anchor`, for the weight and style of a font, and for the alignment of a text in a
+- Names for `Select` and `Popup`, for the weight and style of a font, and for the alignment of a text in a
   canvas. macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.

@@ -255,6 +255,23 @@ fn rich_text_names_are_the_upstream_items() {
     let _ = widgets::Element::<u8>::rich_text(text);
 }
 
+/// The names for `Element::menu`.
+#[test]
+fn menu_names_are_the_upstream_items() {
+    use macon::widgets;
+    use macon_ui::widgets::{menu, popup};
+
+    let _: fn(widgets::Menu<u8>) -> menu::Menu<u8> = |x| x;
+    let _: fn(widgets::MenuItem<u8>) -> menu::MenuItem<u8> = |x| x;
+    let _: fn(widgets::Anchor) -> popup::Anchor = |x| x;
+    let anchor = widgets::Anchor::Widget(widgets::WidgetKey::from("more"));
+    let item = widgets::MenuItem::new("copy", "Copy", 1_u8).enabled(false);
+    let menu = widgets::Menu::new(anchor, 0_u8)
+        .item(item)
+        .match_width(true);
+    let _ = widgets::Element::menu(menu);
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {
