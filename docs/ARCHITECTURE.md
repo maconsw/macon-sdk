@@ -123,6 +123,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `graphics::msaa::Msaa` | `macon::app::Msaa`, experimental | Argument of `Application::msaa` and `WindowConfig::with_msaa`. Without it the edges of paths in a `Canvas` are jagged |
 | `platform::SystemTheme` | `macon::app::SystemTheme`, experimental | What `UiCx::system_theme` returns and `PlatformEvent::SystemThemeChanged` holds; the application compares it and keeps it in its state |
 | `input::PointerButton`, `input::ButtonState` | `macon::app`, same names | What `CanvasEvent::PointerButton` holds; the title bar tells a drag from a right click by them |
+| `input::ScrollDelta` | `macon::app::ScrollDelta`, experimental | What `CanvasEvent::Scroll` and `PlatformEvent::Scroll` hold; the application matches on it for the distance and the direction, to zoom or move a picture |
 | `graphics::image::DecodedImage` | `macon::app::DecodedImage` | Argument of `UiCx::create_texture` and `UiCx::update_texture`, and of `Application::icon` |
 | `graphics::image::decode_png`, `graphics::image::DecodeLimits` | `macon::app`, same names | Make a `DecodedImage` from a PNG file; an application would need a decoder of its own without them |
 | `graphics::texture::TextureHandle` | `macon::app::TextureHandle` | What `UiCx::create_texture` returns, the application keeps and `ImageSource::new` takes |
@@ -143,8 +144,12 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 More engine types are reachable through signatures without being re-exported: the style of a text in a `Canvas`
 (`text::TextStyle`), a finished path (`graphics::path::Path`), the argument of `Element::font_style` (`text::FontStyle`), and
-what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
-physical keys, the outcome of a frame, the safe area of a phone as `geometry::EdgeInsets`).
+what the other variants of `PlatformEvent` hold (physical keys, the outcome of a frame, the safe area of a phone as
+`geometry::EdgeInsets`).
+
+`input::PhysicalKey`, a key by its place on the keyboard, has no name here on purpose. `Ui::on_key` and
+`CanvasEvent::Key` do not say the place. Only `PlatformEvent::Key` does, and it does not arrive for a key that goes to a
+canvas, so the name alone would not give a game its WASD keys. macon-ui has to pass the place on first.
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
 `dump_display_list` reads. The rest of `macon_ui::testing` is not exported: golden files, audits of sizes and contrast, and

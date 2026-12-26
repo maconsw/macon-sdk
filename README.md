@@ -179,10 +179,11 @@ fn main() -> Result<(), macon::Error> {
   could not be typed any more. `run` returns an error for a chord that is wrong or used twice.
 - With `on_close` the window stays open until the application calls `cx.exit()`. A question about unsaved work is not
   seen while the window is minimized, and the application cannot open the window. Let the `.title(..)` say it too: the task
-  bar shows it.
+  bar shows it, as in the examples `form` and `header`.
 
 `Application` reports a view that cannot be shown, for example because two children have the same key, on standard error.
-`.on_error(..)` sends the reports somewhere else. With `run` they are lost.
+`.on_error(..)` sends the reports somewhere else. With `run` they are lost. To tell rejected views apart, match on the
+`macon::app::UiError` (experimental) in `macon::Error::View`, not on the text.
 
 ### Several screens
 
@@ -313,6 +314,8 @@ fn main() -> Result<(), macon::Error> {
 message when the user has moved a splitter:
 
 ```rust
+use std::sync::Arc;
+
 use macon::prelude::*;
 use macon::widgets::{Pane, RowHeight, SplitPane, Table, TableColumn, TableRow, VirtualList, VirtualRow};
 
@@ -323,8 +326,8 @@ enum Msg {
     Select(usize),
 }
 
-fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Msg> {
-    let keys = names.clone();
+fn files(panes: &[f32; 2], columns: &[f32; 2], names: &Arc<[String]>) -> Element<Msg> {
+    let (keys, names) = (Arc::clone(names), Arc::clone(names));
     let rows = VirtualList::new(
         names.len(),
         RowHeight::Fixed(28.0),
@@ -341,8 +344,9 @@ fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Ms
 }
 ```
 
-Only the rows near the visible part are built. `splitter_key` and `table_rows_id` lead to the splitters and to the rows,
-for `cx.focus`.
+Only the rows near the visible part are built. Keep the data in an `Arc`: the two closures own what they read, and `view`
+only borrows the state, so a `Vec` would be copied in full each time the view is built. `splitter_key` and `table_rows_id`
+lead to the splitters and to the rows, for `cx.focus`.
 
 ### Docks
 
@@ -609,6 +613,8 @@ fn chart(values: [u8; 4]) -> Element<()> {
   drawn, that costs memory of the GPU for the whole window: 31.6 MiB at 1920 x 1080, 56.3 MiB at 2560 x 1440, and twice as
   much where a pixel has 8 bytes instead of 4. Not checked on a real window.
 - [ARCHITECTURE.md](docs/ARCHITECTURE.md#what-a-canvas-can-draw) says what is left out, and why.
+- To zoom or move the picture with the wheel, match on the `macon::app::ScrollDelta` (experimental) in
+  `CanvasEvent::Scroll`: `Lines { x, y }` from a mouse wheel, `Points { x, y }` from a touchpad.
 - `canvas.text_size(text, &style)` measures a text, to centre it or align it to the right.
 - Nothing in a canvas reaches a screen reader. Say what matters in a label too, as the example
   [`meter`](crates/macon/examples/meter.rs) does.

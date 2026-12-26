@@ -32,6 +32,8 @@ experimental and can change in any release.
   error.
 - `macon::Error` is the error of `run`, with the variants `Platform`, `View`, `Shortcut`, `PlainShortcut` and
   `GpuUnavailable`. `macon::app::EngineError` names the error inside `Platform`, which the texture calls return too.
+  `UiError`, with `LayoutError`, `ReconcileError` and `VirtualListError`, names the one inside `View`, so an application
+  can tell a duplicate key from an invalid window size. All five are experimental.
 - Options of the window, experimental: `min_size`, `resizable`, `icon` and `msaa`. A value that cannot be used is an error
   of `run`. The icon does nothing on macOS and Wayland.
 - `Application::frame(WindowFrame::Custom)` removes the title bar of the system, and `UiCx::window_command` takes a
@@ -42,7 +44,8 @@ experimental and can change in any release.
   from one to the next.
 - For `Ui::on_key` and `Ui::on_platform_event`, in `macon::app`: `KeyPress`, `Key`, `NamedKey`, `Modifiers`, `EventFlow`,
   `PlatformEvent`, `PointerButton`, `ButtonState`, `TimerId`, `Shortcuts`, `KeyChord` and `ChordParseError`. `WidgetId` is
-  the argument of `UiCx::focus`, and `Proxy` wakes the application from a thread.
+  the argument of `UiCx::focus`, and `Proxy` wakes the application from a thread. `ScrollDelta`, experimental, is the
+  distance in `PlatformEvent::Scroll` and `CanvasEvent::Scroll`.
 
 ### Views
 

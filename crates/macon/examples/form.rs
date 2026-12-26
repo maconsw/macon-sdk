@@ -1,5 +1,5 @@
 //! A form that knows whether it is saved. Ctrl+S saves, the title of the window shows changes, and closing the window
-//! asks about them.
+//! asks about them, in the title too: a minimized window shows nothing else.
 //!
 //! Saving keeps nothing: a real application would write a file in `update`. The text fields copy, cut and paste with
 //! Ctrl+C, Ctrl+X and Ctrl+V, and with Ctrl+Insert, Shift+Delete and Shift+Insert. A shortcut on one of these keys would
@@ -108,7 +108,13 @@ impl Form {
         } else {
             &self.name
         };
-        format!("{name}{}", if self.unsaved { " *" } else { "" })
+        // The user can close a minimized window from the task bar. It does not draw the question, but its title is seen.
+        let question = if self.asking {
+            "Discard the changes? - "
+        } else {
+            ""
+        };
+        format!("{question}{name}{}", if self.unsaved { " *" } else { "" })
     }
 }
 

@@ -1,14 +1,13 @@
 //! The examples work: their widgets change the state and the picture. What is in their `main` (title, shortcuts, close)
 //! needs the private runner of `Application`, so `src/app/tests.rs` tests it.
 
-use macon::app::{ButtonState, NamedKey, PlatformEvent, PointerButton, WidgetId};
+use macon::app::{ButtonState, NamedKey, PlatformEvent, PointerButton, ScrollDelta, WidgetId};
 use macon::prelude::*;
 use macon::widgets::{
     DockAction, SortOrder, SplitAxis, dock_panel_key, dock_tabs_key, splitter_key,
 };
 use macon_ui::engine::display_list::{DisplayList, Primitive};
 use macon_ui::engine::geometry::{Color, Point, Rect};
-use macon_ui::engine::input::ScrollDelta;
 use macon_ui::id::Segment;
 use macon_ui::testing::{Harness, dump_display_list};
 
