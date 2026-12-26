@@ -179,7 +179,7 @@ fn main() -> Result<(), macon::Error> {
   could not be typed any more. `run` returns an error for a chord that is wrong or used twice.
 - With `on_close` the window stays open until the application calls `cx.exit()`. A question about unsaved work is not
   seen while the window is minimized, and the application cannot open the window. Let the `.title(..)` say it too: the task
-  bar shows it.
+  bar shows it, as in the examples `form` and `header`.
 
 `Application` reports a view that cannot be shown, for example because two children have the same key, on standard error.
 `.on_error(..)` sends the reports somewhere else. With `run` they are lost.

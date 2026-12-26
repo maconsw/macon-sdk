@@ -1851,6 +1851,25 @@ fn the_form_example_saves_with_ctrl_s_and_asks_when_the_window_closes() {
     assert!(stage.window.host.exited(), "nothing to lose, still open");
 }
 
+/// A minimized window draws no frame, so the question is only in the title. `deliver` draws none either.
+#[test]
+fn the_titles_of_the_form_and_the_header_example_ask_while_the_window_draws_no_frames() {
+    let mut form = Stage::of(form_example::application());
+    form.open().key(Key::Named(NamedKey::Tab)).type_text("Ada");
+    form.deliver(PlatformEvent::CloseRequested);
+    assert_eq!(
+        form.window.titles,
+        ["Ada *", "Discard the changes? - Ada *"]
+    );
+    form.chord(character("s"), CTRL);
+    assert_eq!(form.window.titles.last().unwrap(), "Ada");
+
+    let mut header = Stage::of(header_example::application());
+    header.open().state().unsaved = true;
+    header.deliver(PlatformEvent::CloseRequested);
+    assert_eq!(header.window.titles, ["Discard the changes? - Header"]);
+}
+
 #[test]
 fn the_header_example_opens_a_window_without_the_title_bar_of_the_system() {
     let (config, _) = parts(header_example::application());
