@@ -9,7 +9,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use macon_ui::app::{UiApp, UiCx, UiError, UiHost};
-use macon_ui::components::Element;
+use macon_ui::components::{Element, KeyCapture};
 use macon_ui::engine::clipboard::{ClipboardError, MAX_CLIPBOARD_TEXT_BYTES};
 use macon_ui::engine::display_list::DisplayList;
 use macon_ui::engine::geometry::{Point, Rect, Size};
@@ -1028,6 +1028,105 @@ fn shortcuts_fire_while_a_modal_is_open_and_can_take_its_escape() {
     assert!(stage.state().asking, "the modal got the key as well");
 }
 
+/// A canvas that keeps every key, like a terminal, and a button after it.
+#[derive(Default)]
+struct Terminal {
+    /// The keys that were pressed in the canvas.
+    keys: Vec<Key>,
+}
+
+impl Ui for Terminal {
+    type Msg = Key;
+
+    fn update(&mut self, key: Key) {
+        self.keys.push(key);
+    }
+
+    fn view(&self) -> Element<Key> {
+        let canvas = Canvas::new(|_| DisplayList::new())
+            .focusable(true)
+            .key_capture(KeyCapture::ALL)
+            .on_event(|event| match event {
+                CanvasEvent::Key {
+                    key,
+                    state: ButtonState::Pressed,
+                    ..
+                } => Some(key),
+                _ => None,
+            });
+        Element::column(vec![
+            Element::canvas(canvas).fill().with_key("terminal"),
+            Element::button("After", Key::Unidentified).with_key("after"),
+        ])
+        .fill()
+    }
+}
+
+#[test]
+fn focus_escape_changes_the_chord_that_leaves_a_widget() {
+    let terminal = || Application::new("Terminal", Terminal::default());
+    let (f6, f7) = (Key::Named(NamedKey::F6), Key::Named(NamedKey::F7));
+    for (application, kept, leaves) in [
+        (terminal(), &f7, &f6),
+        (terminal().focus_escape("Ctrl+Shift+F7"), &f6, &f7),
+        // The last call wins.
+        (
+            terminal()
+                .focus_escape("Ctrl+F1")
+                .focus_escape("Ctrl+Shift+F7"),
+            &f6,
+            &f7,
+        ),
+    ] {
+        let mut stage = Stage::of(application);
+        stage.open().key(Key::Named(NamedKey::Tab));
+        let focused =
+            |stage: &Stage<Runner<Terminal>>| stage.driver.ui.runtime().focused().cloned();
+        let id = |key: &str| Some(WidgetId::from_keys([key]));
+        assert_eq!(focused(&stage), id("terminal"));
+
+        stage.chord(kept.clone(), CTRL_SHIFT);
+        assert_eq!(focused(&stage), id("terminal"), "{kept:?} left it");
+        assert_eq!(stage.state().keys, std::slice::from_ref(kept));
+        stage.chord(leaves.clone(), CTRL_SHIFT);
+        assert_eq!(focused(&stage), id("after"), "{leaves:?} did not leave it");
+        assert_eq!(stage.state().keys, std::slice::from_ref(kept));
+    }
+}
+
+#[test]
+fn a_shortcut_comes_before_the_focus_escape() {
+    let sent = Key::Named(NamedKey::Enter);
+    let application = Application::new("Terminal", Terminal::default())
+        .focus_escape("Ctrl+Shift+F7")
+        .shortcut("Ctrl+Shift+F7", sent.clone());
+    let mut stage = Stage::of(application);
+    stage.open().key(Key::Named(NamedKey::Tab));
+    stage.chord(Key::Named(NamedKey::F7), CTRL_SHIFT);
+    assert_eq!(stage.state().keys, [sent]);
+    let focused = stage.driver.ui.runtime().focused();
+    assert_eq!(focused, Some(&WidgetId::from_keys(["terminal"])));
+}
+
+#[test]
+fn a_focus_escape_that_cannot_be_used_is_an_error_like_a_shortcut() {
+    for chord in ["", "Ctrl+Savee", "N", "Shift+N"] {
+        let expected = form().shortcut(chord, Msg::Save).into_parts().err();
+        assert!(expected.is_some(), "{chord}");
+        let error = form().focus_escape(chord).into_parts().err();
+        assert_eq!(error, expected, "{chord}");
+    }
+    // The first mistake counts, whichever method made it.
+    let plain = |chord: &str| {
+        let chord = chord.to_owned();
+        Err(Error::PlainShortcut { chord })
+    };
+    let ended = form().focus_escape("N").shortcut("O", Msg::Save).run();
+    assert_eq!(ended, plain("N"));
+    let ended = form().shortcut("O", Msg::Save).focus_escape("N").run();
+    assert_eq!(ended, plain("O"));
+}
+
 #[test]
 fn the_message_of_a_shortcut_can_use_the_context() {
     let mut stage = Stage::of(editor().shortcut("Ctrl+Q", Order::Quit));
@@ -1524,12 +1623,10 @@ fn a_frame_with_exhausted_resources_is_reported_once() {
         stage.send(PlatformEvent::Frame(FrameOutcome::ResourceExhausted));
     };
     exhausted(&mut stage);
-    assert!(
-        matches!(
-            reports.borrow()[..],
-            [Error::Platform(engine::Error::Device(_))]
-        ),
-        "{reports:?}"
+    assert_eq!(*reports.borrow(), [Error::ResourceExhausted]);
+    assert_eq!(
+        texts(&reports),
+        ["a frame ran out of GPU memory or did not fit the resource limits"]
     );
     exhausted(&mut stage);
     exhausted(&mut stage);
@@ -1539,6 +1636,24 @@ fn a_frame_with_exhausted_resources_is_reported_once() {
     stage.send(PlatformEvent::RedrawRequested);
     exhausted(&mut stage);
     assert_eq!(reports.borrow().len(), 2, "not reported after a good frame");
+}
+
+/// The engine is silent after a good frame, and also when it tries a refused frame again. The two look the same here, so
+/// one long shortage can be reported twice. The other way round a new shortage would be lost.
+#[test]
+fn exhausted_resources_after_silent_frames_are_reported_again() {
+    let (mut stage, reports) = reporting(form());
+    stage.open();
+    let exhausted = PlatformEvent::Frame(FrameOutcome::ResourceExhausted);
+    stage.send(PlatformEvent::RedrawRequested);
+    stage.send(exhausted.clone());
+    for _ in 0..2 {
+        stage.send(PlatformEvent::RedrawRequested);
+    }
+    assert_eq!(reports.borrow().len(), 1, "reported without an outcome");
+    stage.send(PlatformEvent::RedrawRequested);
+    stage.send(exhausted);
+    assert_eq!(reports.borrow().len(), 2, "a new shortage is lost");
 }
 
 /// The engine repeats an error after a frame that was not drawn well: one from a resize waits for the retried frame,
