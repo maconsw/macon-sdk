@@ -54,6 +54,10 @@ pub use macon_ui::widgets::checkbox::CheckState;
 #[doc(inline)]
 pub use macon_ui::widgets::checkbox::Checkbox;
 
+// The argument of `Element::switch`, a setting that is on or off and takes effect at once. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::switch::Switch;
+
 // The argument of `Element::image`, the texture in it, and how the picture fits its frame. The texture itself comes from
 // `UiCx::create_texture`.
 #[doc(inline)]

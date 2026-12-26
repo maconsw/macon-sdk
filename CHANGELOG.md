@@ -79,6 +79,7 @@ The names are in `macon::widgets`:
 - Menus: `Element::menu` with `Menu`, `MenuItem` and `Anchor`, experimental. `Element::on_context_menu` gives the point
   where the user asks for a context menu, for example to copy from a rich text.
 - `Checkbox` and `CheckState`: unchecked, checked or mixed.
+- `Switch`, with `Element::switch`, experimental: a setting that is on or off and takes effect at once.
 - Images: `Image`, `ImageSource`, `ImageFit`, `ImageSampling` and `PixelRegion`. The application owns the textures, with
   `UiCx::create_texture`, `update_texture` and `destroy_texture`. In `macon::app`: `TextureHandle`, `TextureStatus`,
   `TextureFailure`, `DecodedImage`, `decode_png` and `DecodeLimits`. Only PNG files can be decoded.

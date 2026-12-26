@@ -1,0 +1,45 @@
+//! Applications that name only SDK items use the controls of a form, a select box and a popup. Each test sends the
+//! events of a user and looks at the state of the application. CPU only (the macon-ui test harness).
+
+use macon::app::{NamedKey, WidgetId};
+use macon::prelude::*;
+use macon::testing::Harness;
+
+/// An application whose message is its next state.
+struct App<S> {
+    state: S,
+    view: fn(&S) -> Element<S>,
+}
+
+impl<S: Clone + 'static> Ui for App<S> {
+    type Msg = S;
+
+    fn update(&mut self, next: S) {
+        self.state = next;
+    }
+
+    fn view(&self) -> Element<S> {
+        (self.view)(&self.state)
+    }
+}
+
+fn start<S: Clone + 'static>(state: S, view: fn(&S) -> Element<S>) -> Harness<App<S>> {
+    Harness::new(App { state, view }, Size::new(400.0, 300.0))
+}
+
+fn id(key: &'static str) -> WidgetId {
+    WidgetId::from_keys([key])
+}
+
+#[test]
+fn a_switch_flips_by_a_click_and_by_space() {
+    use macon::widgets::Switch;
+
+    let mut ui = start(false, |on| {
+        column([Element::switch(Switch::new("Wi-Fi", *on, !*on)).with_key("wifi")])
+    });
+    ui.click(&id("wifi"));
+    assert!(ui.app().state, "the click did not turn it on");
+    ui.key(NamedKey::Space);
+    assert!(!ui.app().state, "Space did not turn it off");
+}

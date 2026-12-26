@@ -272,6 +272,12 @@ fn menu_names_are_the_upstream_items() {
     let _ = widgets::Element::menu(menu);
 }
 
+/// The name for `Element::switch`.
+#[test]
+fn the_switch_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::Switch<u8>) -> macon_ui::widgets::switch::Switch<u8> = |x| x;
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {
