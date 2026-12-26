@@ -3,7 +3,7 @@
 
 use macon::app::{NamedKey, WidgetId};
 use macon::prelude::*;
-use macon::testing::Harness;
+use macon::testing::{Harness, dump_display_list};
 
 /// An application whose message is its next state.
 struct App<S> {
@@ -74,4 +74,18 @@ fn a_radio_group_selects_one_option_by_its_index() {
     assert_eq!(ui.app().state, Some(0));
     ui.key(NamedKey::ArrowDown);
     assert_eq!(ui.app().state, Some(1));
+}
+
+#[test]
+fn a_progress_bar_shows_its_value_and_takes_no_focus() {
+    use macon::widgets::ProgressBar;
+
+    let mut ui = start(0.25, |done| {
+        column([Element::progress_bar(ProgressBar::new(*done))])
+    });
+    let quarter = dump_display_list(ui.render());
+    ui.post([0.75]);
+    assert_ne!(quarter, dump_display_list(ui.render()));
+    ui.key(NamedKey::Tab);
+    assert_eq!(ui.focused(), None);
 }

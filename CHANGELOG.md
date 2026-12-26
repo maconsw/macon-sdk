@@ -83,6 +83,8 @@ The names are in `macon::widgets`:
 - `Slider`, with `Element::slider`, experimental: a number within a range, with an optional step. It sends each new value
   while the user drags.
 - `RadioGroup`, with `Element::radio_group`, experimental: one choice out of a few. A single option cannot be disabled.
+- `ProgressBar`, with `Element::progress_bar`, experimental: the part of a task that is done. It has no form for a task of
+  unknown length.
 - Images: `Image`, `ImageSource`, `ImageFit`, `ImageSampling` and `PixelRegion`. The application owns the textures, with
   `UiCx::create_texture`, `update_texture` and `destroy_texture`. In `macon::app`: `TextureHandle`, `TextureStatus`,
   `TextureFailure`, `DecodedImage`, `decode_png` and `DecodeLimits`. Only PNG files can be decoded.

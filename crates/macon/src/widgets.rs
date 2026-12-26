@@ -66,6 +66,10 @@ pub use macon_ui::widgets::slider::Slider;
 #[doc(inline)]
 pub use macon_ui::widgets::radio::RadioGroup;
 
+// The argument of `Element::progress_bar`, the part of a task that is done. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::progress::ProgressBar;
+
 // The argument of `Element::image`, the texture in it, and how the picture fits its frame. The texture itself comes from
 // `UiCx::create_texture`.
 #[doc(inline)]
