@@ -322,6 +322,12 @@ where
     /// answers [`EventFlow::Continue`](super::EventFlow::Continue), as it does by default, `msg` is sent, or the window
     /// closes if there is no `on_close`.
     ///
+    /// **A question in a minimized window is not seen.** The system can ask to close such a window, for example from the
+    /// task bar. The message comes, but the window draws nothing until the user opens it, and the application cannot open
+    /// it: [`WindowCommand`](super::WindowCommand) has no command for that, and a minimized window ignores all but
+    /// `Minimize`. To the user it looks as if closing did nothing. A [`title`](Self::title) that asks as well is seen in
+    /// the task bar.
+    ///
     /// `UiCx::exit` is not a request to close and sends no message. A close button that the application draws sends `msg`
     /// itself, see [`frame`](Self::frame).
     pub fn on_close(mut self, msg: A::Msg) -> Self {

@@ -165,6 +165,8 @@ in Vietnamese, and in the
   rare cases the graphics library can still end the process.
 - A window draws every frame in full, even when little changed.
 - One window for each application. Files cannot be dropped on it.
+- An application cannot open its minimized window or ask for attention. A question that `Application::on_close` leads to
+  stays unseen until the user opens the window; only the title can show it, in the task bar.
 - A path that is too complex is left out, for example a filled chart of 10,000 points.
 - A picture shown at less than half its size looks rough.
 - A font without a bold face draws bold text as regular. Emoji that a font has only as COLR v1 or SVG stay blank, and Thai
