@@ -9,7 +9,7 @@ The first public preview. No version was released before it: 0.1.0-alpha.1 to 0.
 this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
-Upstream: macon-ui `a0822f47dcbdd38f4b3ba03cbf2b0a4357646d42`, macon-engine
+Upstream: macon-ui `7e65dd301e4572cbe8289bb482dc92bb01c46a81`, macon-engine
 `e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.96.0 or newer; only 1.96.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
@@ -86,6 +86,22 @@ The names are in `macon::widgets`:
 - `Theme::light()`, `Theme::dark()` and `ThemeMode`. `Color` and `hex(0x0B6E4F)` set a colour of your own, and
   `SurfaceRole`, `BorderRole` and `ColorRole` pick one by its role. The names are in `macon::theme`.
 
+### Focus ring and menus
+
+- **The focus ring appears only when the focus comes from the keyboard.** A click or a touch does not draw it. Tab, the
+  arrow keys, Home, End, Page Up, Page Down, or a key that the widget acts on show it. A focus set by `UiCx::focus`, or by
+  a dialog or a menu that opens or closes, follows the last input. Text fields always show it, unless the ring is turned
+  off. `theme.controls.focus_ring_always = true` draws it for every focused widget; it does not change the menus below.
+- `Element::focus_ring(false)`, experimental, turns the ring off for one element, which keeps the focus and its keys. The
+  application must then show the focus itself, or a keyboard user cannot see where it is.
+- `theme.controls.focus_ring_width = 0` draws no ring at all.
+- The ring of a widget at the edge of a scroll area, a split pane or a dock panel is no longer cut off: the sides without
+  room are drawn inside the edge, and the layout does not change. A side that is scrolled out of view stays open, and a
+  widget at the edge of the window can still lose part of its ring.
+- In a `Menu` or `Select` of macon-ui, moving the pointer onto an item makes it the active item, so Enter picks the
+  highlighted one. In one opened with the mouse, the first ↓ goes to the first item. Until a key is pressed or the pointer
+  moves, nothing shows that the first item is active, and Enter picks it.
+
 ### Drawing
 
 - `Canvas`, `CanvasEvent` and `CanvasPaint`, with the names of `macon::drawing`: `DisplayList`, `RectPrimitive`,
@@ -123,7 +139,7 @@ The names are in `macon::widgets`:
 The main limits that come from macon-engine and macon-ui. The full lists are in the
 [release notes of the engine](https://github.com/maconsw/macon-engine/blob/e64c296a990fe1ea676c1ab3bd6dc151424f21d7/docs/RELEASE_NOTES.md),
 in Vietnamese, and in the
-[README of macon-ui](https://github.com/maconsw/macon-ui/blob/a0822f47dcbdd38f4b3ba03cbf2b0a4357646d42/README.md#known-limits).
+[README of macon-ui](https://github.com/maconsw/macon-ui/blob/7e65dd301e4572cbe8289bb482dc92bb01c46a81/README.md#known-limits).
 
 - **Screen readers cannot read an application.**
 - **AMD and Intel GPUs were not tried on Windows.** The engine was checked in real windows on one Windows 11 machine with an
@@ -160,6 +176,9 @@ in Vietnamese, and in the
 - The user can move the tabs of a dock, so an application that applies only some of the actions receives
   `DockAction::Move` now.
 - A horizontal wheel scrolls a `TabBar` in the other direction, the same as `scroll_row`.
+- The focus ring is no longer drawn after a click or a touch, a ring width of 0 draws none, and menus react to the
+  pointer and to the first ↓ differently: see [Focus ring and menus](#focus-ring-and-menus). A test that compares the
+  text of `dump_display_list` after a click no longer finds the ring.
 - `VirtualRow`, `TableRow`, `ListItem`, `ListSection`, `ListView` and `CanvasPaint` are no longer `UnwindSafe` or
   `RefUnwindSafe`, and `CanvasPaint` is no longer `Send` or `Sync`.
 - A rectangle covers each pixel by its centre, and one thinner than a pixel by its exact area, so edges and hairlines can
