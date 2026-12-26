@@ -9,7 +9,7 @@ The first public preview. No version was released before it: 0.1.0-alpha.1 to 0.
 this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
-Upstream: macon-ui `7e65dd301e4572cbe8289bb482dc92bb01c46a81`, macon-engine
+Upstream: macon-ui `a58167f277e91661c9432614327937fe862b5fb5`, macon-engine
 `e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.96.0 or newer; only 1.96.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
@@ -61,6 +61,16 @@ The names are in `macon::widgets`:
   `Table`, `TableColumn`, `TableRow`, `TableCell`, `SortOrder` and `table_rows_id`. Only the rows near the visible part are
   built. The user sizes the columns and sorts by a click on a title; the application keeps the order.
   `TableRow::widget` puts any element into a cell, and `Element::scroll_row` scrolls a wide table sideways.
+- Rows of different heights: `RowHeight::Estimated` with `VirtualRow::content`, which puts any element into a row of a
+  `VirtualList`. Each row is as tall as its content, and the row that the user reads stays in place when rows above it are
+  added, removed or change height. The keys of the rows have to follow the data, not the position. Rows of a `Table` are
+  still equally tall.
+- Scroll areas that stay at their end while content is added, for a chat or a log: `Element::follow_end`,
+  `Element::on_end_change` and `UiCx::scroll_to_end`. The area stops following as soon as the user scrolls up, and then
+  keeps what is read in place when content above it changes.
+- Text in several styles that the user can select and copy: `Element::rich_text` with `RichText` and `TextRun`,
+  experimental, and `UiCx::selected_text` and `UiCx::select_all_text` for a context menu of your own. A selection stays
+  inside one element, and runs are not links.
 - Split panes: `SplitPane`, `Pane` and `splitter_key`.
 - Docks: `Dock`, `DockTab`, `DockTree`, `DockAction`, `DockTarget`, `DockSide`, `DockSpec`, `DockError`, `GroupId`,
   `SplitId`, `SplitAxis`, `WidgetKey`, `dock_tabs_key` and `dock_panel_key`. The user selects, closes and moves tabs with
@@ -139,7 +149,7 @@ The names are in `macon::widgets`:
 The main limits that come from macon-engine and macon-ui. The full lists are in the
 [release notes of the engine](https://github.com/maconsw/macon-engine/blob/e64c296a990fe1ea676c1ab3bd6dc151424f21d7/docs/RELEASE_NOTES.md),
 in Vietnamese, and in the
-[README of macon-ui](https://github.com/maconsw/macon-ui/blob/7e65dd301e4572cbe8289bb482dc92bb01c46a81/README.md#known-limits).
+[README of macon-ui](https://github.com/maconsw/macon-ui/blob/a58167f277e91661c9432614327937fe862b5fb5/README.md#known-limits).
 
 - **Screen readers cannot read an application.**
 - **AMD and Intel GPUs were not tried on Windows.** The engine was checked in real windows on one Windows 11 machine with an

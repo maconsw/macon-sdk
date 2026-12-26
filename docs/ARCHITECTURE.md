@@ -137,7 +137,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 
 More engine types are reachable through signatures without being re-exported: font families in the fields
 of `Theme`, the style of a text in a `Canvas` (`text::TextStyle`), a finished path (`graphics::path::Path`), the arguments of
-`Element::font_weight` and `Element::font_style` (`text::FontWeight`, `text::FontStyle`), and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
+`Element::font_weight` and `Element::font_style` (`text::FontWeight`, `text::FontStyle`), of which `TextRun::weight` takes the first,, and what the other variants of `PlatformEvent` and of `CanvasEvent` hold (the distance of a scroll,
 physical keys, the outcome of a frame, the safe area of a phone as `geometry::EdgeInsets`).
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which

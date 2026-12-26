@@ -110,6 +110,13 @@ pub use macon_ui::widgets::dock::dock_tabs_key;
 #[doc(inline)]
 pub use macon_ui::id::Key as WidgetKey;
 
+// The argument of `Element::rich_text`, text in several styles that the user can select and copy, and the runs that it is
+// made of. Experimental.
+#[doc(inline)]
+pub use macon_ui::widgets::rich_text::RichText;
+#[doc(inline)]
+pub use macon_ui::widgets::rich_text::TextRun;
+
 // The argument of `Element::table`, what it is made of, and the id of its rows, for `UiCx::focus`.
 #[doc(inline)]
 pub use macon_ui::widgets::table::Table;
