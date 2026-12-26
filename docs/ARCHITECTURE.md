@@ -53,7 +53,9 @@ state           the `Ui` of the application
 ```
 
 - The runner is the only part that sees the `Context` of the engine. After each event it compares what `UiApp` shows
-  with what it saw before: the number of built views for the title, `last_error` and `settle_error` for the reports.
+  with what it saw before: `last_error` and `settle_error` for the reports, and for the title the number of built views
+  and the shell's count of events that are no input. The second number is there because a window that is minimized or
+  covered builds no view.
 - The shell calls the method of the application first, always. Then it adds the messages of the facade: a shortcut in
   `on_key`, the start message at the first `Resized`, the close message when the application left `CloseRequested` to the
   platform. It sends them to `Ui::on_message` itself, with the `UiCx` that it got, so they need no way of their own into

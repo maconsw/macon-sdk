@@ -247,7 +247,7 @@ Two private types, and no second widget tree:
 | Bad chord, duplicate | Error from `run`, before the window opens | The builder stays a chain without `?` |
 | Plain characters (`"N"`, `"Shift+N"`) | Rejected; function and named keys are allowed | They would take that letter away from every text field |
 | Modal open | Shortcuts still fire, and a bound `Escape` never reaches the modal (prototype) | This is the order of macon-ui. Documented, not hidden |
-| Title | Computed only after a rebuild, sent only when different | No cost for mouse moves |
+| Title | Computed after a rebuild, and after an event for the application that is no input; sent only when different | No cost for mouse moves, and a minimized window, which builds no view, keeps its title right |
 | `screen` | A filled `stack` around the content, filled and with the key, so the key is never on the root | Fixes the identity trap. It replaces the width and height of the content |
 
 ### Theme
@@ -447,7 +447,7 @@ has to be added there.
 
 - For the facade: no allocation added to pointer moves, plain keys, text, resize and frames without changes. A test with
   a counting allocator compares both sides and fails on a difference.
-- With `.title(..)`: what the closure allocates, once per rebuild. With shortcuts: nothing for an unbound Ctrl+letter in
+- With `.title(..)`: what the closure allocates, once per rebuild and once per event that is no input. With shortcuts: nothing for an unbound Ctrl+letter in
   ASCII. Outside ASCII, one for each character that is bound with the same modifiers, until M4.
 - A message of a shortcut or of `on_close`: one `clone` each time it is sent. `Ui::on_message` takes the message by value
   and the next press needs it again, so the copy cannot be avoided. `on_start` gives its message away.
@@ -487,6 +487,10 @@ not cost more, plus the `clone`. The numbers differ from section 6 because the f
 
 With macon-ui `b5fefb8` the row "Frame with rebuild" is 7 lower and the other three rows that start with "Frame" are 8
 lower in every column, here and in the table of `screen` below. The other rows are the same.
+
+The table is older than the title of a minimized window. The title is now computed after events that are no input too, so
+the budget of the last four rows, from "New GPU error" on, is one `String` higher with `.title(..)`. The counter checks
+that; the table was not made again.
 
 `screen` is not free. Measured for P2-a3 with the same form and the same events, in the bare `UiApp`, because the facade
 has no part in it:
@@ -575,7 +579,7 @@ make it cheaper, for example with a shared string in `Key`.
 | Comparing errors | "Compare the kind as well" | By value, except that any two invalid window sizes are the same failure. Comparing only the kind would hide a second duplicate key |
 | GPU errors | "reported" | Once, like the others. The engine sends nothing after a good frame, so a frame counts as good when the next one starts without an outcome in between. A frame that has to be drawn again, misses parts or is hidden does not end the error: the engine can send the same one after it (engine:gpu/surface.rs:410, :200). Two surface errors are the same failure, because their text counts the failed frames (engine:gpu/frame.rs:24). Exhausted resources (`ResourceExhausted`) are reported as well, once, as a failure of their own |
 | Cost of a failure | Not mentioned | One copy of the error, see [Budget](#budget) |
-| First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first frame |
+| First title | "asked after each rebuild" | The window opens with the title given to `new`; the function replaces it at the first size, before the first frame |
 | `Error::source` | Not mentioned | Returns nothing, because the text already contains the error of the layer below |
 | Shell | Adds shortcuts and messages | Only forwards, until P2-a2 |
 | Allocation counter | `unsafe impl GlobalAlloc` in a crate with another lint level | The allocator of `stats_alloc`. The crate forbids `unsafe` like the workspace; `tests/policy.rs` checks that it does |

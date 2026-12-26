@@ -21,7 +21,7 @@ experimental and can change in any release.
 ### Applications
 
 - `Application` opens the window of a `Ui` and runs it: `new(title, state)`, `size`, `title(|state| ..)` for a title that
-  follows the state, and `run`. `run(WindowConfig, app)` opens a window and adds nothing.
+  follows the state, also while the window is minimized or covered, and `run`. `run(WindowConfig, app)` opens a window and adds nothing.
 - `Application::shortcut("Ctrl+S", msg)` sends a message when a chord is pressed, also while a text field has the focus.
   A chord that cannot be read, is bound twice or is one plain character is an error of `run`. A shortcut on a key of the
   clipboard or of undo takes that key from the text fields.
@@ -138,7 +138,8 @@ The names are in `macon::widgets`:
   invalid. This was tested with a simulated loss only.
 - The environment variable `WGPU_BACKEND` (`dx12`, `vulkan`, ...) selects the graphics backend, also when it was set for
   another program. A value that the machine cannot satisfy is an error.
-- While the window is minimized or covered, it does not redraw. Use a timer or a wake-up for background work.
+- While the window is minimized or covered, it does not redraw. Use a timer or a wake-up for background work. The function
+  given to `Application::title` runs after those too, so it is called more often than the view is built.
 - Alt with a letter does not insert text, except on macOS. Ctrl+Alt and AltGr do.
 - On Windows the first finger, or the tip of a pen, acts as the mouse. A swipe does not scroll.
 - A `Canvas` that holds the pointer can get `CanvasEvent::CaptureLost` instead of the release.
