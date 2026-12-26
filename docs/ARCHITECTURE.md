@@ -129,7 +129,7 @@ Each of these would have to cross a future engine boundary, so the list is kept 
 | `display_list::RectPrimitive`, `display_list::TextPrimitive` | `macon::drawing`, same names, experimental | Arguments of `DisplayList::push_rect` and `DisplayList::push_text`: rectangles, horizontal and vertical lines, and text |
 | `display_list::PathPrimitive` | `macon::drawing::PathPrimitive`, experimental | Argument of `DisplayList::push_path`: slanted lines, curves and icons |
 | `graphics::path::PathBuilder`, `graphics::path::StrokeStyle`, `graphics::path::FillRule` | `macon::drawing`, same names, experimental | Make the arguments of `PathPrimitive::stroke` and `PathPrimitive::fill` |
-| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the drawing types above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, that of the window of an input method, and the argument of the closure of `on_context_menu` |
+| `geometry::Point`, `geometry::Rect` | `macon::drawing`, same names, experimental | Arguments of the drawing types above, and `CanvasPaint::rect`, where the canvas is in the window. Also the place of a system menu, that of the window of an input method, and the argument of the closure of `on_context_menu`, which `Anchor::Point` takes |
 | `graphics::texture::PixelRegion` | `macon::widgets::PixelRegion` | Argument of `ImageSource::region` |
 | `display_list::ImageSampling` | `macon::widgets::ImageSampling` | Argument of `Image::sampling` |
 | `geometry::Color` | `macon::theme::Color`, experimental | The fields of `Theme::colors`, which an application sets for a colour of its own |
