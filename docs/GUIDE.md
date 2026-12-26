@@ -364,6 +364,101 @@ for dark in [false, true] {
 - One colour is rarely right for both themes. `#0B6E4F` is too dark for the dark one, as text on a surface and below the
   dark `on_primary`. Take a lighter one there, as above, or change `on_primary` too.
 
+### A font of your own
+
+Load the font file once, for the message of `on_start`, which comes before the first view. Keep the `FontId` that you get,
+and name it in the theme:
+
+```rust,no_run
+use macon::app::UiCx;
+use macon::prelude::*;
+use macon::theme::{FontFamily, FontId, FontWeight};
+
+#[derive(Default)]
+struct App {
+    font: Option<FontId>,
+}
+
+impl Ui for App {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {} // handled in `on_message`
+
+    fn on_message(&mut self, (): (), cx: &mut UiCx<'_>) {
+        match std::fs::read("assets/Brand-Regular.ttf").map(|file| cx.load_font(file)) {
+            Ok(Ok(font)) => self.font = Some(font),
+            Ok(Err(error)) => eprintln!("the font cannot be used: {error}"),
+            Err(error) => eprintln!("the font cannot be read: {error}"),
+        }
+    }
+
+    fn view(&self) -> Element<()> {
+        column([label("Welcome").headline(), label("In the font of the brand")])
+    }
+
+    fn theme(&self) -> Theme {
+        let mut theme = Theme::light();
+        if let Some(font) = self.font {
+            theme.typography.family = FontFamily::Font(font);
+        }
+        theme.typography.headline_weight = FontWeight::BOLD;
+        theme
+    }
+}
+
+fn main() -> Result<(), macon::Error> {
+    Application::new("Brand", App::default()).on_start(()).run()
+}
+```
+
+- `include_bytes!("../assets/Brand-Regular.ttf").to_vec()` puts the file into the program instead. Look at the licence of a
+  font before you ship it.
+- `cx.system_font("Consolas")` finds a font of the system by its exact name, or `None`. `theme.typography.mono` is the
+  family of code.
+- `cx.set_generic(FontFamily::SansSerif, font)` changes all text of that family, also text in a canvas that does not follow
+  the theme.
+- A bold text needs a bold file of the same family. Load it too, and the weight picks it. Without one the text is not bold,
+  and nothing says so.
+- A font stays loaded until the application ends, so load each one once.
+- The window needs a font of the system to open, also when the application brings its own.
+- In [a test](#test-your-application), `load_font` reads a real file, `system_font` finds nothing, and the widths of texts
+  stay those of the harness. `on_start` does not run there: send its message with `ui.post([()])`.
+
+Not checked on a real window.
+
+### Raised cards
+
+`Element::elevation` lifts an element above what is behind it. The element says how far, and the theme says what that looks
+like:
+
+```rust
+use macon::prelude::*;
+use macon::theme::{BorderRole, BoxShadow, Color, Elevation, ElevationLevel, SurfaceRole};
+
+fn card() -> Element<()> {
+    panel([label("Total"), label("12").title()]).elevation(Elevation::Low)
+}
+
+/// Sharp shadows, instead of the soft ones of the built-in themes.
+fn theme() -> Theme {
+    let mut theme = Theme::light();
+    let shadow = BoxShadow::css(4.0, 4.0, 0.0, 0.0, Color::BLACK); // right, down, blur, spread
+    theme.elevation.low =
+        ElevationLevel::new(Some(shadow), None, SurfaceRole::Surface, BorderRole::Outline);
+    theme
+}
+```
+
+- There are three levels: `Low` for a card, `Medium` for a floating toolbar, `High` for something above the page. Without a
+  call nothing is raised, and menus and dialogs are not raised by themselves.
+- A level is a shadow outside, one inside, a background and a border. In the dark theme shadows are hard to see, so its levels
+  have a border, and the upper two a lighter background.
+- The shadow lies outside the element and takes no room in the layout. A scroll area or a pane cuts it off at its edge, so
+  give the content some padding.
+- Do not let the shadow alone show where a button or a field is: keep its outline.
+
+Not checked on a real window.
+
 ## Outside the view
 
 `update` sees only the state. For anything that needs the window there are two more methods of `Ui`, and both get a

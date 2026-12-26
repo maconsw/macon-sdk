@@ -2,7 +2,7 @@
 //! of the result can be checked.
 
 use macon::prelude::*;
-use macon::theme::{Color, hex};
+use macon::theme::{BorderRole, BoxShadow, Color, Elevation, ElevationLevel, SurfaceRole, hex};
 use macon_ui::testing::{Harness, dump_display_list};
 
 const BRAND: Color = hex(0x0B6E4F);
@@ -25,6 +25,31 @@ fn failures(theme: &Theme) -> Vec<&'static str> {
 
 struct App {
     theme: Theme,
+}
+
+/// A card at `elevation`, in a window with `theme`.
+struct Card {
+    theme: Theme,
+    elevation: Elevation,
+}
+
+impl Ui for Card {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn view(&self) -> Element<()> {
+        column([panel([label("Total")]).elevation(self.elevation)]).padding(Insets::all(16.0))
+    }
+
+    fn theme(&self) -> Theme {
+        self.theme
+    }
+}
+
+fn picture_of(theme: Theme, elevation: Elevation) -> String {
+    let mut ui = Harness::new(Card { theme, elevation }, Size::new(320.0, 240.0));
+    dump_display_list(ui.render())
 }
 
 impl Ui for App {
@@ -80,4 +105,41 @@ fn the_contrast_of_a_changed_theme_can_be_checked() {
     for pair in ["primary/surface", "on_primary/primary"] {
         assert!(failed.contains(&pair), "{pair} is not in {failed:?}");
     }
+}
+
+#[test]
+fn only_a_raised_element_has_a_shadow() {
+    for theme in [Theme::light(), Theme::dark()] {
+        let flat = picture_of(theme, Elevation::None);
+        assert!(!flat.contains("shadow="), "{flat}");
+        let mut seen = vec![flat];
+        for elevation in [Elevation::Low, Elevation::Medium, Elevation::High] {
+            let raised = picture_of(theme, elevation);
+            assert!(raised.contains(" shadow="), "{elevation:?}:\n{raised}");
+            assert!(
+                !seen.contains(&raised),
+                "{elevation:?} is like a level below"
+            );
+            seen.push(raised);
+        }
+    }
+}
+
+/// The level of the guide: a sharp shadow and an outline.
+#[test]
+fn a_theme_sets_the_look_of_a_level() {
+    let mut theme = Theme::light();
+    let shadow = BoxShadow::css(4.0, 4.0, 0.0, 0.0, Color::BLACK);
+    theme.elevation.low = ElevationLevel::new(
+        Some(shadow),
+        None,
+        SurfaceRole::Surface,
+        BorderRole::Outline,
+    );
+    theme.colors.outline = hex(0x123456);
+    let card = picture_of(theme, Elevation::Low);
+    let drawn = card.lines().any(|line| {
+        line.contains(" shadow=4.00,4.00/0.00/0.00/#000000FF") && line.contains("/#123456FF")
+    });
+    assert!(drawn, "{card}");
 }

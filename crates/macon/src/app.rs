@@ -155,8 +155,8 @@ pub use macon_ui::engine::graphics::texture::TextureFailure;
 pub use macon_ui::engine::graphics::texture::TextureStatus;
 
 /// **Experimental.** The error of the engine. [`UiCx::create_texture`], [`UiCx::update_texture`],
-/// [`UiCx::destroy_texture`] and [`decode_png`] return it, and [`Error::Platform`] holds it. It is `non_exhaustive`, so a
-/// `match` needs an arm for the other variants.
+/// [`UiCx::destroy_texture`], [`UiCx::load_font`], [`UiCx::set_generic`] and [`decode_png`] return it, and
+/// [`Error::Platform`] holds it. It is `non_exhaustive`, so a `match` needs an arm for the other variants.
 #[doc(inline)]
 pub use macon_ui::engine::Error as EngineError;
 
