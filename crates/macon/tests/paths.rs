@@ -19,7 +19,7 @@ const WINDOW: Size = Size::new(480.0, 280.0);
 /// All paths and the places of all rectangles of a picture, also inside a clip.
 fn drawn(list: &DisplayList) -> (Vec<PathPrimitive>, Vec<Rect>) {
     let (mut paths, mut rects) = (Vec::new(), Vec::new());
-    for primitive in list.iter() {
+    for primitive in list.iter_flat() {
         match primitive {
             Primitive::Path(path) => paths.push(path.clone()),
             Primitive::Rect(rect) => rects.push(rect.rect),

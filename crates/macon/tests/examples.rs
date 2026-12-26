@@ -75,7 +75,7 @@ where
 /// Everything that is drawn, also what is inside a clip.
 fn primitives(list: &DisplayList) -> Vec<&Primitive> {
     let mut all = Vec::new();
-    for primitive in list.iter() {
+    for primitive in list.iter_flat() {
         match primitive {
             Primitive::Clip(group) => all.extend(primitives(group.content())),
             _ => all.push(primitive),
