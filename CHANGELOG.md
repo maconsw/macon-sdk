@@ -79,6 +79,15 @@ The names are in `macon::widgets`:
 - Menus: `Element::menu` with `Menu`, `MenuItem` and `Anchor`, experimental. `Element::on_context_menu` gives the point
   where the user asks for a context menu, for example to copy from a rich text.
 - `Checkbox` and `CheckState`: unchecked, checked or mixed.
+- `Switch`, with `Element::switch`, experimental: a setting that is on or off and takes effect at once.
+- `Slider`, with `Element::slider`, experimental: a number within a range, with an optional step. It sends each new value
+  while the user drags.
+- `RadioGroup`, with `Element::radio_group`, experimental: one choice out of a few. A single option cannot be disabled.
+- `ProgressBar`, with `Element::progress_bar`, experimental: the part of a task that is done. It has no form for a task of
+  unknown length.
+- `Select`, experimental: one choice out of a list that opens from a button. `Select::button` goes into the form and
+  `Select::menu` last into the root `stack`, while it is open. The options are `MenuItem`s.
+- `Popup`, with `Element::popup`, experimental: any element next to an `Anchor`.
 - Images: `Image`, `ImageSource`, `ImageFit`, `ImageSampling` and `PixelRegion`. The application owns the textures, with
   `UiCx::create_texture`, `update_texture` and `destroy_texture`. In `macon::app`: `TextureHandle`, `TextureStatus`,
   `TextureFailure`, `DecodedImage`, `decode_png` and `DecodeLimits`. Only PNG files can be decoded.
@@ -110,7 +119,7 @@ The names are in `macon::widgets`:
 - The ring of a widget at the edge of a scroll area, a split pane or a dock panel is no longer cut off: the sides without
   room are drawn inside the edge, and the layout does not change. A side that is scrolled out of view stays open, and a
   widget at the edge of the window can still lose part of its ring.
-- In a `Menu` or `Select` of macon-ui, moving the pointer onto an item makes it the active item, so Enter picks the
+- In a `Menu` or `Select`, moving the pointer onto an item makes it the active item, so Enter picks the
   highlighted one. In one opened with the mouse, the first ↓ goes to the first item. Until a key is pressed or the pointer
   moves, nothing shows that the first item is active, and Enter picks it.
 
@@ -175,8 +184,7 @@ in Vietnamese, and in the
 
 ### Not in this version
 
-- Names for `Switch`, `Slider`, `RadioGroup`, `ProgressBar`, `Select` and `Popup`, for the weight and style of a font, and
-  for the alignment of a text in a canvas. macon-ui or the engine has them.
+- Names for the weight and style of a font, and for the alignment of a text in a canvas. macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.
 - A package on crates.io.

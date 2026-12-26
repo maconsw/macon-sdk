@@ -272,6 +272,42 @@ fn menu_names_are_the_upstream_items() {
     let _ = widgets::Element::menu(menu);
 }
 
+/// The name for `Element::switch`.
+#[test]
+fn the_switch_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::Switch<u8>) -> macon_ui::widgets::switch::Switch<u8> = |x| x;
+}
+
+/// The name for `Element::slider`.
+#[test]
+fn the_slider_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::Slider<u8>) -> macon_ui::widgets::slider::Slider<u8> = |x| x;
+}
+
+/// The name for `Element::radio_group`.
+#[test]
+fn the_radio_group_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::RadioGroup<u8>) -> macon_ui::widgets::radio::RadioGroup<u8> = |x| x;
+}
+
+/// The name for `Element::progress_bar`.
+#[test]
+fn the_progress_bar_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::ProgressBar) -> macon_ui::widgets::progress::ProgressBar = |x| x;
+}
+
+/// The name for a select box, which makes its button and its menu itself.
+#[test]
+fn the_select_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::Select<u8>) -> macon_ui::widgets::select::Select<u8> = |x| x;
+}
+
+/// The name for `Element::popup`.
+#[test]
+fn the_popup_name_is_the_upstream_item() {
+    let _: fn(macon::widgets::Popup<u8>) -> macon_ui::widgets::popup::Popup<u8> = |x| x;
+}
+
 /// The names for the status badge of a tab.
 #[test]
 fn status_badge_names_are_the_upstream_items() {
