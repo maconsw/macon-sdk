@@ -32,7 +32,7 @@ fn canvas(ui: &Harness<meter::Meter>) -> Rect {
 /// widths are those of the harness, which has no fonts.
 fn cut_texts(list: &DisplayList, area: Rect, cut: &mut Vec<String>) -> usize {
     let mut texts = 0;
-    for primitive in list.iter() {
+    for primitive in list.iter_flat() {
         match primitive {
             Primitive::Text(text) => {
                 texts += 1;

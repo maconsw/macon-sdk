@@ -31,7 +31,7 @@ use macon_ui::widgets::canvas::{Canvas, CanvasEvent};
 use macon_ui::widgets::list::ListItem;
 use macon_ui::widgets::modal::Modal;
 use macon_ui::widgets::text_input::TextInput;
-use macon_ui::widgets::virtual_list::{RowHeight, VirtualList, VirtualRow};
+use macon_ui::widgets::virtual_list::{RowHeight, VirtualList, VirtualListError, VirtualRow};
 
 use super::application::{Runner, Window};
 use super::{Application, Error};
@@ -1391,6 +1391,46 @@ fn a_key_of_that_differs_from_its_row_is_reported_in_english() {
             "in a virtual list, `key_of(1)` differs from the key of `row(1)`; the window keeps the last good frame or \
           leaves rows of the list empty"
         ]
+    );
+}
+
+/// A virtual list in a row of another one, which macon-ui leaves empty while it draws the rest.
+struct Nested;
+
+impl Ui for Nested {
+    type Msg = ();
+
+    fn update(&mut self, (): ()) {}
+
+    fn view(&self) -> Element<()> {
+        const HEIGHT: RowHeight = RowHeight::Estimated(28.0);
+        let outer = VirtualList::new(
+            1,
+            HEIGHT,
+            |_| "row".into(),
+            |_| {
+                let row = |_| VirtualRow::content("row", Element::label("in"));
+                let inner = VirtualList::new(1, HEIGHT, |_| "row".into(), row);
+                VirtualRow::content("row", Element::virtual_list(inner))
+            },
+        );
+        Element::scroll_view(vec![Element::virtual_list(outer).with_key("outer")]).fill()
+    }
+}
+
+#[test]
+fn a_virtual_list_inside_a_row_of_another_is_reported_once() {
+    let (mut stage, reports) = reporting(Application::new("Nested", Nested));
+    stage.open().rebuild().rebuild();
+    let reports = reports.borrow();
+    assert!(
+        matches!(
+            reports[..],
+            [Error::View(UiError::VirtualList(
+                VirtualListError::Nested { .. }
+            ))]
+        ),
+        "{reports:?}"
     );
 }
 

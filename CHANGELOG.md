@@ -9,7 +9,7 @@ The first public preview. No version was released before it: 0.1.0-alpha.1 to 0.
 this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
-Upstream: macon-ui `a58167f277e91661c9432614327937fe862b5fb5`, macon-engine
+Upstream: macon-ui `c6e665890f42845cea48c07910ac453342031db4`, macon-engine
 `e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.101.0 or newer; only 1.101.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
@@ -61,10 +61,10 @@ The names are in `macon::widgets`:
   `Table`, `TableColumn`, `TableRow`, `TableCell`, `SortOrder` and `table_rows_id`. Only the rows near the visible part are
   built. The user sizes the columns and sorts by a click on a title; the application keeps the order.
   `TableRow::widget` puts any element into a cell, and `Element::scroll_row` scrolls a wide table sideways.
-- Rows of different heights: `RowHeight::Estimated` with `VirtualRow::content`, which puts any element into a row of a
-  `VirtualList`. Each row is as tall as its content, and the row that the user reads stays in place when rows above it are
-  added, removed or change height. The keys of the rows have to follow the data, not the position. Rows of a `Table` are
-  still equally tall.
+- Rows of different heights: `RowHeight::Estimated` with `VirtualRow::content`, which puts an element into a row of a
+  `VirtualList`, but not another `VirtualList` or a `Table`: that one stays empty, and `Application::on_error` hears of it.
+  Each row is as tall as its content, and the row that the user reads stays in place when rows above it are added, removed
+  or change height. The keys of the rows have to follow the data, not the position. Rows of a `Table` are still equally tall.
 - Scroll areas that stay at their end while content is added, for a chat or a log: `Element::follow_end`,
   `Element::on_end_change` and `UiCx::scroll_to_end`. The area stops following as soon as the user scrolls up, and then
   keeps what is read in place when content above it changes.
@@ -106,13 +106,17 @@ The names are in `macon::widgets`:
 
 - `Theme::light()`, `Theme::dark()` and `ThemeMode`. `Color` and `hex(0x0B6E4F)` set a colour of your own, and
   `SurfaceRole`, `BorderRole` and `ColorRole` pick one by its role. The names are in `macon::theme`.
+- Rounded corners, experimental: `Element::clip_children(true)` cuts the children of a card at its corners, and
+  `Element::radius` on an image cuts the picture. For the pointer the corners stay square. At most four rounded cuts work
+  inside each other. `.radius(theme.radius.full)` makes a button a pill and a square a circle.
 
 ### Focus ring and menus
 
 - **The focus ring appears only when the focus comes from the keyboard.** A click or a touch does not draw it. Tab, the
   arrow keys, Home, End, Page Up, Page Down, or a key that the widget acts on show it. A focus set by `UiCx::focus`, or by
-  a dialog or a menu that opens or closes, follows the last input. Text fields always show it, unless the ring is turned
-  off. `theme.controls.focus_ring_always = true` draws it for every focused widget; it does not change the menus below.
+  a dialog or a menu that opens or closes, follows the last input. One set before any input, at the start, shows it.
+  Text fields always show it, unless the ring is turned off. `theme.controls.focus_ring_always = true` draws it for every focused
+  widget; it does not change the menus below.
 - `Element::focus_ring(false)`, experimental, turns the ring off for one element, which keeps the focus and its keys. The
   application must then show the focus itself, or a keyboard user cannot see where it is.
 - `theme.controls.focus_ring_width = 0` draws no ring at all.
@@ -152,6 +156,8 @@ The names are in `macon::widgets`:
 - Alt with a letter does not insert text, except on macOS. Ctrl+Alt and AltGr do.
 - On Windows the first finger, or the tip of a pen, acts as the mouse. A swipe does not scroll.
 - A `Canvas` that holds the pointer can get `CanvasEvent::CaptureLost` instead of the release.
+- `Element::on_context_menu` on a `Canvas` with `on_event` takes the right click and the menu keys, and the event handler
+  does not see them. Without it the handler gets them.
 - A focused text field takes the keys of undo and redo, so they do not reach `Ui::on_platform_event`. `Ui::on_key` and the
   shortcuts come first.
 - Rows, list items and `CanvasPaint` are not `UnwindSafe`, and `CanvasPaint` is not `Send` or `Sync`.
@@ -161,7 +167,7 @@ The names are in `macon::widgets`:
 The main limits that come from macon-engine and macon-ui. The full lists are in the
 [release notes of the engine](https://github.com/maconsw/macon-engine/blob/e64c296a990fe1ea676c1ab3bd6dc151424f21d7/docs/RELEASE_NOTES.md),
 in Vietnamese, and in the
-[README of macon-ui](https://github.com/maconsw/macon-ui/blob/a58167f277e91661c9432614327937fe862b5fb5/README.md#known-limits).
+[README of macon-ui](https://github.com/maconsw/macon-ui/blob/c6e665890f42845cea48c07910ac453342031db4/README.md#known-limits).
 
 - **Screen readers cannot read an application.**
 - **AMD and Intel GPUs were not tried on Windows.** The engine was checked in real windows on one Windows 11 machine with an
@@ -207,6 +213,9 @@ in Vietnamese, and in the
   `RefUnwindSafe`, and `CanvasPaint` is no longer `Send` or `Sync`.
 - A rectangle covers each pixel by its centre, and one thinner than a pixel by its exact area, so edges and hairlines can
   look different.
+- `Element::radius` on an image cuts the picture too, not only its background and border.
+- The smallest height of a button is `theme.controls.control_height`. It was always 32, the value of the built-in themes.
+- A `Canvas` with both `on_event` and `on_context_menu` gets the message of the menu now, instead of the event.
 - `PlatformEvent` has new variants, and `WindowConfig` has the new fields `msaa`, `min_size`, `resizable` and `icon`.
 - The texts of macon-ui errors, such as `DockError`, are in English now, and so is the documentation of its public items.
   They were Vietnamese. Code that compares these texts no longer matches; compare the variants.
