@@ -144,10 +144,12 @@ physical keys, the outcome of a frame, the safe area of a phone as `geometry::Ed
 
 The names of `macon::testing` belong to macon-ui. `Harness::render` returns a `display_list::DisplayList`, which
 `dump_display_list` reads. The rest of `macon_ui::testing` is not exported: golden files, audits of sizes and contrast, and
-the fake host with its clipboard, which `Harness` reaches with methods of its own. One of them cannot be called with names
-of the SDK: `Harness::set_clipboard_write` takes a `FakeClipboardWrite`, which has none. So a test cannot simulate a system
+the fake host with its clipboard, which `Harness` reaches with methods of its own. Three methods cannot be called with names
+of the SDK. `Harness::set_clipboard_write` takes a `FakeClipboardWrite`, which has none. So a test cannot simulate a system
 that drops or changes what is written to the clipboard. `Harness::set_clipboard_available(false)` simulates one without
-a clipboard, where a write returns an error.
+a clipboard, where a write returns an error. And `measure` and `caret_metrics` of `Harness::builder` take a type that
+implements `TextMeasure` or `CaretMetrics`, two traits without a name here. So a test always has the widths that macon-ui
+makes up, not those of a font.
 
 ### What a canvas can draw
 

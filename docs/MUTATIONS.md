@@ -22,6 +22,9 @@ of their tests, and replace the table with the output of `python3 tools/mutation
 under `crates/macon/tests/` unless the path starts with `crates/`. A test that starts with `lib::` is a unit test of the
 library.
 
+**The table is out of date.** The pin of macon-ui, `src/app/` and its tests changed since that run, so the verdicts are not
+confirmed for the current sources, and the line numbers may be wrong. Run the kit again before 0.1.0-beta.1.
+
 | Mutant | What is wrong | Test | Verdict | Where |
 |---|---|---|---|---|
 | C1 | `column` builds a row | `equivalence::constructors::constructors_match_upstream` | KILLED | equivalence/support.rs:155 |

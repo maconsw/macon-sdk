@@ -175,8 +175,8 @@ in Vietnamese, and in the
 
 ### Not in this version
 
-- Names for `Select` and `Popup`, for the weight and style of a font, and for the alignment of a text in a
-  canvas. macon-ui or the engine has them.
+- Names for `Switch`, `Slider`, `RadioGroup`, `ProgressBar`, `Select` and `Popup`, for the weight and style of a font, and
+  for the alignment of a text in a canvas. macon-ui or the engine has them.
 - `.width(320.0)`, `.height(48.0)`, `.padding(16.0)` and `.center()`; [docs/FLUENT-GAP.md](docs/FLUENT-GAP.md) says what to
   write today.
 - A package on crates.io.
