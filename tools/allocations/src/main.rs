@@ -158,6 +158,8 @@ const REBUILD: &str = "Frame with rebuild";
 const NEWLY_REJECTED: &str = "Frame with a newly rejected view";
 const STILL_REJECTED: &str = "Frame with a view that was already rejected";
 const NEW_GPU_ERROR: &str = "New GPU error";
+const SAME_GPU_ERROR: &str = "GPU error that was already reported";
+const RESIZE: &str = "Resize";
 const CLOSE: &str = "Close request";
 
 /// The measured events, in the order of a round.
@@ -173,8 +175,8 @@ const EVENTS: [&str; 14] = [
     NEWLY_REJECTED,
     STILL_REJECTED,
     NEW_GPU_ERROR,
-    "GPU error that was already reported",
-    "Resize",
+    SAME_GPU_ERROR,
+    RESIZE,
     CLOSE,
 ];
 
@@ -400,9 +402,18 @@ fn main() -> ExitCode {
             NEW_GPU_ERROR => gpu_error_cost,
             _ => 0,
         };
-        // A view was built, so the title is computed.
-        let builds = matches!(*name, REBUILD | NEWLY_REJECTED | STILL_REJECTED);
-        let for_title = if builds { title_cost } else { 0 };
+        // The title is computed when a view was built, and after an event that is no input.
+        let computes_title = matches!(
+            *name,
+            REBUILD
+                | NEWLY_REJECTED
+                | STILL_REJECTED
+                | NEW_GPU_ERROR
+                | SAME_GPU_ERROR
+                | RESIZE
+                | CLOSE
+        );
+        let for_title = if computes_title { title_cost } else { 0 };
         let compared = if *name == OTHER_SCRIPT {
             CTRL_CHARACTERS
         } else {

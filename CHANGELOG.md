@@ -10,7 +10,7 @@ this section replaces theirs. If you use a commit from that time, read
 [Coming from an earlier commit](#coming-from-an-earlier-commit).
 
 Upstream: macon-ui `a58167f277e91661c9432614327937fe862b5fb5`, macon-engine
-`e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.96.0 or newer; only 1.96.0 is tested.
+`e64c296a990fe1ea676c1ab3bd6dc151424f21d7`. Rust 1.101.0 or newer; only 1.101.0 is tested.
 
 **Nothing in this version was checked in a real window by hand.** The tests run without a window, with simulated events. The
 SDK is built and tested on Windows and Linux; macOS and phones are not tested.
@@ -21,7 +21,7 @@ experimental and can change in any release.
 ### Applications
 
 - `Application` opens the window of a `Ui` and runs it: `new(title, state)`, `size`, `title(|state| ..)` for a title that
-  follows the state, and `run`. `run(WindowConfig, app)` opens a window and adds nothing.
+  follows the state, also while the window is minimized or covered, and `run`. `run(WindowConfig, app)` opens a window and adds nothing.
 - `Application::shortcut("Ctrl+S", msg)` sends a message when a chord is pressed, also while a text field has the focus.
   A chord that cannot be read, is bound twice or is one plain character is an error of `run`. A shortcut on a key of the
   clipboard or of undo takes that key from the text fields.
@@ -147,7 +147,8 @@ The names are in `macon::widgets`:
   invalid. This was tested with a simulated loss only.
 - The environment variable `WGPU_BACKEND` (`dx12`, `vulkan`, ...) selects the graphics backend, also when it was set for
   another program. A value that the machine cannot satisfy is an error.
-- While the window is minimized or covered, it does not redraw. Use a timer or a wake-up for background work.
+- While the window is minimized or covered, it does not redraw. Use a timer or a wake-up for background work. The function
+  given to `Application::title` runs after those too, so it is called more often than the view is built.
 - Alt with a letter does not insert text, except on macOS. Ctrl+Alt and AltGr do.
 - On Windows the first finger, or the tip of a pen, acts as the mouse. A swipe does not scroll.
 - A `Canvas` that holds the pointer can get `CanvasEvent::CaptureLost` instead of the release.
@@ -173,6 +174,8 @@ in Vietnamese, and in the
   rare cases the graphics library can still end the process.
 - A window draws every frame in full, even when little changed.
 - One window for each application. Files cannot be dropped on it.
+- An application cannot open its minimized window or ask for attention. A question that `Application::on_close` leads to
+  stays unseen until the user opens the window; only the title can show it, in the task bar.
 - A path that is too complex is left out, for example a filled chart of 10,000 points.
 - A picture shown at less than half its size looks rough.
 - A font without a bold face draws bold text as regular. Emoji that a font has only as COLR v1 or SVG stay blank, and Thai
@@ -188,6 +191,7 @@ in Vietnamese, and in the
 
 ### Coming from an earlier commit
 
+- The minimum Rust version is 1.101.0. It was 1.96.0.
 - `macon::Error` was the error type of macon-engine and is an enum of the SDK now. Code that matches the variants of the
   engine matches `Error::Platform(error)` first. The methods of `UiCx` still return the error of the engine.
 - `macon::app::run` returns the new `Error`.

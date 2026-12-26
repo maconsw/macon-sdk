@@ -16,7 +16,7 @@ real window. The clipboard has been tested without a window only, not with the c
 
 ## Requirements
 
-- Rust 1.96.0 or newer, with edition 2024. Only 1.96.0 is tested, and Cargo refuses an older one.
+- Rust 1.101.0 or newer, with edition 2024. Only 1.101.0 is tested, and Cargo refuses an older one.
 - A GPU driver for Vulkan, DirectX 12 or Metal, or a software adapter, and fonts of the system. For Linux without a GPU,
   [the guide](docs/GUIDE.md#before-you-start) lists the packages that CI installs.
 
@@ -177,7 +177,9 @@ fn main() -> Result<(), macon::Error> {
 - `on_start` sends its message once, before the first `view`.
 - A shortcut works wherever the focus is, also in a text field. A single letter, such as `"N"`, is rejected, because it
   could not be typed any more. `run` returns an error for a chord that is wrong or used twice.
-- With `on_close` the window stays open until the application calls `cx.exit()`.
+- With `on_close` the window stays open until the application calls `cx.exit()`. A question about unsaved work is not
+  seen while the window is minimized, and the application cannot open the window. Let the `.title(..)` say it too: the task
+  bar shows it.
 
 `Application` reports a view that cannot be shown, for example because two children have the same key, on standard error.
 `.on_error(..)` sends the reports somewhere else. With `run` they are lost.

@@ -120,8 +120,8 @@ and with the key `key`. This is a commitment, because applications write paths t
    shortcut is an error of `run`, before the window opens. The SDK does not panic because of a mistake of the application
    and does not catch panics.
 8. **Free when unused.** An event that starts no failure and sends no message of the facade costs no allocation more than
-   in macon-ui alone, with the two exceptions that follow. The title costs what its closure allocates. And a character
-   outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that a shortcut binds with the
+   in macon-ui alone, with the two exceptions that follow. The title costs what its closure allocates, after each view and
+   after each event that the application receives and that is no input of the user. And a character outside ASCII with Ctrl, Alt or the logo key costs one allocation for each character that a shortcut binds with the
    same modifiers; other keys that are no shortcut cost nothing. **A message costs one `clone`** each time a shortcut or
    `on_close` sends it: what `Clone` of the message type allocates, so nothing for a message without owned data and
    one allocation for a `String` with text. `on_start` sends its message without a copy. A failure that starts costs one
@@ -192,7 +192,7 @@ To move the pin, in a pull request of its own:
 
 | SDK | macon-ui | macon-engine | Rust |
 |---|---|---|---|
-| 0.1.0-beta.1 (not released yet) | 0.1.0-beta.1 at `a58167f277e91661c9432614327937fe862b5fb5` | 0.1.0-beta.1 at `e64c296a990fe1ea676c1ab3bd6dc151424f21d7` | 1.96.0 |
+| 0.1.0-beta.1 (not released yet) | 0.1.0-beta.1 at `a58167f277e91661c9432614327937fe862b5fb5` | 0.1.0-beta.1 at `e64c296a990fe1ea676c1ab3bd6dc151424f21d7` | 1.101.0 |
 
 The Rust column is the minimum supported version, `rust-version` in `Cargo.toml`. It is the toolchain of
 `rust-toolchain.toml`, the only one that is tested, and `tests/policy.rs` checks that the two are the same. Cargo refuses
