@@ -93,6 +93,22 @@ fn no_package_may_contain_unsafe_code() {
     }
 }
 
+/// `view` only borrows the state, so a table that takes a `Vec` by value copies every row each time the view is built.
+#[test]
+fn the_table_example_of_the_readme_shares_its_rows() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let readme = read(&root.join("README.md"));
+    let section = readme
+        .split("### Tables and split panes")
+        .nth(1)
+        .and_then(|rest| rest.split("\n### ").next())
+        .expect("no section about tables");
+    assert!(section.contains("Arc::clone(names)"), "copies its rows");
+    for copy in ["names.clone()", "names: Vec<String>"] {
+        assert!(!section.contains(copy), "`{copy}` copies every row");
+    }
+}
+
 /// Moving a pin must also move the compatibility table.
 #[test]
 fn the_compatibility_table_names_the_locked_commits() {

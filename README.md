@@ -314,6 +314,8 @@ message when the user has moved a splitter:
 
 ```rust
 use macon::prelude::*;
+use std::sync::Arc;
+
 use macon::widgets::{Pane, RowHeight, SplitPane, Table, TableColumn, TableRow, VirtualList, VirtualRow};
 
 #[derive(Clone)]
@@ -323,8 +325,8 @@ enum Msg {
     Select(usize),
 }
 
-fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Msg> {
-    let keys = names.clone();
+fn files(panes: &[f32; 2], columns: &[f32; 2], names: &Arc<[String]>) -> Element<Msg> {
+    let (keys, names) = (Arc::clone(names), Arc::clone(names));
     let rows = VirtualList::new(
         names.len(),
         RowHeight::Fixed(28.0),
@@ -341,8 +343,9 @@ fn files(panes: &[f32; 2], columns: &[f32; 2], names: Vec<String>) -> Element<Ms
 }
 ```
 
-Only the rows near the visible part are built. `splitter_key` and `table_rows_id` lead to the splitters and to the rows,
-for `cx.focus`.
+Only the rows near the visible part are built. Keep the data in an `Arc`: the two closures own what they read, and `view`
+only borrows the state, so a `Vec` would be copied in full each time the view is built. `splitter_key` and `table_rows_id`
+lead to the splitters and to the rows, for `cx.focus`.
 
 ### Docks
 
